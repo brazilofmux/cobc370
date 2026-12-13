@@ -88,6 +88,8 @@ STRING joins the sending operands into identifier-1, from the left.
 Each one is sent up to, but not including, the first occurrence of its
 delimiter; with DELIMITED BY SIZE, it is sent whole.
 
+- A sending item is USAGE DISPLAY: alphanumeric, a group, or a
+  numeric integer, whose characters are sent as they stand.
 - The receiving item is not cleared first.  The characters that STRING
   does not reach keep what they held.
 - **POINTER** gives the position in identifier-1 where the first
@@ -139,9 +141,11 @@ UNSTRING identifier-1
 ```
 
 UNSTRING splits identifier-1 into the receiving items, from the left.
-Each receiving item gets the characters up to the next delimiter.  It
-gets them under the MOVE rules, so a field shorter than the item is
-padded with spaces, or, for a numeric item, with zeros.  With no
+Each receiving item gets the characters up to the next delimiter, as
+an alphanumeric MOVE gives them, so a field shorter than the item is
+padded with spaces at the right.  The receiving items must be
+alphanumeric here: the 1974 standard also allows numeric ones, and
+COBC370 does not implement them yet.  With no
 DELIMITED BY, each receiving item takes as many characters as it is
 long.
 
