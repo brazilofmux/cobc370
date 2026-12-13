@@ -12,6 +12,8 @@ to the host compiler, which is what the port sweep checks.
 - Report VALUE ZERO in a numeric or numeric-edited field is the number,
   moved and edited as IKFCBL00 does it: `PIC ZZ9 VALUE ZERO` prints `  0`,
   where it printed `000`. VALUE SPACE there is a caution, and zero.
+- The manual's PDF, `cobc370-manual.pdf`, is in cobc370-mvs.zip (it was
+  added to the 2026-12-13 zip after release), and `make mvs` puts it there.
 
 ## 2026-12-13 -- the reference manual
 

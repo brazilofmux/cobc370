@@ -137,7 +137,8 @@ oracle:
 
 # The MVS package, in ../out/mvs: COBC370.xmit (TSO TRANSMIT of the load
 # library), COBC370.aws (the same library and COBCCLG on a standard-label
-# tape, bin/cobc-mktape) and cobc370-mvs.zip with both and the documents.
+# tape, bin/cobc-mktape) and cobc370-mvs.zip with both, the documents and
+# the manual's PDF (podman running, for the container that builds it).
 # The clock is pinned, as370 and ld370 stamping it into the deck and the
 # module, so two builds are the same bytes and the SHA256s reproduce; a
 # release sets MVSDATE (YYDDD) and ASMDATE (MM/DD/YY) to its own day.
@@ -157,9 +158,18 @@ $(MVS)/COBC370.xmit: cobc370.c picture.c picture_scan.c picture.h mvs370-millico
 $(MVS)/COBC370.aws: $(MVS)/COBC370.xmit ../jcl/COBCCLG.jcl ../bin/cobc-mktape
 	LDDATE=$(MVSDATE) python3 ../bin/cobc-mktape $(MVS)/COBC370.xmit ../jcl/COBCCLG.jcl $@
 
-$(MVS)/cobc370-mvs.zip: $(MVS)/COBC370.xmit $(MVS)/COBC370.aws ../docs/INSTALL-MVS.txt ../CHANGES.md
+# The manual rides in the zip: groups.io keeps one file per entry, so the
+# zip is the whole package. The PDF names the commit it was built from and
+# carries xelatex's own timestamp, so the zip is not the same bytes twice;
+# the XMIT and the tape are. Build it after the CHANGES commit.
+$(MVS)/cobc370-manual.pdf: ../docs/manual/*.md ../docs/manual/manual.yaml ../docs/manual/header.tex
+	@mkdir -p $(MVS)
+	cd .. && python3 -I bin/cobc-manual build pdf
+	cp ../out/manual/cobc370.pdf $@
+
+$(MVS)/cobc370-mvs.zip: $(MVS)/COBC370.xmit $(MVS)/COBC370.aws $(MVS)/cobc370-manual.pdf ../docs/INSTALL-MVS.txt ../CHANGES.md
 	rm -rf $(MVS)/cobc370-mvs $@ && mkdir -p $(MVS)/cobc370-mvs
-	cp $(MVS)/COBC370.xmit $(MVS)/COBC370.aws ../jcl/COBCCLG.jcl ../CHANGES.md $(MVS)/cobc370-mvs/
+	cp $(MVS)/COBC370.xmit $(MVS)/COBC370.aws $(MVS)/cobc370-manual.pdf ../jcl/COBCCLG.jcl ../CHANGES.md $(MVS)/cobc370-mvs/
 	cp ../docs/INSTALL-MVS.txt $(MVS)/cobc370-mvs/INSTALL.txt
 	cd $(MVS)/cobc370-mvs && shasum -a 256 COBC370.xmit COBC370.aws > SHA256 \
 	    && touch -t 20$$(echo $(ASMDATE) | awk -F/ '{print $$3$$1$$2}')1200 * . \
