@@ -51,8 +51,8 @@ T0001    DS    0H
          USING WSC0000,8
          LA    1,D0001             SPACES
          MVI   0(1),C' '
-         MVC   1(256,1),0(1)       propagate across the item
-         MVC   257(44,1),1(1)      and on
+         MVC   1(255,1),0(1)       propagate across the item
+         MVC   256(45,1),0(1)      and on
 T0002    DS    0H
 * MOVE 100 -> DESC-KEY
          MVC   D0003(10),S0001     numeric literal as zoned digits

@@ -819,6 +819,19 @@ now carries `MACRF=(GM,PM)` when both modes appear.
 That is a bug no earlier test could have found. Every file test until this one
 either wrote a file or read one; none did both through the same `SELECT`.
 
+### Figurative MOVEs to long items (2026-12-13)
+
+`MOVE SPACES` (or any figurative constant) to an item longer than 4095 bytes
+was refused: the fill is one byte and overlapping MVCs, and an MVC's
+displacement stops at 4095. Past that the fill is now a loop -- R1 steps a
+stretch at a time, each stretch copied from the one before. And `MOVE ALL
+literal` past 256 bytes copied from exactly 256 behind, which slips the
+pattern of any unit whose length does not divide 256 (`ALL 'ABC'` over 300
+bytes went wrong at byte 257); each copy is now a whole number of units, the
+most that fit in 256 bytes. `figlong` checks both on 6000- and 300-byte items;
+its expected output is IKFCBL00's. (IKFCBL00 itself fills a 100000-byte item
+with `ALL 'ABC'` two places out of phase; at 6000 bytes it is right.)
+
 ### MOVE from numeric to alphanumeric
 
 The largest single blocker the corpus ever showed -- 53 programs at its peak,

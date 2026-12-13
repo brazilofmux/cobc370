@@ -15426,16 +15426,46 @@ static void generate(void)
                         snprintf(b, sizeof b, "0(1),%s", fig_byte(st->fig));
                         asm_line("", "MVI", b, "");
                     }
-                    /* Past 256 bytes the propagation continues in further
-                     * MVCs, each copying from the start of what is already
-                     * filled -- a record area is often longer than that,
-                     * and MOVE SPACES to one was refused (#38). */
-                    for (int done = ul; done < dn; ) {
-                        int k = dn - done; if (k > 256) k = 256;
-                        snprintf(b, sizeof b, "%d(%d,1),%d(1)", done, k, done < 256 ? 0 : done - 256);
-                        asm_line("", "MVC", b, done == ul ? "propagate across the item" : "and on");
-                        if (done + k - 4095 > 0 && done + k > 4095) die("a figurative MOVE to an item longer than 4095 bytes is not implemented");
-                        done += k;
+                    /* Past the first stretch the propagation continues in
+                     * further MVCs, each copying a whole number of units
+                     * from behind -- st, the most units that fit in 256
+                     * bytes, so an ALL pattern keeps its phase (copying from
+                     * exactly 256 behind slipped any unit that does not
+                     * divide 256). A record area is often longer than 256
+                     * bytes, and MOVE SPACES to one was refused (#38). */
+                    int stp = (256 / ul) * ul;
+                    int first = dn < stp ? dn : stp;
+                    if (first > ul) {
+                        snprintf(b, sizeof b, "%d(%d,1),0(1)", ul, first - ul);
+                        asm_line("", "MVC", b, "propagate across the item");
+                    }
+                    if (dn <= 4096) {
+                        for (int done = first; done < dn; ) {
+                            int k = dn - done; if (k > stp) k = stp;
+                            snprintf(b, sizeof b, "%d(%d,1),%d(1)", done, k, done - stp);
+                            asm_line("", "MVC", b, "and on");
+                            done += k;
+                        }
+                        break;
+                    }
+                    /* Longer than a displacement reaches: a loop, R1
+                     * stepping a stretch at a time, R15 counting. */
+                    {
+                        int rest = dn - first, n = rest / stp, last = rest % stp;
+                        char lp[16];
+                        snprintf(lp, sizeof lp, "L%04d", ++genlabel);
+                        snprintf(b, sizeof b, "15,=F'%d'", n);
+                        asm_line("", "L", b, "stretches still to fill");
+                        snprintf(b, sizeof b, "%d(%d,1),0(1)", stp, stp);
+                        asm_line(lp, "MVC", b, "the next stretch, from the one before");
+                        snprintf(b, sizeof b, "1,%d(1)", stp);
+                        asm_line("", "LA", b, "");
+                        snprintf(b, sizeof b, "15,%s", lp);
+                        asm_line("", "BCT", b, "");
+                        if (last) {
+                            snprintf(b, sizeof b, "%d(%d,1),0(1)", stp, last);
+                            asm_line("", "MVC", b, "and the rest");
+                        }
                     }
                     break;
                 }
