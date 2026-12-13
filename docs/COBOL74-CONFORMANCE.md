@@ -1267,6 +1267,10 @@ the tests' expected output is IKFCBL00's own.
   under it an error (IKFCBL00 assumes PIC 9); WORKING-STORAGE after
   LINKAGE an error (IKF1041I-E); `VALUES ARE` on a condition-name; SYNC
   on an elementary binary item checked as well as SYNC on a group.
+- `STOP literal` (II-82), which was "not implemented yet": a WTOR of the
+  literal, answered with an empty reply, as IKFCBL00's IKF000A is
+  (measured on TK5, 2026-12-13); and `OTHERWISE` for `ELSE` in IF, which
+  IKFCBL00 takes and the statement list knew but IF did not.
 - `RETURN-CODE`, a halfword special register whose value becomes the step's
   condition code at `STOP RUN` or `GOBACK` (`retcode`).
 - `01 NAME COPY MEMBER.`, under Library above (`copyent`).

@@ -419,7 +419,10 @@ static int recovering, nerrors;
 #define RC_TERM  16
 static int max_rc;
 
-static int cur_line(void) { return tok.line ? tok.line : src.line; }
+/* While code is generated the parse is over and tok is at the end of the
+ * source; an error there belongs to the statement being generated. */
+static int gen_line;
+static int cur_line(void) { return gen_line ? gen_line : tok.line ? tok.line : src.line; }
 
 static void diag_at(int rc, const char *what, int line, const char *msg)
 {
@@ -1600,12 +1603,25 @@ static void die85(const char *n)
     die(m);
 }
 
+/* A name that failed to resolve but is plainly COBOL-85's: a reference
+ * modification read as one word (X (2:3) scans 2:3), or a NOT that would
+ * begin NOT ON SIZE ERROR, NOT AT END or NOT INVALID KEY. */
+static void not_found_85(const char *n)
+{
+    if (strchr(n, ':'))
+        die("reference modification, item (start:length), is COBOL-85, not COBOL-74");
+    if (!strcmp(n, "NOT"))
+        die("NOT ON SIZE ERROR, NOT AT END and NOT INVALID KEY are COBOL-85, "
+            "not COBOL-74");
+}
+
 static int need_sym(const char *n)
 {
     int i = lookup(n);
     if (i < 0) {
         char m[96];
         if (cobol85_word(n)) die85(n);
+        not_found_85(n);
         snprintf(m, sizeof m, "undeclared identifier '%s'", n);
         die(m);
     }
@@ -1718,6 +1734,7 @@ static int resolve_sym(const char *name, char q[][31], int nq)
             return tod_sym;
         }
         if (!nq && cobol85_word(name)) die85(name);
+        if (!nq) not_found_85(name);
         if (nq) snprintf(m, sizeof m, "no '%s' is inside '%s'", name, q[0]);
         else    snprintf(m, sizeof m, "undeclared identifier '%s'", name);
         die(m);
@@ -4544,16 +4561,22 @@ static int relop(int *op)
     int neg = 0;
     if (is("IS")) next();
     if (is("NOT")) { neg = 1; next(); }
+    if (is(">=") || is("<=") || is("<>"))
+        die(">=, <= and <> are COBOL-85, not COBOL-74; write NOT <, NOT > or NOT =");
     if (is("=") || is("EQUAL") || is("EQUALS")) {
         next(); if (is("TO")) next();
         *op = neg ? REL_NE : REL_EQ; return 1;
     }
     if (is(">") || is("GREATER")) {
         next(); if (is("THAN")) next();
+        if (is("OR") || is("="))
+            die("GREATER THAN OR EQUAL TO is COBOL-85, not COBOL-74; write NOT LESS THAN");
         *op = neg ? REL_NGT : REL_GT; return 1;
     }
     if (is("<") || is("LESS")) {
         next(); if (is("THAN")) next();
+        if (is("OR") || is("="))
+            die("LESS THAN OR EQUAL TO is COBOL-85, not COBOL-74; write NOT GREATER THAN");
         *op = neg ? REL_NLT : REL_LT; return 1;
     }
     /* Sign conditions. IS [NOT] POSITIVE / NEGATIVE / ZERO compare against an
@@ -5520,7 +5543,7 @@ static void parse_one_statement_body(void)
         int lelse = ++nlabel;
         Stmt *t = new_stmt(ST_IFTEST); t->cond = c; t->dst = lelse;
         parse_stmt_list(1);
-        if (is("ELSE")) {
+        if (is("ELSE") || is("OTHERWISE")) {   /* OTHERWISE: IBM's, IKFCBL00 takes it */
             next();
             int lend = ++nlabel;
             new_stmt(ST_BRANCH)->dst = lend;
@@ -6905,7 +6928,21 @@ static void parse_one_statement_body(void)
 
     if (is("STOP")) {
         next();
-        if (!is("RUN")) die("STOP literal is not implemented yet");
+        if (!is("RUN")) {
+            /* STOP literal (II-82): the literal goes to the operator, and
+             * the program goes on when the operator answers. IKFCBL00 does
+             * it with a WTOR, IKF000A, answered with an empty reply,
+             * measured on TK5; so does this. */
+            int numeric = !tok.literal && is_numeric_literal(tok.text);
+            if (!tok.literal && !numeric)
+                die("STOP takes RUN or a literal; a figurative constant is not implemented");
+            if (tok.literal && tok.len > 120) die("a STOP literal is at most 120 characters");
+            Stmt *st = new_stmt(ST_STOP); st->src = 2;
+            st->para = pool_str(tok.text, tok.literal ? tok.len : (int)strlen(tok.text));
+            next();
+            eat_period();
+            return;
+        }
         next();
         Stmt *st = new_stmt(ST_STOP); st->src = 0;   /* the run unit ends */
         eat_period();
@@ -7418,6 +7455,9 @@ static void gen_subscript(Node *sub, int reg)
         }
         return;
     }
+    if (sub->kind == N_ADD || sub->kind == N_SUB)
+        die("J + 1 as a subscript is COBOL-85; COBOL-74 allows + or - only after an "
+            "index-name");
     if (sub->kind != N_SYM) die("a subscript must be a literal or a data name");
     const Sym *sy = &syms[sub->sym];
     if (sy->scale != 0 || sy->is_alpha || sy->is_group)
@@ -12230,6 +12270,44 @@ static void resolve_file_use(void)
  * may be the job step itself, taking the EXEC PARM that way, and its
  * output must be complete when it returns to MVS. A caller that carries on
  * after a subprogram's STOP RUN reopens SYSOUT on its next DISPLAY. */
+/* STOP literal: a WTOR of the literal, and a WAIT for the answer. The
+ * parameter list is laid down in the code with a branch around it -- the
+ * text may be 120 characters and would not go through the macro's operand
+ * -- and SVC 35 is what WTOR MF=E issues: reply length and address, the
+ * ECB, then the message as WTO takes it. */
+static int nstoplit;
+static void gen_stop_literal(const char *text)
+{
+    char b[96], l[4][12], msg[140];
+    int n = nstoplit++;
+    snprintf(l[0], sizeof l[0], "STPL%04d", n);
+    snprintf(l[1], sizeof l[1], "STPE%04d", n);
+    snprintf(l[2], sizeof l[2], "STPR%04d", n);
+    snprintf(l[3], sizeof l[3], "STPX%04d", n);
+    if (strlen(text) + 13 <= 120) snprintf(msg, sizeof msg, "COBC370 STOP %s", text);
+    else snprintf(msg, sizeof msg, "%s", text);
+    int len = (int)strlen(msg);
+    asm_comment(" STOP literal: to the operator, and wait for the reply");
+    asm_line("", "B", l[3], "");
+    asm_line("", "DS", "0F", "");
+    snprintf(b, sizeof b, "AL1(8),AL3(%s)", l[2]);
+    asm_line(l[0], "DC", b, "reply length and area");
+    snprintf(b, sizeof b, "A(%s)", l[1]);
+    asm_line("", "DC", b, "the ECB");
+    snprintf(b, sizeof b, "AL2(%d),AL2(0)", len + 4);
+    asm_line("", "DC", b, "message length, MCS flags");
+    emit_split_dc("", msg, len, "");
+    asm_line(l[1], "DC", "F'0'", "");
+    asm_line(l[2], "DC", "CL8' '", "");
+    snprintf(b, sizeof b, "%s,%s", l[1], l[1]);
+    asm_line(l[3], "XC", b, "");
+    snprintf(b, sizeof b, "1,%s", l[0]);
+    asm_line("", "LA", b, "");
+    asm_line("", "SVC", "35", "WTOR");
+    snprintf(b, sizeof b, "ECB=%s", l[1]);
+    asm_line("", "WAIT", b, "");
+}
+
 static void gen_stop_run(int has_display, int goback)
 {
     asm_comment(is_subprogram && goback ? " GOBACK to the caller" : " STOP RUN");
@@ -12407,6 +12485,7 @@ static void generate(void)
     }
     for (int i = 0; i < nstmt; i++) {
         Stmt *st = &stmts[i];
+        if (st->line > 0) gen_line = st->line;
         /* A block that has grown long ends at the next sentence: nothing
          * branches within a paragraph across a period, so the new block is
          * only ever fallen into. */
@@ -14546,6 +14625,7 @@ static void generate(void)
             asm_line("", "BR", "14", "return to caller");
             break;
         case ST_STOP:
+            if (st->src == 2) { gen_stop_literal(st->para); break; }
             gen_stop_run(has_display, st->src == 1);
             break;
         case ST_DISPLAY_LIT: {
