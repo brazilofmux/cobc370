@@ -259,7 +259,7 @@ def job(jobname, items):
         p = ",PARM='%s'" % parm if parm else ''
         out.append('//%-8s EXEC PGM=*.%s.SYSLMOD%s,\n'
                    '//            COND=((8,LE,%s),(8,LE,%s),EVEN)\n'
-                   '//SYSOUT   DD SYSOUT=Z\n'
+                   '//SYSOUT   DD SYSOUT=Z,OUTLIM=5000\n'
                    % ('G' + name[1:], 'L' + name[1:], p, 'A' + name[1:], 'L' + name[1:]))
         if subs:
             out.append('//STEPLIB  DD DSN=&&SUBS,DISP=(OLD,PASS)\n')
