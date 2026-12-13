@@ -172,7 +172,7 @@ An error (12):
 
 A program that reaches a limit of the compiler's own, such as a table
 of names or of literals that is full, ends 16 with the message `...: a
-limit of this compiler`.  Appendix A will list the limits.
+limit of this compiler`.  Appendix A lists the limits.
 
 ## Running the program
 

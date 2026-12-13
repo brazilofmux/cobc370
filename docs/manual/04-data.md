@@ -73,7 +73,7 @@ at least one letter, and not beginning or ending with a hyphen.  Two
 items may have the same name if they are in different groups; a
 reference to one of them is then qualified, `AMOUNT OF CREDIT-LINE`,
 with as many `OF` or `IN` phrases as it takes.  `FILLER` names an item
-that is never referred to.
+that is never referred to.  A name may not be a reserved word (appendix B).
 
 ## The PICTURE clause
 
