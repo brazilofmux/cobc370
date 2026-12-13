@@ -2028,6 +2028,18 @@ static const char *mnem_dev(const char *nm)
     return NULL;
 }
 
+/* The device of DISPLAY UPON or ACCEPT FROM. 1974 wants a mnemonic-name;
+ * IKFCBL00 takes the implementor-name itself as well, UPON CONSOLE with no
+ * SPECIAL-NAMES entry (measured on TK5), and so does this. */
+static const char *io_dev(const char *nm)
+{
+    static const char *direct[] = { "CONSOLE", "SYSIN", "SYSIPT", "SYSOUT", "SYSLST", 0 };
+    const char *dev = mnem_dev(nm);
+    if (dev) return dev;
+    for (int i = 0; direct[i]; i++) if (!strcmp(nm, direct[i])) return direct[i];
+    return NULL;
+}
+
 static void parse_special_names(void)
 {
     while (!tok.eof && !is("INPUT-OUTPUT") && !is("DATA") && !is("PROCEDURE")) {
@@ -5470,6 +5482,27 @@ static void parse_one_statement_body(void)
         while (!tok.eof && !is(".") && !is("UPON") && !(st->ndop > 0 && starts_statement())) {
             int sym = -1; Node *sub = NULL; int n;
             char lit[MAXTOK]; int islit = tok.literal;
+            /* A numeric literal shows as written, less a leading +, and a
+             * figurative constant as its one character; ALL literal shows
+             * the literal once. IKFCBL00 does each of these, measured. */
+            int fg = islit ? FIG_NONE : fig_code(tok.text);
+            if (!islit && is("ALL")) {
+                next();
+                if (!tok.literal) die("ALL in DISPLAY takes a nonnumeric literal");
+                islit = 1;
+            }
+            if (!islit && fg != FIG_NONE) {
+                if (fg == FIG_HIGH || fg == FIG_LOW)
+                    die("DISPLAY of HIGH-VALUE or LOW-VALUE is not implemented");
+                lit[0] = fg == FIG_SPACE ? ' ' : fg == FIG_ZERO ? '0' : '\'';
+                lit[1] = 0; n = 1; islit = 1; next();
+                goto have_lit;
+            }
+            if (!islit && is_numeric_literal(tok.text)) {
+                const char *t = tok.text + (tok.text[0] == '+');
+                n = (int)strlen(t); memcpy(lit, t, (size_t)n + 1); islit = 1; next();
+                goto have_lit;
+            }
             if (islit) { memcpy(lit, tok.text, (size_t)tok.len + 1); n = tok.len; next(); }
             else {
                 sym = consume_sym();
@@ -5488,6 +5521,7 @@ static void parse_one_statement_body(void)
                     n = syms[sym].digits + (IS_FLOAT(&syms[sym]) ? 6 : 0);   /* sign . digits E sign dd */
                 } else n = sub ? syms[sym].elem : syms[sym].bytes;
             }
+        have_lit:
             for (int off = 0; off < n; ) {
                 if (line >= 120) { st = new_stmt(ST_DISPLAY_LIT); line = 0; }
                 int take = n - off < 120 - line ? n - off : 120 - line;
@@ -5508,8 +5542,8 @@ static void parse_one_statement_body(void)
         if (!st->ndop) die("DISPLAY with no operands");
         if (is("UPON")) {
             next();
-            const char *dev = mnem_dev(tok.text);
-            if (!dev) die("DISPLAY UPON needs a mnemonic-name from SPECIAL-NAMES");
+            const char *dev = io_dev(tok.text);
+            if (!dev) die("DISPLAY UPON needs CONSOLE, SYSOUT or a mnemonic-name from SPECIAL-NAMES");
             int console = !strcmp(dev, "CONSOLE");
             if (!console && strcmp(dev, "SYSOUT") && strcmp(dev, "SYSLST"))
                 die("DISPLAY UPON: the mnemonic must stand for SYSOUT, SYSLST or CONSOLE");
@@ -6650,8 +6684,8 @@ static void parse_one_statement_body(void)
             else if (is("DAY")) st->acc_from = 2;
             else if (is("TIME")) st->acc_from = 3;
             else {
-                const char *dev = mnem_dev(tok.text);
-                if (!dev) die("ACCEPT FROM needs DATE, DAY, TIME or a mnemonic-name from SPECIAL-NAMES");
+                const char *dev = io_dev(tok.text);
+                if (!dev) die("ACCEPT FROM needs DATE, DAY, TIME, CONSOLE, SYSIN or a mnemonic-name from SPECIAL-NAMES");
                 if (!strcmp(dev, "CONSOLE")) st->acc_from = 4;
                 else if (strcmp(dev, "SYSIN") && strcmp(dev, "SYSIPT"))
                     die("ACCEPT FROM: the mnemonic must stand for SYSIN, SYSIPT or CONSOLE");
@@ -6757,11 +6791,17 @@ static void parse_one_statement_body(void)
                     next();
                     if (is("INITIAL")) next();
                     ins_operand(&o->bf_sym, o->bf_lab, &o->bf_len);
+                    if (is("BEFORE") || is("AFTER"))
+                        die("BEFORE and AFTER together in one INSPECT phrase are "
+                            "COBOL-85; COBOL-74 takes one of them");
                 }
                 o->tally = tally;
                 ninsop++; any = 1;
             }
         }
+        if (!any && is("CONVERTING"))
+            die("INSPECT ... CONVERTING is COBOL-85, not COBOL-74; IBM's TRANSFORM "
+                "does the same here");
         if (!any) die("INSPECT needs a TALLYING or REPLACING phrase");
         st->ins_n = ninsop - st->ins_first;
         eat_period();

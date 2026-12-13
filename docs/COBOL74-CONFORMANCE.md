@@ -1267,6 +1267,12 @@ the tests' expected output is IKFCBL00's own.
   under it an error (IKFCBL00 assumes PIC 9); WORKING-STORAGE after
   LINKAGE an error (IKF1041I-E); `VALUES ARE` on a condition-name; SYNC
   on an elementary binary item checked as well as SYNC on a group.
+- `DISPLAY UPON CONSOLE`, `UPON SYSOUT`, `ACCEPT FROM CONSOLE` and
+  `FROM SYSIN` with no SPECIAL-NAMES entry, which IKFCBL00 takes (measured
+  on TK5, 2026-12-13); 1974 wants a mnemonic-name, which is still taken.
+- DISPLAY of a numeric literal (as written, less a leading +), a
+  figurative constant (one character) and ALL literal (the literal once),
+  as IKFCBL00 shows them; II-79 allows all but ALL, and COBC370 refused them.
 - `STOP literal` (II-82), which was "not implemented yet": a WTOR of the
   literal, answered with an empty reply, as IKFCBL00's IKF000A is
   (measured on TK5, 2026-12-13); and `OTHERWISE` for `ELSE` in IF, which
