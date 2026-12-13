@@ -202,6 +202,28 @@ static void copy_replace(Src *s)
 
 static int card_no;              /* lines read from any file: IBM's card numbers */
 
+/* Set while the Identification Division's comment-entries are read. A
+ * comment-entry is "any combination of characters" on one or more lines
+ * (II-2), so a line with area A blank belongs to the entry before it and
+ * is not tokenized: a quotation mark or the word DATA in it means nothing.
+ * A division header is the exception, for a program that writes one in
+ * area B. */
+static int comment_entries;
+
+static int division_header(const char *p)
+{
+    static const char *const d[] = { "ENVIRONMENT", "DATA", "PROCEDURE", 0 };
+    while (*p == ' ') p++;
+    for (int i = 0; d[i]; i++) {
+        size_t n = strlen(d[i]);
+        if (strncasecmp(p, d[i], n) || p[n] != ' ') continue;
+        const char *q = p + n;
+        while (*q == ' ') q++;
+        if (!strncasecmp(q, "DIVISION", 8)) return 1;
+    }
+    return 0;
+}
+
 static int src_fill(Src *s)
 {
     for (;;) {
@@ -222,6 +244,8 @@ static int src_fill(Src *s)
         int blank = 1;
         for (char *q = s->p; *q; q++) if (!isspace((unsigned char)*q)) blank = 0;
         if (blank) continue;
+        if (comment_entries && !strncmp(s->p, "    ", 4) && !division_header(s->p))
+            continue;
         /* EJECT and SKIP1/2/3 are listing control: IBM's compiler takes them
          * anywhere a card can go and they affect only the page the listing
          * prints on, which this compiler does not produce. Consumed here
@@ -399,6 +423,13 @@ static void die(const char *msg)
         fprintf(stderr, "%s: too many errors\n", src.name);
     }
     exit(RC_ERROR);
+}
+
+/* An error found after the parse has moved on from the line it is about. */
+static void die_at(int line, const char *msg)
+{
+    tok.line = line;
+    die(msg);
 }
 
 /* A table of the compiler's own is full: not the program's fault, and no
@@ -1835,6 +1866,31 @@ static void copy_statement(void)
     src = cb;
 }
 
+/* An external name -- PROGRAM-ID, CALL 'literal', CANCEL 'literal' -- as
+ * IKFCBL00 makes one, measured on TK5 by linking its object: the first 8
+ * characters, each hyphen a zero, and a leading digit a letter, 1 to 9 as
+ * A to I and 0 as J. PAY-ROLL is PAY0ROLL, PAYROLLPROG is PAYROLLP and
+ * 1ABC is AABC, in the program and in every call of it alike. */
+static const char *ext_name(const char *in, int len, const char *what)
+{
+    static char out[9];
+    char m[120];
+    if (len < 1) { snprintf(m, sizeof m, "%s is empty", what); die(m); }
+    int n = len < 8 ? len : 8;
+    for (int i = 0; i < n; i++) {
+        char c = in[i];
+        if (c == '-') c = '0';
+        if (i == 0 && isdigit((unsigned char)c)) c = c == '0' ? 'J' : (char)('A' + c - '1');
+        if (!isalnum((unsigned char)c) && c != '$' && c != '#' && c != '@') {
+            snprintf(m, sizeof m, "%s: '%c' cannot be in a program name", what, in[i]);
+            die(m);
+        }
+        out[i] = c;
+    }
+    out[n] = 0;
+    return out;
+}
+
 static void parse_program_id(void)
 {
     /* IBM writes IDENTIFICATION DIVISION and also accepts ID DIVISION;
@@ -1842,20 +1898,36 @@ static void parse_program_id(void)
     if (is("ID")) next(); else expect("IDENTIFICATION");
     expect("DIVISION"); expect(".");
     expect("PROGRAM-ID"); expect(".");
-    if (!tok.text[0]) die("PROGRAM-ID has no name");
-    if (strlen(tok.text) > 8) die("PROGRAM-ID longer than 8 characters "
-                                  "(a CSECT name will not fit)");
-    if (!isalpha((unsigned char)tok.text[0]))
-        die("PROGRAM-ID must start with a letter");
-    for (char *q = tok.text; *q; q++)
-        if (!isalnum((unsigned char)*q))
-            die("PROGRAM-ID must be alphanumeric for slice 0 "
-                "(hyphens need a name-mangling rule)");
-    strcpy(progid, tok.text);
+    if (!tok.text[0] || is(".")) die("PROGRAM-ID has no name");
+    strcpy(progid, ext_name(tok.text, tok.literal ? tok.len : (int)strlen(tok.text),
+                            "PROGRAM-ID"));
     next();
     expect(".");
-    /* skip the rest of IDENTIFICATION DIVISION's optional paragraphs */
-    while (!tok.eof && !is("ENVIRONMENT") && !is("DATA") && !is("PROCEDURE")) next();
+    /* The optional paragraphs, each a comment-entry: the rest of its own
+     * line and every line after it with area A blank. REMARKS is IBM's. */
+    comment_entries = 1;
+    while (!tok.eof && !is("ENVIRONMENT") && !is("DATA") && !is("PROCEDURE")) {
+        if (!(is("AUTHOR") || is("INSTALLATION") || is("DATE-WRITTEN")
+              || is("DATE-COMPILED") || is("SECURITY") || is("REMARKS"))) {
+            /* Another word in area A. IKFCBL00 takes it as more of the
+             * comment-entry before it, with IKF1087I-W, and so does this --
+             * unless the line looks like a division header, misspelled:
+             * reading a whole division as comment would hide it. */
+            char m[200];
+            if (src.p && strstr(src.p, "DIVISION")) {
+                snprintf(m, sizeof m, "'%s' is not a division; the divisions are "
+                         "IDENTIFICATION, ENVIRONMENT, DATA and PROCEDURE", tok.text);
+                comment_entries = 0;
+                die(m);
+            }
+            snprintf(m, sizeof m, "'%s' is not a paragraph of the IDENTIFICATION "
+                     "DIVISION; the line is taken as comment", tok.text);
+            warn(m);
+        }
+        src.p = NULL;                 /* the rest of the line is the entry */
+        next();
+    }
+    comment_entries = 0;
 }
 
 
@@ -1876,6 +1948,32 @@ static void parse_program_id(void)
  * for. What DISPLAY UPON and ACCEPT FROM look up. */
 static struct { char name[31]; char dev[9]; } mnems[16];
 static int nmnem;
+
+/* Alphabet-names (II-8): alphabet-name IS STANDARD-1, NATIVE, an
+ * implementor-name or literals. Only the native one, EBCDIC, has a
+ * meaning here; the rest are remembered so that a use of one is refused
+ * rather than ignored. */
+static struct { char name[31]; int native; } alphas[16];
+static int nalpha;
+static char prog_coll[31];        /* PROGRAM COLLATING SEQUENCE IS ... */
+static int  prog_coll_line;
+
+static void need_native(const char *a, int line, const char *what)
+{
+    for (int i = 0; i < nalpha; i++)
+        if (!strcmp(alphas[i].name, a)) {
+            if (alphas[i].native) return;
+            char m[200];
+            snprintf(m, sizeof m, "%s names alphabet %s, which is not the native "
+                     "EBCDIC one; only the native collating sequence and code "
+                     "set are implemented", what, a);
+            die_at(line, m);
+        }
+    char m[120];
+    snprintf(m, sizeof m, "%s names %s, which is not an alphabet-name in "
+             "SPECIAL-NAMES", what, a);
+    die_at(line, m);
+}
 static const char *mnem_dev(const char *nm)
 {
     for (int i = 0; i < nmnem; i++) if (!strcmp(mnems[i].name, nm)) return mnems[i].dev;
@@ -1920,10 +2018,25 @@ static void parse_special_names(void)
         }
         next();
         if (is("IS")) next();
+        if (bit < 0 && !is(".") && !tok.eof &&
+            (tok.literal || is("STANDARD-1") || is("NATIVE") || is("EBCDIC")
+             || isdigit((unsigned char)tok.text[0]))) {
+            /* An alphabet-name clause: the name comes first, then what it is. */
+            if (nalpha >= 16) limit("too many alphabet-names");
+            snprintf(alphas[nalpha].name, sizeof alphas[0].name, "%s", nm);
+            alphas[nalpha].native = !tok.literal && (is("NATIVE") || is("EBCDIC"));
+            nalpha++;
+            next();
+            while (!tok.eof && (tok.literal || isdigit((unsigned char)tok.text[0])
+                                || is("THRU") || is("THROUGH") || is("ALSO")))
+                next();
+            continue;
+        }
         if (bit < 0) {
             /* A device or channel name and its mnemonic, remembered for
              * DISPLAY UPON and ACCEPT FROM. */
-            if (nmnem < 16 && !tok.eof && !is(".")) {
+            if (nmnem >= 16 && !tok.eof && !is(".")) limit("more than 16 mnemonic-names");
+            if (!tok.eof && !is(".")) {
                 snprintf(mnems[nmnem].name, sizeof mnems[nmnem].name, "%s", tok.text);
                 snprintf(mnems[nmnem].dev, sizeof mnems[nmnem].dev, "%.8s", nm);
                 nmnem++;
@@ -1933,7 +2046,9 @@ static void parse_special_names(void)
              * PRINTER SYSIN IS CARDS. -- so nothing is skipped here. */
             continue;
         }
-        if (!tok.eof && !is(".")) next();      /* the mnemonic-name */
+        /* The mnemonic-name, which II-8 lets a switch go without when it
+         * has a condition-name: UPSI-1 ON STATUS IS RERUN. */
+        if (!tok.eof && !is(".") && !is("ON") && !is("OFF")) next();
         while (is("ON") || is("OFF")) {
             int on = is("ON");
             next();
@@ -2821,6 +2936,15 @@ static void parse_data_division(void)
                         die("FOOTING must not exceed LINAGE -- IV-15");
                     files[cur_file].print = 1;
                     snprintf(files[cur_file].pbuf, sizeof files[cur_file].pbuf, "FP%03d", cur_file);
+                    continue;
+                }
+                if (is("CODE-SET")) {
+                    /* IV-12: the file's character code. Only the native one
+                     * is written and read here, so any other is refused
+                     * rather than ignored. */
+                    next(); if (is("IS")) next();
+                    need_native(tok.text, tok.line, "CODE-SET");
+                    next();
                     continue;
                 }
                 if (is("BLOCK")) {
@@ -3790,10 +3914,21 @@ static void parse_environment(void)
                     next();
                     continue;
                 }
+                if (is("COLLATING")) {
+                    /* OBJECT-COMPUTER's PROGRAM COLLATING SEQUENCE IS
+                     * alphabet-name; checked once SPECIAL-NAMES is read. */
+                    next(); if (is("SEQUENCE")) next(); if (is("IS")) next();
+                    snprintf(prog_coll, sizeof prog_coll, "%s", tok.text);
+                    prog_coll_line = tok.line;
+                    next();
+                    continue;
+                }
                 if (!is("SPECIAL-NAMES")) { next(); continue; }
                 next(); expect(".");
                 parse_special_names();
             }
+            if (prog_coll[0])
+                need_native(prog_coll, prog_coll_line, "PROGRAM COLLATING SEQUENCE");
             continue;
         }
         if (is("INPUT-OUTPUT")) {
@@ -6245,8 +6380,8 @@ static void parse_one_statement_body(void)
             Stmt *st = new_stmt(ST_CANCEL);
             st->src = -1;
             if (tok.literal) {
-                if (tok.len < 1 || tok.len > 8) die("a program name is 1 to 8 characters");
-                st->para = pool_str(tok.text, tok.len);
+                const char *x = ext_name(tok.text, tok.len, "CANCEL");
+                st->para = pool_str(x, (int)strlen(x));
                 next();
             } else {
                 st->src = consume_sym();
@@ -6277,9 +6412,8 @@ static void parse_one_statement_body(void)
         Stmt *st = new_stmt(ST_CALL);
         st->src = -1;
         if (tok.literal) {
-            if (tok.len < 1 || tok.len > 8)
-                die("a called program name is 1 to 8 characters");
-            st->para = pool_str(tok.text, tok.len);
+            const char *x = ext_name(tok.text, tok.len, "CALL");
+            st->para = pool_str(x, (int)strlen(x));
             next();
         } else {
             /* CALL identifier, 2 IPC 0,2: the name is read at run time and the

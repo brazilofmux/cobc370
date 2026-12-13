@@ -1247,6 +1247,16 @@ the tests' expected output is IKFCBL00's own.
 - `ID DIVISION` for `IDENTIFICATION DIVISION`; `EJECT`, `SKIP1`, `SKIP2` and
   `SKIP3` as listing control, consumed wherever they stand (`iddiv`,
   `listctl`).
+- External names made as IKFCBL00 makes them, measured on TK5 by linking
+  its object (2026-12-13): the first 8 characters of a PROGRAM-ID or a
+  `CALL`/`CANCEL` literal, each hyphen a zero, a leading digit a letter
+  (`PAY-ROLL` is `PAY0ROLL`, `1ABC` is `AABC`). A hyphenated or longer
+  PROGRAM-ID was refused before.
+- `REMARKS`, and the comment-entries read as the standard defines them: to
+  the next line with area A in use, so a quotation mark or the word `DATA`
+  in one is harmless (both broke the parse before, 2026-12-13). Another
+  word in area A there is a warning and comment, as IKFCBL00's
+  IKF1087I-W has it.
 - `RETURN-CODE`, a halfword special register whose value becomes the step's
   condition code at `STOP RUN` or `GOBACK` (`retcode`).
 - `01 NAME COPY MEMBER.`, under Library above (`copyent`).
