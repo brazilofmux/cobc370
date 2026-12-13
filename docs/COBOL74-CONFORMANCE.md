@@ -1257,6 +1257,16 @@ the tests' expected output is IKFCBL00's own.
   in one is harmless (both broke the parse before, 2026-12-13). Another
   word in area A there is a warning and comment, as IKFCBL00's
   IKF1087I-W has it.
+- Data descriptions measured against IKFCBL00 on TK5 (2026-12-13) and
+  brought into line: VALUE on a group (it was refused) and a nonnumeric
+  VALUE on a numeric edited item; VALUE in the FILE or LINKAGE SECTION a
+  warning and comment (IKF2125I-W); VALUE under REDEFINES refused
+  (IKF2119I-E); a REDEFINES with new storage before it refused
+  (IKF2154I-C), a longer one below 01 a warning (IKF2118I-W), one of a
+  table a warning (IKF2123I-W); an entry with no PICTURE and nothing
+  under it an error (IKFCBL00 assumes PIC 9); WORKING-STORAGE after
+  LINKAGE an error (IKF1041I-E); `VALUES ARE` on a condition-name; SYNC
+  on an elementary binary item checked as well as SYNC on a group.
 - `RETURN-CODE`, a halfword special register whose value becomes the step's
   condition code at `STOP RUN` or `GOBACK` (`retcode`).
 - `01 NAME COPY MEMBER.`, under Library above (`copyent`).

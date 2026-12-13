@@ -411,6 +411,7 @@ static void diag_at(int rc, const char *what, int line, const char *msg)
     if (max_rc < rc) max_rc = rc;
 }
 static void warn(const char *msg) { diag_at(RC_WARN, "warning", cur_line(), msg); }
+static void warn_at(int line, const char *msg) { diag_at(RC_WARN, "warning", line, msg); }
 static void caution_at(int line, const char *msg) { diag_at(RC_COND, "caution", line, msg); }
 
 static void die(const char *msg)
@@ -423,6 +424,14 @@ static void die(const char *msg)
         fprintf(stderr, "%s: too many errors\n", src.name);
     }
     exit(RC_ERROR);
+}
+
+/* An error that needs no recovery, the parse being in step: counted, and
+ * the compile goes on. */
+static void error_at(int line, const char *msg)
+{
+    fprintf(stderr, "%s:%d: %s\n", src.name, line, msg);
+    nerrors++;
 }
 
 /* An error found after the parse has moved on from the line it is about. */
@@ -511,8 +520,11 @@ static void copy_statement(void);
  * parser gets after COPY is the first token of the copybook. */
 static int copy_opened;   /* the token next() just gave began a copybook */
 
+static int after_period;   /* the token before this one was a period */
+
 static void next(void)
 {
+    after_period = !tok.literal && !strcmp(tok.text, ".");
     scan_token();
     copy_opened = 0;
     while (!tok.eof && !tok.literal && !lex_picture && !strcmp(tok.text, "COPY")) {
@@ -970,6 +982,9 @@ typedef struct {
     int  offset;
     int  has_value;
     char value[MAXTOK]; /* the VALUE literal; numerics already scaled */
+    int  dline;       /* the line of its data description entry */
+    int  dd_entry;    /* made by a Data Division entry, not the Report Writer */
+    int  in_gvalue;   /* under a group that carries VALUE: laid down by it */
     int  edited;      /* needs an ED pattern */
     int  floating;    /* floating insertion -> EDMK */
     int  masklen;
@@ -2784,11 +2799,20 @@ static void parse_data_division(void)
 {
     if (!is("DATA")) return;
     next(); expect("DIVISION"); expect(".");
-    int in_linkage = 0;
+    int in_linkage = 0, first_sym = nsym;
+    if (is("PROCEDURE")) return;                   /* an empty division */
+    if (is("COMMUNICATION"))
+        die("the COMMUNICATION SECTION is the Communication module, which "
+            "COBC370 has at its null level: not implemented");
     if (is("FILE")) { next(); expect("SECTION"); expect("."); }
     else if (is("WORKING-STORAGE")) { next(); expect("SECTION"); expect("."); }
     else if (is("LINKAGE")) { next(); expect("SECTION"); expect("."); in_linkage = 1; }
-    else { while (!tok.eof && !is("PROCEDURE")) next(); return; }
+    else if (!is("REPORT")) {
+        char m[160];
+        snprintf(m, sizeof m, "expected FILE, WORKING-STORAGE, LINKAGE or REPORT "
+                 "SECTION after DATA DIVISION, found '%s'", tok.text);
+        die(m);
+    }
     int cur_file = -1;
 
     /* Open groups, innermost last. A group's size is not known until an item
@@ -2803,12 +2827,16 @@ static void parse_data_division(void)
             /* An entry's checks run once its period has gone by, with the
              * next entry's level number in hand: then there is nothing to
              * skip. */
-            if (!(isdigit((unsigned char)tok.text[0]) || is("FD") || is("SD") || is("WORKING-STORAGE")
-                  || is("LINKAGE") || is("FILE") || is("REPORT") || is("RD")))
+            if (!(after_period && (isdigit((unsigned char)tok.text[0]) || is("FD") || is("SD")
+                  || is("WORKING-STORAGE") || is("LINKAGE") || is("FILE") || is("REPORT")
+                  || is("RD") || is("PROCEDURE"))))
                 skip_to_period();
             continue;
         }
         recovering = 1;
+        if (is("COMMUNICATION"))
+            die("the COMMUNICATION SECTION is the Communication module, which "
+                "COBC370 has at its null level: not implemented");
         if (is("LINKAGE")) {
             next(); expect("SECTION"); expect(".");
             while (sp > 0) {
@@ -2824,7 +2852,10 @@ static void parse_data_division(void)
             continue;
         }
         if (is("WORKING-STORAGE")) {
+            /* II-19: FILE, WORKING-STORAGE, LINKAGE, in that order;
+             * IKFCBL00 refuses this one too (IKF1041I-E). */
             next(); expect("SECTION"); expect(".");
+            if (in_linkage) die("the WORKING-STORAGE SECTION comes before the LINKAGE SECTION");
             while (sp > 0) {
                 Sym *g = &syms[stack[--sp]];
                 g->elem = cursor - g->offset;
@@ -3115,7 +3146,9 @@ static void parse_data_division(void)
                     die("duplicate data name in the same group");
             cn->c88_next = -1;
             next();
-            expect("VALUE"); if (is("IS")) next();
+            /* II-12: VALUE IS or VALUES ARE. */
+            if (is("VALUES")) next(); else expect("VALUE");
+            if (is("IS")) next();
             if (is("ARE")) next();
             /* VALUE literal-1 [THRU literal-2] [, literal-3 [THRU literal-4]] ...
              * Level 1 takes one literal; the range and the series are level
@@ -3229,6 +3262,8 @@ static void parse_data_division(void)
             } else sy->link_area = syms[stack[0]].link_area;
         }
         sy->level = level;
+        sy->dline = tok.line;
+        sy->dd_entry = 1;
         if (strlen(tok.text) > 30) die("data name too long");
         if (!strcmp(tok.text, "FILLER")) snprintf(sy->name, sizeof sy->name, "FILL%04d", nsym);
         else {
@@ -3354,6 +3389,29 @@ static void parse_data_division(void)
                 }
                 if (syms[t].level != level)
                     die("REDEFINES must name an item at the same level");
+                /* II-28, general rule 3: the redefinition follows the area it
+                 * redefines, with no entry between that defines new
+                 * character positions. IKFCBL00 makes this a caution
+                 * (IKF2154I-C) and leaves the layout to guesswork; it is an
+                 * error here. Another redefinition of the same area may come
+                 * between. */
+                for (int k = nsym - 1; k > t; k--) {
+                    if (syms[k].is_88 || syms[k].is_switch || syms[k].level > level) continue;
+                    if (syms[k].level == level && syms[k].alias) continue;
+                    char m[200];
+                    snprintf(m, sizeof m, "%s comes between %s and the REDEFINES of it; "
+                             "a REDEFINES must follow the item it redefines",
+                             syms[k].name, syms[t].name);
+                    die(m);
+                }
+                /* II-27, syntax rule 5. IKFCBL00 warns (IKF2123I-W) and
+                 * redefines the whole table, which is what happens here. */
+                if (syms[t].occurs > 0) {
+                    char m[160];
+                    snprintf(m, sizeof m, "%s has OCCURS, which the item a REDEFINES "
+                             "names may not have; the whole table is redefined", syms[t].name);
+                    warn(m);
+                }
                 sy->alias = 1;
                 item_redef = 1;
                 /* The state belongs to the item, not to the parse: a group
@@ -3456,6 +3514,37 @@ static void parse_data_division(void)
         }
         expect(".");
 
+        /* VALUE means nothing in the FILE or LINKAGE SECTION, whose storage
+         * is the record area or the caller's: II-29 allows it there only in
+         * a condition-name entry. IKFCBL00 takes it as comment, with
+         * IKF2125I-W, and so does this. */
+        if (sy->has_value && (in_linkage || cur_file >= 0)) {
+            warn_at(value_line, "VALUE in the FILE or LINKAGE SECTION is taken as "
+                    "comment; only a condition-name's VALUE means something there");
+            sy->has_value = 0; sy->value_zero = 0;
+        }
+        if (sy->has_value) {
+            /* II-29: not in an entry with REDEFINES or under one (IKFCBL00's
+             * IKF2119I-E), and not under a group that has VALUE itself. */
+            if (item_redef || sy->alias)
+                die_at(value_line, "VALUE is not allowed in an entry with REDEFINES, "
+                       "or in one under it");
+            for (int k = 0; k < sp; k++)
+                if (syms[stack[k]].has_value)
+                    die_at(value_line, "VALUE is not allowed under a group that has "
+                           "VALUE itself");
+        }
+        for (int k = 0; k < sp; k++)
+            if (syms[stack[k]].has_value) {
+                /* II-29: the group's VALUE is laid down as characters, so
+                 * nothing under it may be other than DISPLAY, JUSTIFIED or
+                 * SYNCHRONIZED. */
+                if ((saw_usage && sy->usage != U_DISPLAY) || sy->is_index || sy->just || sy->sync)
+                    die("under a group with VALUE, an item may not have USAGE other "
+                        "than DISPLAY, JUSTIFIED or SYNCHRONIZED");
+                sy->in_gvalue = 1;
+            }
+
         /* USAGE and SIGN on a group apply to every elementary item that does
          * not carry its own -- II-17, II-31. Walk enclosing groups, inner
          * first, so a nested USAGE wins. */
@@ -3506,7 +3595,19 @@ static void parse_data_division(void)
                 sy->occ_chain[sy->occ_depth++] = nsym;
             }
             sy->offset = cursor;
-            if (sy->has_value) die("a group item may not carry VALUE here");
+            if (sy->has_value) {
+                /* II-29: a group's VALUE is a nonnumeric literal or a
+                 * figurative constant, laid down over the whole group as
+                 * characters, whatever is under it. */
+                if (sy->has_value == 1 && !sy->value_zero)
+                    die_at(value_line, "VALUE on a group item must be a nonnumeric "
+                           "literal or a figurative constant");
+                if (sy->occurs > 0 || sy->occ_parent >= 0)
+                    die_at(value_line, "VALUE is not allowed on an item with OCCURS, or on one under it (the VALUE clause's syntax rules; IKFCBL00's IKF2149I) -- set the table in the Procedure Division");
+                if (sy->usage != U_DISPLAY || sy->is_index || sy->sync || sy->just)
+                    die_at(value_line, "a group with VALUE must be USAGE DISPLAY");
+                if (sy->value_zero) { sy->has_value = 7; strcpy(sy->value, "0"); }
+            }
             if (sp >= 32) limit("group nesting too deep");
             if (cur_file >= 0 && level == 1) {
                 sy->fd_file = cur_file;
@@ -3564,17 +3665,19 @@ static void parse_data_division(void)
                  * there is still refused. */
                 if (sy->has_value == 1 && sy->value_zero) { sy->has_value = 7; strcpy(sy->value, "0"); }
                 if (sy->has_value == 1)
-                    die("a numeric VALUE on a PIC X item is not implemented yet");
+                    die_at(value_line, "a numeric literal cannot be the VALUE of an "
+                           "alphanumeric item; write it as a nonnumeric literal");
                 sy->bytes = pi.bytes;
                 /* IKFCBL00's IKF2126I-C: truncated to the PICTURE. */
                 if (sy->has_value == 3 && (int)strlen(sy->value) > pi.bytes)
                     caution_at(value_line, "the VALUE literal is longer than the item; "
                                "it is cut to the PICTURE's length");
             } else {
-                if (sy->has_value == 2)
+                if (sy->has_value == 2 && !pi.edited)
                     die("VALUE SPACES is alphanumeric; a numeric item takes ZERO");
-                if (sy->has_value == 3)
-                    die("a nonnumeric VALUE on a numeric item is not implemented yet");
+                if (sy->has_value == 3 && !pi.edited)
+                    die_at(value_line, "a nonnumeric literal cannot be the VALUE of a "
+                           "numeric item; write it as a numeric literal");
                 if (sy->has_value >= 4)
                     die("VALUE LOW-VALUES, HIGH-VALUES and QUOTES are only "
                         "implemented on PIC X items");
@@ -3590,8 +3693,17 @@ static void parse_data_division(void)
                 if (pi.edited) {
                     if (sy->usage != U_DISPLAY)
                         die("an edited PICTURE must be USAGE DISPLAY");
+                    /* II-29: a numeric-edited item's VALUE is nonnumeric,
+                     * the characters as they are to stand. */
                     if (sy->has_value == 1)
-                        die("VALUE on an edited item is not implemented yet");
+                        die_at(value_line, "the VALUE of a numeric-edited item is a "
+                               "nonnumeric literal, the characters as they are to stand");
+                    if (sy->has_value >= 4)
+                        die_at(value_line, "VALUE LOW-VALUES, HIGH-VALUES and QUOTES "
+                               "are only implemented on PIC X items");
+                    if (sy->has_value == 3 && (int)strlen(sy->value) > pi.bytes)
+                        caution_at(value_line, "the VALUE literal is longer than the item; "
+                                   "it is cut to the PICTURE's length");
                     sy->bytes = pi.bytes;
                 } else switch (sy->usage) {
                 case U_DISPLAY:
@@ -3643,6 +3755,12 @@ static void parse_data_division(void)
              *
              * An elementary redefinition may also be shorter than what it
              * covers, and the item after it still follows the ORIGINAL. */
+            /* II-28, general rule 2: below 01 a redefinition is the same
+             * size as the area. A longer one is IKFCBL00's IKF2118I-W, and
+             * as there the items after it follow the longer. */
+            if (level != 1 && sy->redef_cap >= 0 && cursor > sy->redef_cap)
+                warn_at(sy->dline, "this REDEFINES is longer than the item it redefines; "
+                        "what follows it comes after the longer");
             if (sy->redef_from > cursor) cursor = sy->redef_from;
             redef_limit = enclosing_cap(stack, sp);
         }
@@ -3664,16 +3782,35 @@ static void parse_data_division(void)
     for (int i = 0; i < nsym; i++) {
         if (!syms[i].sync) continue;
         int base = syms[i].offset;
+        /* SYNC on the binary item itself, the commoner form: its own
+         * boundary, counted from its 01, which starts on a doubleword. It
+         * was not checked, so a halfword after one byte sat on an odd
+         * address while the clause said otherwise. */
+        if (!syms[i].is_group && syms[i].usage == U_COMP && !syms[i].alias) {
+            int need = syms[i].elem, r = 0;
+            for (int k = i; k >= 0; k--)
+                if (syms[k].level == 1 || syms[k].level == 77) { r = syms[i].offset - syms[k].offset; break; }
+            if (r % need) {
+                char m[160];
+                snprintf(m, sizeof m, "%s is SYNCHRONIZED but would need %d byte%s of "
+                         "padding before it to reach its boundary, which this compiler "
+                         "does not insert", syms[i].name, need - r % need,
+                         need - r % need == 1 ? "" : "s");
+                error_at(syms[i].dline, m);
+            }
+            continue;
+        }
         for (int k = i + 1; k < nsym && syms[k].level > syms[i].level; k++) {
             const Sym *e = &syms[k];
             if (e->is_group || e->is_88 || e->usage != U_COMP) continue;
             int need = e->bytes;                      /* 2 or 4 */
             if ((e->offset - base) % need == 0) continue;
             char m[160];
-            snprintf(m, sizeof m, "%s is SYNCHRONIZED but %s would need %d bytes "
+            snprintf(m, sizeof m, "%s is SYNCHRONIZED but %s would need %d byte%s "
                      "of padding to reach its boundary, which this compiler does "
                      "not insert", syms[i].name, e->name,
-                     need - (e->offset - base) % need);
+                     need - (e->offset - base) % need,
+                     need - (e->offset - base) % need == 1 ? "" : "s");
             die(m);
         }
     }
@@ -3881,6 +4018,25 @@ static void parse_data_division(void)
     if (wslen > 16 * 1024 * 1024)
         die("WORKING-STORAGE beyond 16M cannot be addressed in 24 bits; note "
             "that the job's REGION will run out well before this");
+    /* An entry with no PICTURE is a group, and a group has something under
+     * it. One that has nothing was taken for a group of no bytes. II-19
+     * wants a PICTURE on every elementary item but an index or floating-
+     * point one; IKFCBL00 assumes PIC 9 (IKF2151I-C), which only hides the
+     * mistake, so here it is an error. */
+    for (int k = first_sym; k < nsym && !nerrors; k++) {
+        /* After another error the entry that failed is missing, and its
+         * group may look empty when it is not: say nothing then. */
+        const Sym *g = &syms[k];
+        if (!g->dd_entry || !g->is_group || g->level == 66) continue;
+        int j = k + 1;
+        while (j < nsym && (syms[j].is_88 || syms[j].is_switch)) j++;
+        if (j < nsym && syms[j].dd_entry && syms[j].level > g->level
+            && syms[j].level != 66 && syms[j].level != 77) continue;
+        char m[160];
+        snprintf(m, sizeof m, "%s has no PICTURE and nothing under it: an "
+                 "elementary item needs a PICTURE", g->name);
+        error_at(g->dline, m);
+    }
 }
 
 /* SELECT f ASSIGN TO UT-S-DDNAME.  The ddname is the part after the last
@@ -16047,10 +16203,49 @@ static void generate(void)
                 asm_line(sy->label, "EQU", b, cmt);
                 continue;
             }
+            if (sy->in_gvalue && !sy->is_group) {
+                /* Laid down by the group's VALUE above it: a name only. */
+                snprintf(b, sizeof b, "COBWS+%d", sy->offset);
+                snprintf(cmt, sizeof cmt, "%s, in its group's VALUE", sy->name);
+                asm_line(sy->label, "EQU", b, cmt);
+                continue;
+            }
             if (sy->offset > at) {
                 ds_len(b, sizeof b, 'X', sy->offset - at);
                 asm_line("", "DS", b, "reserve the rest of a table");
                 at = sy->offset;
+            }
+            if (sy->is_group && sy->has_value) {
+                /* VALUE on a group: its characters over the whole group,
+                 * whatever the items under it are (II-29). */
+                int w = sy->bytes;
+                snprintf(cmt, sizeof cmt, "%s (%02d group) VALUE", sy->name, sy->level);
+                if (sy->has_value >= 4 && sy->has_value <= 6) {
+                    const char *by = sy->has_value == 4 ? "00" : sy->has_value == 5 ? "FF" : "7D";
+                    snprintf(b, sizeof b, "%dX'%s'", w, by);
+                    asm_line(sy->label, "DC", b, cmt);
+                } else if (sy->has_value == 2) {
+                    snprintf(b, sizeof b, "%dC' '", w);
+                    asm_line(sy->label, "DC", b, cmt);
+                } else {
+                    int ul = (int)strlen(sy->value);
+                    int n = sy->has_value == 7 ? w : (ul < w ? ul : w);
+                    if (sy->has_value == 3 && ul > w)
+                        caution_at(sy->dline, "the VALUE literal is longer than the group; "
+                                   "it is cut to the group's length");
+                    char *v = malloc((size_t)n + 1);
+                    if (!v) die("internal: out of memory");
+                    for (int k = 0; k < n; k++) v[k] = sy->value[sy->has_value == 7 ? k % ul : k];
+                    v[n] = 0;
+                    emit_split_dc(sy->label, v, n, cmt);
+                    free(v);
+                    if (w > n) {
+                        snprintf(b, sizeof b, "%dC' '", w - n);
+                        asm_line("", "DC", b, "the rest of the group, spaces");
+                    }
+                }
+                at = sy->offset + w;
+                continue;
             }
             if (sy->is_group) {
                 if (sy->elem == 0) snprintf(b, sizeof b, "0C");   /* a hidden report group: a name, no storage */
@@ -16127,6 +16322,14 @@ static void generate(void)
                 snprintf(cmt, sizeof cmt, "%s PIC X(%d)%s", sy->name, sy->elem,
                          sy->occurs ? " table" : "");
                 asm_line(sy->label, "DC", b, cmt);
+                at = sy->offset + sy->bytes;
+                continue;
+            }
+            if (sy->edited && sy->has_value == 3) {
+                char v[MAXTOK];
+                snprintf(v, sizeof v, "%.*s", sy->elem, sy->value);
+                snprintf(cmt, sizeof cmt, "%s edited, %d chars, VALUE", sy->name, sy->elem);
+                emit_split_dc(sy->label, v, sy->elem, cmt);
                 at = sy->offset + sy->bytes;
                 continue;
             }
