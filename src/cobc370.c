@@ -1209,6 +1209,7 @@ typedef struct {
     int  acc_from;          /* ACCEPT FROM: 0 SYSIN, 1 DATE, 2 DAY, 3 TIME, 4 CONSOLE */
     int  tod_refresh;       /* the COBOL statement this begins names TIME-OF-DAY */
     int  new_sentence;      /* the first statement of a sentence: a block may start here */
+    int  segno;             /* ALTER: the segment-number of the section it is in */
 } Stmt;
 
 /* Files. One DCB each, emitted into the program CSECT. QSAM move mode: the
@@ -1563,7 +1564,7 @@ static int nmerge, use_merge;
  * puts back the performer's, and a paragraph of such a segment entered
  * from elsewhere first puts that segment's altered GO TOs back as written.
  * Measured on IKFCBL00 with a real overlay link (seglimit). */
-static int cur_segno, use_segs, gen_segno;
+static int cur_segno, use_segs, gen_segno, in_declaratives;
 
 /* IBM's debugging and extension statements from ANS COBOL (IKFCBL00), each
  * measured there: EXHIBIT, TRANSFORM, ON, READY/RESET TRACE and NOTE. */
@@ -6811,6 +6812,7 @@ static void parse_one_statement_body(void)
         next();
         do {
             Stmt *st = new_stmt(ST_ALTER);
+            st->segno = cur_segno;
             st->para = pool_str(tok.text, tok.len);
             next();
             expect("TO");
@@ -7137,6 +7139,12 @@ static void parse_one_statement_body(void)
                     v = v * 10 + (tok.text[k] - '0');
                     if (v > 99) die("a segment-number is an integer from 0 to 99");
                 }
+                if (v >= 50 && in_declaratives) {
+                    /* IX-4, syntax rule 3. IKFCBL00 warns and takes 0
+                     * (IKF1131I-W), and so does this compiler. */
+                    warn("a declarative section's segment-number must be below 50; 0 is assumed");
+                    v = 0;
+                }
                 cur_segno = v;
                 next();
             }
@@ -7217,6 +7225,7 @@ static void parse_procedure(void)
     expect(".");
     if (is("DECLARATIVES")) {
         next(); expect(".");
+        in_declaratives = 1;
         while (!tok.eof && !is("END")) {
             /* Each declarative is a section whose header is followed at once
              * by USE -- syntax rule 1 -- so USE has to be recognised before
@@ -7272,6 +7281,7 @@ static void parse_procedure(void)
             ndecl++;
         }
         expect("END"); expect("DECLARATIVES"); expect(".");
+        in_declaratives = 0;
         decl_end_para = npara;
     }
     int stopped = 0, sentences = 0;
@@ -7288,6 +7298,14 @@ static void parse_procedure(void)
             int a = para_index(stmts[i].para), b = para_index(stmts[i].thru);
             if (a < 0) { char m[96]; snprintf(m, sizeof m, "ALTER names an unknown paragraph '%s'", stmts[i].para); die(m); }
             if (b < 0) { char m[96]; snprintf(m, sizeof m, "ALTER ... TO names an unknown procedure '%s'", stmts[i].thru); die(m); }
+            if (paras[a].segno >= 50 && paras[a].segno != stmts[i].segno) {
+                /* II-58, general rule 2; IKFCBL00 refuses it too (IKF4098I-E). */
+                char m[200];
+                snprintf(m, sizeof m, "ALTER of '%s', a GO TO in independent segment %d, from "
+                         "segment %d: an independent segment's GO TO may be altered only "
+                         "from its own segment", paras[a].name, paras[a].segno, stmts[i].segno);
+                die_at(stmts[i].line, m);
+            }
             paras[a].altered = 1;
             stmts[i].dst = a; stmts[i].src = b;
             continue;
@@ -8765,8 +8783,10 @@ static const char *intern_str(const char *text, int len, int pad)
 /* The tail of a 16-byte work area: its last len bytes, as an SS operand. A
  * packed value is right-aligned, so the tail that holds its digits is the
  * whole value, and every instruction that touches it costs by that length. */
+static int use_work;
 static void tail_op(const char *area, int len, char *out, size_t on)
 {
+    use_work = 1;
     if (len >= 16) snprintf(out, on, "%s(16)", area);
     else snprintf(out, on, "%s+%d(%d)", area, 16 - len, len);
 }
@@ -9041,9 +9061,11 @@ static int direct_operand(Node *r, int scale, int anyscale, int maxlen,
 
 /* Generate the expression into the tail of WKd, at least want bytes long.
  * Returns the tail's length. */
+static int use_work;   /* an expression was evaluated: the WKn work areas are needed */
 static int gen_expr(Node *n, int d, int tgtscale, int want)
 {
     char b[128], wk[8], wk2[8], t[32], t2[32], op[64];
+    use_work = 1;
     if (d >= 5) limit("expression nests too deeply for the work-area stack");
     snprintf(wk,  sizeof wk,  "WK%d", d);
     snprintf(wk2, sizeof wk2, "WK%d", d + 1);
@@ -15910,7 +15932,9 @@ static void generate(void)
         }
     }
 
-    if (nsym) {
+    /* A program without data can still evaluate an expression: PERFORM
+     * 2 TIMES does, and its count goes through WK0 and DWK. */
+    if (nsym || use_work) {
         asm_comment(" work areas for decimal arithmetic");
         asm_line("DWK", "DS", "D", "CVD/CVB doubleword");
         if (use_hvals) asm_line("HVALS", "DC", "256X'FF'", "HIGH-VALUES, for comparison");

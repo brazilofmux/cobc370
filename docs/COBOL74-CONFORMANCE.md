@@ -332,6 +332,15 @@ is overlaid by section 60 there and still keeps its ALTER, while section
 (IKF1004I-E, then IKF1148I-W "FIFTY ASSUMED"), and so does cobc370
 (`bad-seglimit`).
 
+Two syntax rules added on 2026-12-13, each as IKFCBL00 has it: a
+declarative section numbered 50 or more is warned of and taken as segment 0
+(IX-4, syntax rule 3; IKF1131I-W), and an ALTER of a GO TO in an independent
+segment from a section of another segment-number is refused (II-58, general
+rule 2; IKF4098I-E) -- the reset on entry would undo it at once.
+`bad-segdecl` and `bad-segalter` check them. Paragraphs ahead of the first
+section in a segmented program stay accepted, as IKFCBL00 accepts them, and
+the PERFORM and SORT range rules of a segmented program are not checked.
+
 Until this date the independent-segment reset was missing: segment-numbers
 were accepted and then ignored, from before `ALTER` was implemented, so an
 ALTER in a section numbered 50 or above survived where IBM's is reset. The

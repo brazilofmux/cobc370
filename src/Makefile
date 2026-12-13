@@ -68,14 +68,14 @@ test: cobc370
 	@for t in bad-undeclared bad-verb bad-duplicate bad-ambiguous bad-vspace \
 	         bad-valoccurs bad-occurs01 bad-addlit \
 	         bad-mergein bad-merge1 bad-mergerel bad-mergekey \
-	         bad-seglimit bad-onident bad-transform; do \
+	         bad-seglimit bad-onident bad-transform bad-segalter; do \
 	   if ./cobc370 $(T)/$$t.cbl -o /dev/null >/dev/null 2>&1; then \
 	     echo "  $$t ACCEPTED -- it should have been rejected"; exit 1; \
 	   else echo "  $$t rejected"; fi; \
 	 done
 	@echo "--- the return code is IKFCBL00's: the worst severity reported ---"
 	@for t in "hello 0" "bad-rcwarn 4" "bad-rccaut 8" "bad-undeclared 12" \
-	          "bad-rclimit 16" "bad-nosuchfile 16"; do \
+	          "bad-rclimit 16" "bad-nosuchfile 16" "bad-segdecl 4"; do \
 	   set -- $$t; ./cobc370 $(T)/$$1.cbl -I $(T) -o /dev/null >/dev/null 2>&1; rc=$$?; \
 	   if [ $$rc -ne $$2 ]; then echo "  $$1: RC $$rc, expected $$2"; exit 1; \
 	   else echo "  $$1: RC $$rc"; fi; \
