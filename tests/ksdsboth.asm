@@ -1833,7 +1833,7 @@ ADV550   SR    7,7                 no END-OF-PAGE yet
          LH    14,0(0,11)          LINAGE-COUNTER
          AR    14,9
          CH    14,0(0,10)          past the body?
-         BH    ADV560
+         BH    ADV555
          STH   14,0(0,11)
          LH    0,2(0,10)           FOOTING
          LTR   0,0
@@ -1842,14 +1842,10 @@ ADV550   SR    7,7                 no END-OF-PAGE yet
          BL    ADV600
          LA    7,1                 END-OF-PAGE
          B     ADV600
+ADV555   LA    7,1                 page overflow: END-OF-PAGE
 ADV560   LH    14,ADVONE
          STH   14,0(0,11)          counter back to 1
-         LA    7,1                 a new page is END-OF-PAGE without FO
-         LH    0,2(0,10)
-         LTR   0,0
-         BZ    ADV570
-         SR    7,7                 with FOOTING, only the footing is
-ADV570   LH    8,ADVPAGE           a new page
+         LH    8,ADVPAGE           a new page
          BAL   14,ADVSKIPI         skip to it now
          LH    9,4(0,10)           then LINES AT TOP
 ADV600   CH    9,ADVPAGE

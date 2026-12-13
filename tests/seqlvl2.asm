@@ -166,11 +166,17 @@ T0014    DS    0H
          LTR   15,15               END-OF-PAGE?
          BZ    L0005               no: past the imperative statements
 T0015    DS    0H
-* DISPLAY
-         MVC   DSPBUF+0(11),S0008
-         LA    1,PARM0003
-         L     15,VDISP
-         BALR  14,15
+* PERFORM SHOW-LC
+         L     14,X0005            what the exit cell holds
+         ST    14,SV0003           kept for the return
+         LA    15,R0003            return here
+         ST    15,X0005            into the range's exit cell
+         L     15,PA0005
+         BR    15
+R0003    DS    0H
+         L     12,CB0001           this block's base again
+         L     15,SV0003           what the cell held before
+         ST    15,X0005
 L0005    DS    0H
 T0016    DS    0H
 * MOVE LINAGE-COUNTER -> LC-SHOW
@@ -183,14 +189,14 @@ T0016    DS    0H
          OI    D0018+0,X'F0'       unsigned: force an F zone
 T0017    DS    0H
 * DISPLAY
-         MVC   DSPBUF+0(14),S0009
+         MVC   DSPBUF+0(14),S0008
          MVC   DSPBUF+14(1),D0018+0
-         LA    1,PARM0004
+         LA    1,PARM0003
          L     15,VDISP
          BALR  14,15
 T0018    DS    0H
 * MOVE LINE SIX   -> P-TEXT
-         MVC   D0003(10),S0010     literal move, space padded
+         MVC   D0003(10),S0009     literal move, space padded
 T0019    DS    0H
 * WRITE PRT-REC
          PACK  PWK1(16),D0017(1)   zoned -> packed
@@ -213,14 +219,14 @@ T0020    DS    0H
          OI    D0018+0,X'F0'       unsigned: force an F zone
 T0021    DS    0H
 * DISPLAY
-         MVC   DSPBUF+0(11),S0011
+         MVC   DSPBUF+0(11),S0010
          MVC   DSPBUF+11(1),D0018+0
-         LA    1,PARM0005
+         LA    1,PARM0004
          L     15,VDISP
          BALR  14,15
 T0022    DS    0H
 * MOVE LINE SEVEN -> P-TEXT
-         MVC   D0003(10),S0012     literal move, space padded
+         MVC   D0003(10),S0011     literal move, space padded
 T0023    DS    0H
 * WRITE PRT-REC
          LA    1,1001              AFTER
@@ -241,9 +247,9 @@ T0024    DS    0H
          OI    D0018+0,X'F0'       unsigned: force an F zone
 T0025    DS    0H
 * DISPLAY
-         MVC   DSPBUF+0(13),S0013
+         MVC   DSPBUF+0(13),S0012
          MVC   DSPBUF+13(1),D0018+0
-         LA    1,PARM0006
+         LA    1,PARM0005
          L     15,VDISP
          BALR  14,15
 T0026    DS    0H
@@ -253,13 +259,13 @@ T0027    DS    0H
 * OPEN INPUT RAW-FILE
          OPEN  (FD001,INPUT)
          TM    FD001+48,X'10'      DCBOFLGS: did it open?
-         BO    L0032
+         BO    L0034
          WTO   'COBC370: OPEN FAILED, DD LINFILE',ROUTCDE=11
          ABEND 35
-         B     L0033
-L0032    DS    0H
+         B     L0035
+L0034    DS    0H
          DROP  8
-L0033    DS    0H
+L0035    DS    0H
 * RAW-LOOP.
 P0001    DS    0H
          BALR  12,0                this paragraph's code base
@@ -305,9 +311,9 @@ T0032    DS    0H
 T0033    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(3),D0025+0
-         MVC   DSPBUF+3(1),S0014
+         MVC   DSPBUF+3(1),S0013
          MVC   DSPBUF+4(10),D0007+0
-         LA    1,PARM0007
+         LA    1,PARM0006
          L     15,VDISP
          BALR  14,15
 T0034    DS    0H
@@ -319,7 +325,7 @@ T0035    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   DSPBUF+0(3),D0025+0
-         LA    1,PARM0008
+         LA    1,PARM0007
          L     15,VDISP
          BALR  14,15
          DROP  8
@@ -342,16 +348,16 @@ T0038    DS    0H
          MVI   FD002A,X'00'        present
          BZ    *+12
          MVI   FD002A,X'01'        absent: the file is empty
-         B     L0034
+         B     L0036
          OPEN  (FD002,INPUT)
          TM    FD002+48,X'10'      DCBOFLGS: did it open?
-         BO    L0035
+         BO    L0037
          WTO   'COBC370: OPEN FAILED, DD OPTFILE',ROUTCDE=11
          ABEND 35
-         B     L0036
-L0035    DS    0H
-L0034    DS    0H
+         B     L0038
+L0037    DS    0H
 L0036    DS    0H
+L0038    DS    0H
 T0039    DS    0H
 * READ OPT-FILE
          CLI   FD002A,X'01'        absent OPTIONAL file?
@@ -366,17 +372,17 @@ L0014    DS    0H                  AT END
          DROP  8
 T0040    DS    0H
 * DISPLAY
-         MVC   DSPBUF+0(10),S0015
-         LA    1,PARM0009
+         MVC   DSPBUF+0(10),S0014
+         LA    1,PARM0008
          L     15,VDISP
          BALR  14,15
 L0015    DS    0H
 T0041    DS    0H
 * CLOSE OPT-FILE
          CLI   FD002A,X'01'        absent?
-         BE    L0037               nothing to close
+         BE    L0039               nothing to close
          CLOSE (FD002)
-L0037    DS    0H
+L0039    DS    0H
 T0042    DS    0H
 * OPEN INPUT OPT2-FILE
          DEVTYPE FD003N,DVAREA     is the DD there?
@@ -384,16 +390,16 @@ T0042    DS    0H
          MVI   FD003A,X'00'        present
          BZ    *+12
          MVI   FD003A,X'01'        absent: the file is empty
-         B     L0038
+         B     L0040
          OPEN  (FD003,INPUT)
          TM    FD003+48,X'10'      DCBOFLGS: did it open?
-         BO    L0039
+         BO    L0041
          WTO   'COBC370: OPEN FAILED, DD OPTFILE2',ROUTCDE=11
          ABEND 35
-         B     L0040
-L0039    DS    0H
-L0038    DS    0H
+         B     L0042
+L0041    DS    0H
 L0040    DS    0H
+L0042    DS    0H
 T0043    DS    0H
 * READ OPT2-FILE
          CLI   FD003A,X'01'        absent OPTIONAL file?
@@ -408,8 +414,8 @@ L0016    DS    0H                  AT END
          DROP  8
 T0044    DS    0H
 * DISPLAY
-         MVC   DSPBUF+0(10),S0016
-         LA    1,PARM0010
+         MVC   DSPBUF+0(10),S0015
+         LA    1,PARM0009
          L     15,VDISP
          BALR  14,15
 L0017    DS    0H
@@ -423,34 +429,34 @@ T0045    DS    0H
          MVC   D0020(12),D0011     alphanumeric move
 T0046    DS    0H
 * DISPLAY
-         MVC   DSPBUF+0(6),S0017
+         MVC   DSPBUF+0(6),S0016
          MVC   DSPBUF+6(12),D0020+0
-         MVC   DSPBUF+18(1),S0018
-         LA    1,PARM0011
+         MVC   DSPBUF+18(1),S0017
+         LA    1,PARM0010
          L     15,VDISP
          BALR  14,15
 T0047    DS    0H
 * CLOSE OPT2-FILE
          CLI   FD003A,X'01'        absent?
-         BE    L0041               nothing to close
+         BE    L0043               nothing to close
          CLOSE (FD003)
-L0041    DS    0H
+L0043    DS    0H
          DROP  8
 T0048    DS    0H
 * OPEN OUTPUT EXT-FILE
          OPEN  (FD004,OUTPUT)
          TM    FD004+48,X'10'      DCBOFLGS: did it open?
-         BO    L0042
+         BO    L0044
          WTO   'COBC370: OPEN FAILED, DD EXTFILE',ROUTCDE=11
          ABEND 35
-         B     L0043
-L0042    DS    0H
-L0043    DS    0H
+         B     L0045
+L0044    DS    0H
+L0045    DS    0H
 T0049    DS    0H
 * MOVE E1 -> EXT-REC
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0013(10),S0019     literal move, space padded
+         MVC   D0013(10),S0018     literal move, space padded
 T0050    DS    0H
 * WRITE EXT-REC
          PUT   FD004,D0013
@@ -460,7 +466,7 @@ T0051    DS    0H
 * MOVE E2 -> EXT-REC
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0013(10),S0020     literal move, space padded
+         MVC   D0013(10),S0019     literal move, space padded
 T0052    DS    0H
 * WRITE EXT-REC
          PUT   FD004,D0013
@@ -473,17 +479,17 @@ T0054    DS    0H
 * OPEN EXTEND EXT-FILE
          OPEN  (FD004,EXTEND)      append
          TM    FD004+48,X'10'      DCBOFLGS: did it open?
-         BO    L0044
+         BO    L0046
          WTO   'COBC370: OPEN FAILED, DD EXTFILE',ROUTCDE=11
          ABEND 35
-         B     L0045
-L0044    DS    0H
-L0045    DS    0H
+         B     L0047
+L0046    DS    0H
+L0047    DS    0H
 T0055    DS    0H
 * MOVE E3 -> EXT-REC
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0013(10),S0021     literal move, space padded
+         MVC   D0013(10),S0020     literal move, space padded
 T0056    DS    0H
 * WRITE EXT-REC
          PUT   FD004,D0013
@@ -499,12 +505,12 @@ T0058    DS    0H
 * OPEN INPUT EXT-IN
          OPEN  (FD005,INPUT)
          TM    FD005+48,X'10'      DCBOFLGS: did it open?
-         BO    L0046
+         BO    L0048
          WTO   'COBC370: OPEN FAILED, DD EXTFILE',ROUTCDE=11
          ABEND 35
-         B     L0047
-L0046    DS    0H
-L0047    DS    0H
+         B     L0049
+L0048    DS    0H
+L0049    DS    0H
 * EXT-LOOP.
 P0003    DS    0H
          BALR  12,0                this paragraph's code base
@@ -548,11 +554,11 @@ T0063    DS    0H
          CLOSE (FD005)
 T0064    DS    0H
 * DISPLAY
-         MVC   DSPBUF+0(10),S0022
+         MVC   DSPBUF+0(10),S0021
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   DSPBUF+10(1),D0019+0
-         LA    1,PARM0012
+         LA    1,PARM0011
          L     15,VDISP
          BALR  14,15
 T0065    DS    0H
@@ -580,9 +586,9 @@ T0066    DS    0H
          OI    D0018+0,X'F0'       unsigned: force an F zone
 T0067    DS    0H
 * DISPLAY
-         MVC   DSPBUF+0(10),S0023
+         MVC   DSPBUF+0(10),S0022
          MVC   DSPBUF+10(1),D0018+0
-         LA    1,PARM0013
+         LA    1,PARM0012
          L     15,VDISP
          BALR  14,15
 * end of a PERFORM range: return through its cell
@@ -611,37 +617,34 @@ PARM0002 DC    A(DSPBUF)
 LEN0002  DC    H'11'
 PARM0003 DC    A(DSPBUF)
          DC    X'80',AL3(LEN0003)  last parameter
-LEN0003  DC    H'11'
+LEN0003  DC    H'15'
 PARM0004 DC    A(DSPBUF)
          DC    X'80',AL3(LEN0004)  last parameter
-LEN0004  DC    H'15'
+LEN0004  DC    H'12'
 PARM0005 DC    A(DSPBUF)
          DC    X'80',AL3(LEN0005)  last parameter
-LEN0005  DC    H'12'
+LEN0005  DC    H'14'
 PARM0006 DC    A(DSPBUF)
          DC    X'80',AL3(LEN0006)  last parameter
 LEN0006  DC    H'14'
 PARM0007 DC    A(DSPBUF)
          DC    X'80',AL3(LEN0007)  last parameter
-LEN0007  DC    H'14'
+LEN0007  DC    H'3'
 PARM0008 DC    A(DSPBUF)
          DC    X'80',AL3(LEN0008)  last parameter
-LEN0008  DC    H'3'
+LEN0008  DC    H'10'
 PARM0009 DC    A(DSPBUF)
          DC    X'80',AL3(LEN0009)  last parameter
 LEN0009  DC    H'10'
 PARM0010 DC    A(DSPBUF)
          DC    X'80',AL3(LEN0010)  last parameter
-LEN0010  DC    H'10'
+LEN0010  DC    H'19'
 PARM0011 DC    A(DSPBUF)
          DC    X'80',AL3(LEN0011)  last parameter
-LEN0011  DC    H'19'
+LEN0011  DC    H'11'
 PARM0012 DC    A(DSPBUF)
          DC    X'80',AL3(LEN0012)  last parameter
 LEN0012  DC    H'11'
-PARM0013 DC    A(DSPBUF)
-         DC    X'80',AL3(LEN0013)  last parameter
-LEN0013  DC    H'11'
 * work areas for decimal arithmetic
 DWK      DS    D                   CVD/CVB doubleword
 PWK1     DS    PL16
@@ -692,22 +695,21 @@ S0004    DC    CL11'EOP WRONG 2'
 S0005    DC    CL10'LINE THREE'
 S0006    DC    CL10'LINE FOUR '
 S0007    DC    CL10'LINE FIVE '
-S0008    DC    CL11'EOP WRONG 5'
-S0009    DC    CL14'AFTER PAGE LC='
-S0010    DC    CL10'LINE SIX  '
-S0011    DC    CL11'AFTER N LC='
-S0012    DC    CL10'LINE SEVEN'
-S0013    DC    CL13'AFTER C01 LC='
-S0014    DC    CL1' '
-S0015    DC    CL10'OPT ABSENT'
-S0016    DC    CL10'OPT2 WRONG'
-S0017    DC    CL6'OPT2 ['
-S0018    DC    CL1']'
-S0019    DC    CL10'E1        '
-S0020    DC    CL10'E2        '
-S0021    DC    CL10'E3        '
-S0022    DC    CL10'EXT COUNT '
-S0023    DC    CL10'EOP AT LC='
+S0008    DC    CL14'AFTER PAGE LC='
+S0009    DC    CL10'LINE SIX  '
+S0010    DC    CL11'AFTER N LC='
+S0011    DC    CL10'LINE SEVEN'
+S0012    DC    CL13'AFTER C01 LC='
+S0013    DC    CL1' '
+S0014    DC    CL10'OPT ABSENT'
+S0015    DC    CL10'OPT2 WRONG'
+S0016    DC    CL6'OPT2 ['
+S0017    DC    CL1']'
+S0018    DC    CL10'E1        '
+S0019    DC    CL10'E2        '
+S0020    DC    CL10'E3        '
+S0021    DC    CL10'EXT COUNT '
+S0022    DC    CL10'EOP AT LC='
 * base locator cells, one per 4096 bytes of COBWS
 BL0000   DC    A(WSC0000)
 DSPBUF   DS    CL121               DISPLAY line
@@ -787,6 +789,7 @@ PA0004   DC    A(P0004)            EXT-DONE
 PA0005   DC    A(P0005)            SHOW-LC
 SV0001   DS    F                   a PERFORM site's saved exit cell
 SV0002   DS    F                   a PERFORM site's saved exit cell
+SV0003   DS    F                   a PERFORM site's saved exit cell
          LTORG
 * statement offsets, ascending, paired with source lines
 SPIELTB  DS    0F
@@ -805,59 +808,59 @@ SPIELTB  DS    0F
          DC    A(T0012-COBBEG),AL2(72,0)
          DC    A(T0013-COBBEG),AL2(73,0)
          DC    A(T0014-COBBEG),AL2(74,0)
-         DC    A(T0015-COBBEG),AL2(75,0)
-         DC    A(T0016-COBBEG),AL2(76,0)
-         DC    A(T0017-COBBEG),AL2(77,0)
-         DC    A(T0018-COBBEG),AL2(78,0)
-         DC    A(T0019-COBBEG),AL2(79,0)
-         DC    A(T0020-COBBEG),AL2(80,0)
-         DC    A(T0021-COBBEG),AL2(81,0)
-         DC    A(T0022-COBBEG),AL2(82,0)
-         DC    A(T0023-COBBEG),AL2(83,0)
-         DC    A(T0024-COBBEG),AL2(84,0)
-         DC    A(T0025-COBBEG),AL2(85,0)
-         DC    A(T0026-COBBEG),AL2(86,0)
-         DC    A(T0027-COBBEG),AL2(87,0)
-         DC    A(T0028-COBBEG),AL2(89,0)
-         DC    A(T0029-COBBEG),AL2(89,0)
-         DC    A(T0030-COBBEG),AL2(90,0)
-         DC    A(T0031-COBBEG),AL2(90,0)
-         DC    A(T0032-COBBEG),AL2(91,0)
-         DC    A(T0033-COBBEG),AL2(91,0)
-         DC    A(T0034-COBBEG),AL2(92,0)
-         DC    A(T0035-COBBEG),AL2(92,0)
-         DC    A(T0036-COBBEG),AL2(93,0)
-         DC    A(T0037-COBBEG),AL2(95,0)
-         DC    A(T0038-COBBEG),AL2(96,0)
-         DC    A(T0039-COBBEG),AL2(97,0)
-         DC    A(T0040-COBBEG),AL2(97,0)
-         DC    A(T0041-COBBEG),AL2(98,0)
-         DC    A(T0042-COBBEG),AL2(99,0)
-         DC    A(T0043-COBBEG),AL2(100,0)
-         DC    A(T0044-COBBEG),AL2(100,0)
-         DC    A(T0045-COBBEG),AL2(101,0)
-         DC    A(T0046-COBBEG),AL2(102,0)
-         DC    A(T0047-COBBEG),AL2(103,0)
-         DC    A(T0048-COBBEG),AL2(104,0)
-         DC    A(T0049-COBBEG),AL2(105,0)
-         DC    A(T0050-COBBEG),AL2(105,0)
-         DC    A(T0051-COBBEG),AL2(106,0)
-         DC    A(T0052-COBBEG),AL2(106,0)
-         DC    A(T0053-COBBEG),AL2(107,0)
-         DC    A(T0054-COBBEG),AL2(108,0)
-         DC    A(T0055-COBBEG),AL2(109,0)
-         DC    A(T0056-COBBEG),AL2(109,0)
-         DC    A(T0057-COBBEG),AL2(110,0)
-         DC    A(T0058-COBBEG),AL2(111,0)
-         DC    A(T0059-COBBEG),AL2(113,0)
-         DC    A(T0060-COBBEG),AL2(113,0)
-         DC    A(T0061-COBBEG),AL2(114,0)
-         DC    A(T0062-COBBEG),AL2(115,0)
-         DC    A(T0063-COBBEG),AL2(117,0)
-         DC    A(T0064-COBBEG),AL2(118,0)
-         DC    A(T0065-COBBEG),AL2(119,0)
-         DC    A(T0066-COBBEG),AL2(121,0)
-         DC    A(T0067-COBBEG),AL2(122,0)
+         DC    A(T0015-COBBEG),AL2(77,0)
+         DC    A(T0016-COBBEG),AL2(78,0)
+         DC    A(T0017-COBBEG),AL2(79,0)
+         DC    A(T0018-COBBEG),AL2(80,0)
+         DC    A(T0019-COBBEG),AL2(81,0)
+         DC    A(T0020-COBBEG),AL2(82,0)
+         DC    A(T0021-COBBEG),AL2(83,0)
+         DC    A(T0022-COBBEG),AL2(84,0)
+         DC    A(T0023-COBBEG),AL2(85,0)
+         DC    A(T0024-COBBEG),AL2(86,0)
+         DC    A(T0025-COBBEG),AL2(87,0)
+         DC    A(T0026-COBBEG),AL2(88,0)
+         DC    A(T0027-COBBEG),AL2(89,0)
+         DC    A(T0028-COBBEG),AL2(91,0)
+         DC    A(T0029-COBBEG),AL2(91,0)
+         DC    A(T0030-COBBEG),AL2(92,0)
+         DC    A(T0031-COBBEG),AL2(92,0)
+         DC    A(T0032-COBBEG),AL2(93,0)
+         DC    A(T0033-COBBEG),AL2(93,0)
+         DC    A(T0034-COBBEG),AL2(94,0)
+         DC    A(T0035-COBBEG),AL2(94,0)
+         DC    A(T0036-COBBEG),AL2(95,0)
+         DC    A(T0037-COBBEG),AL2(97,0)
+         DC    A(T0038-COBBEG),AL2(98,0)
+         DC    A(T0039-COBBEG),AL2(99,0)
+         DC    A(T0040-COBBEG),AL2(99,0)
+         DC    A(T0041-COBBEG),AL2(100,0)
+         DC    A(T0042-COBBEG),AL2(101,0)
+         DC    A(T0043-COBBEG),AL2(102,0)
+         DC    A(T0044-COBBEG),AL2(102,0)
+         DC    A(T0045-COBBEG),AL2(103,0)
+         DC    A(T0046-COBBEG),AL2(104,0)
+         DC    A(T0047-COBBEG),AL2(105,0)
+         DC    A(T0048-COBBEG),AL2(106,0)
+         DC    A(T0049-COBBEG),AL2(107,0)
+         DC    A(T0050-COBBEG),AL2(107,0)
+         DC    A(T0051-COBBEG),AL2(108,0)
+         DC    A(T0052-COBBEG),AL2(108,0)
+         DC    A(T0053-COBBEG),AL2(109,0)
+         DC    A(T0054-COBBEG),AL2(110,0)
+         DC    A(T0055-COBBEG),AL2(111,0)
+         DC    A(T0056-COBBEG),AL2(111,0)
+         DC    A(T0057-COBBEG),AL2(112,0)
+         DC    A(T0058-COBBEG),AL2(113,0)
+         DC    A(T0059-COBBEG),AL2(115,0)
+         DC    A(T0060-COBBEG),AL2(115,0)
+         DC    A(T0061-COBBEG),AL2(116,0)
+         DC    A(T0062-COBBEG),AL2(117,0)
+         DC    A(T0063-COBBEG),AL2(119,0)
+         DC    A(T0064-COBBEG),AL2(120,0)
+         DC    A(T0065-COBBEG),AL2(121,0)
+         DC    A(T0066-COBBEG),AL2(123,0)
+         DC    A(T0067-COBBEG),AL2(124,0)
          CSECT                     WORKING-STORAGE: private code, one p
 COBWS    DS    0D
 WSC0000  EQU   COBWS               chunk origins
@@ -1051,7 +1054,7 @@ ADV550   SR    7,7                 no END-OF-PAGE yet
          LH    14,0(0,11)          LINAGE-COUNTER
          AR    14,9
          CH    14,0(0,10)          past the body?
-         BH    ADV560
+         BH    ADV555
          STH   14,0(0,11)
          LH    0,2(0,10)           FOOTING
          LTR   0,0
@@ -1060,14 +1063,10 @@ ADV550   SR    7,7                 no END-OF-PAGE yet
          BL    ADV600
          LA    7,1                 END-OF-PAGE
          B     ADV600
+ADV555   LA    7,1                 page overflow: END-OF-PAGE
 ADV560   LH    14,ADVONE
          STH   14,0(0,11)          counter back to 1
-         LA    7,1                 a new page is END-OF-PAGE without FO
-         LH    0,2(0,10)
-         LTR   0,0
-         BZ    ADV570
-         SR    7,7                 with FOOTING, only the footing is
-ADV570   LH    8,ADVPAGE           a new page
+         LH    8,ADVPAGE           a new page
          BAL   14,ADVSKIPI         skip to it now
          LH    9,4(0,10)           then LINES AT TOP
 ADV600   CH    9,ADVPAGE

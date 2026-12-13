@@ -1267,6 +1267,12 @@ the tests' expected output is IKFCBL00's own.
   under it an error (IKFCBL00 assumes PIC 9); WORKING-STORAGE after
   LINKAGE an error (IKF1041I-E); `VALUES ARE` on a condition-name; SYNC
   on an elementary binary item checked as well as SYNC on a group.
+- `END-OF-PAGE` on an automatic page overflow, FOOTING or none, as rule 11
+  on IV-36 says: with a FOOTING it ran only at the footing, and a WRITE
+  that went past the body without stopping in the footing area never ran
+  it. A skip (`ADVANCING PAGE`, a channel) is not an overflow, and no
+  longer runs it when there is no FOOTING. `seqlvl2` had the old reading
+  as its oracle and now has the standard's (2026-12-13).
 - Relative indexing, `index-name + integer` (III-6), which was refused;
   an item in a table referred to without its subscripts, which compiled
   to occurrence 1 and IKFCBL00 refuses (IKF4076I); `SET index TO 0`,

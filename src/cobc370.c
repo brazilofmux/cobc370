@@ -10515,15 +10515,17 @@ static void emit_runtime(void)
     /* The logical page. A skip of any kind goes to the first line of the
      * next page's body; a count that would run past the body does the same;
      * otherwise the counter advances by the count. END-OF-PAGE is the counter
-     * reaching FOOTING, or, with no FOOTING, a new page. R7 carries it: the
-     * PUTs clobber R15, so it moves there only at the end. */
+     * reaching FOOTING, or a count that runs past the body -- the automatic
+     * page overflow, FOOTING or none (rule 11 on IV-36). A skip is not an
+     * overflow. R7 carries it: the PUTs clobber R15, so it moves there only
+     * at the end. */
     asm_line("ADV550", "SR", "7,7", "no END-OF-PAGE yet");
     asm_line("", "CH", "9,ADVPAGE", "a skip?");
     asm_line("", "BNL", "ADV560", "");
     asm_line("", "LH", "14,0(0,11)", "LINAGE-COUNTER");
     asm_line("", "AR", "14,9", "");
     asm_line("", "CH", "14,0(0,10)", "past the body?");
-    asm_line("", "BH", "ADV560", "");
+    asm_line("", "BH", "ADV555", "");
     asm_line("", "STH", "14,0(0,11)", "");
     asm_line("", "LH", "0,2(0,10)", "FOOTING");
     asm_line("", "LTR", "0,0", "");
@@ -10532,14 +10534,10 @@ static void emit_runtime(void)
     asm_line("", "BL", "ADV600", "");
     asm_line("", "LA", "7,1", "END-OF-PAGE");
     asm_line("", "B", "ADV600", "");
+    asm_line("ADV555", "LA", "7,1", "page overflow: END-OF-PAGE");
     asm_line("ADV560", "LH", "14,ADVONE", "");
     asm_line("", "STH", "14,0(0,11)", "counter back to 1");
-    asm_line("", "LA", "7,1", "a new page is END-OF-PAGE without FOOTING");
-    asm_line("", "LH", "0,2(0,10)", "");
-    asm_line("", "LTR", "0,0", "");
-    asm_line("", "BZ", "ADV570", "");
-    asm_line("", "SR", "7,7", "with FOOTING, only the footing is");
-    asm_line("ADV570", "LH", "8,ADVPAGE", "a new page");
+    asm_line("", "LH", "8,ADVPAGE", "a new page");
     asm_line("", "BAL", "14,ADVSKIPI", "skip to it now");
     asm_line("", "LH", "9,4(0,10)", "then LINES AT TOP");
     /* R9: lines to space before the line, or a skip. */
