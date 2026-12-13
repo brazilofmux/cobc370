@@ -1267,6 +1267,16 @@ the tests' expected output is IKFCBL00's own.
   under it an error (IKFCBL00 assumes PIC 9); WORKING-STORAGE after
   LINKAGE an error (IKF1041I-E); `VALUES ARE` on a condition-name; SYNC
   on an elementary binary item checked as well as SYNC on a group.
+- `START ... KEY IS GREATER THAN` (VI-30, VII-30), which was "not
+  implemented yet": the search argument stepped by one as an unsigned
+  binary number, POINT KGE, and the argument put back; a key of all X'FF'
+  is INVALID KEY, 23. `>=` and `GREATER THAN OR EQUAL TO` on START, which
+  were accepted, are refused as COBOL-85. `READ NEXT` in sequential access
+  on a relative or indexed file, which the 1974 format allows and which
+  was refused; on a sequential file, refused as COBOL-85. A DYNAMIC
+  relative file opened OUTPUT wrote each record to the next slot, not to
+  its RELATIVE KEY: its PUT went through the sequential RPL. Measured on
+  TK5 with slots 5, 2, 9 (2026-12-13).
 - `END-OF-PAGE` on an automatic page overflow, FOOTING or none, as rule 11
   on IV-36 says: with a FOOTING it ran only at the footing, and a WRITE
   that went past the body without stopping in the footing area never ran

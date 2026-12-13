@@ -6223,8 +6223,15 @@ static void parse_one_statement_body(void)
         int rnext = 0;
         if (is("NEXT")) { rnext = 1; next(); }
         if (is("RECORD")) next();
+        /* NEXT is in the relative and indexed READ, optional in sequential
+         * access and required for a sequential read in dynamic (VI-24,
+         * VII-29); the sequential I-O READ has no NEXT, which is COBOL-85. */
+        if (rnext && files[fi].org == 0)
+            die("READ ... NEXT on a sequential file is COBOL-85; COBOL-74's sequential "
+                "READ has no NEXT");
+        if (rnext && files[fi].access == 0) rnext = 0;   /* sequential anyway */
         if (rnext && files[fi].access != 2)
-            die("READ NEXT needs ACCESS IS DYNAMIC");
+            die("READ NEXT needs ACCESS IS SEQUENTIAL or DYNAMIC");
         Stmt *st = new_stmt(ST_READ);
         st->dst = fi;
         st->read_next = rnext;
@@ -6408,24 +6415,23 @@ static void parse_one_statement_body(void)
         files[fi].has_start = 1;
         Stmt *st = new_stmt(ST_START);
         st->dst = fi;
-        st->src = 0;                         /* 0 KEQ, 1 KGE */
+        st->src = 0;                         /* 0 KEQ, 1 KGE, 2 greater than */
         if (is("KEY")) {
             next(); if (is("IS")) next();
             if (is("=") || is("EQUAL")) {
                 st->src = 0; next(); if (is("TO")) next();
-            } else if (is(">")) {
-                die("START KEY IS GREATER THAN is not implemented yet");
+            } else if (is(">") || is("GREATER")) {
+                next(); if (is("THAN")) next();
+                if (is("OR") || is("="))
+                    die("START KEY IS GREATER THAN OR EQUAL TO is COBOL-85, not COBOL-74; "
+                        "write NOT LESS THAN");
+                st->src = 2;
             } else if (is(">=")) {
-                st->src = 1; next();
+                die("START KEY IS >= is COBOL-85, not COBOL-74; write NOT <");
             } else if (is("NOT")) {
                 next();
                 if (!is("<") && !is("LESS")) die("START KEY IS NOT what?");
                 next(); if (is("THAN")) next();
-                st->src = 1;
-            } else if (is("GREATER")) {
-                next(); if (is("THAN")) next();
-                if (!is("OR")) die("START KEY IS GREATER THAN is not implemented yet");
-                next(); expect("EQUAL"); if (is("TO")) next();
                 st->src = 1;
             } else die("START KEY IS what?");
             int k = consume_sym();
@@ -12764,8 +12770,11 @@ static void generate(void)
                      * takes only sequential PUTs -- feedback 116 for a direct
                      * one (#37). The string is SEQ while the file is being
                      * created and DIR for every other OPEN. */
-                    snprintf(b, sizeof b, "RPL=%sN,OPTCD=(%s)", f->label, st->src == 2 ? "SEQ" : "DIR");
-                    asm_line("", "MODCB", b, st->src == 2 ? "insert sequentially: load mode" : "insert by key");
+                    /* An RRDS takes a direct PUT in load mode too, and needs
+                     * one: a sequential PUT would ignore the RELATIVE KEY. */
+                    int seq = st->src == 2 && f->org != 2;
+                    snprintf(b, sizeof b, "RPL=%sN,OPTCD=(%s)", f->label, seq ? "SEQ" : "DIR");
+                    asm_line("", "MODCB", b, seq ? "insert sequentially: load mode" : "insert by key");
                 }
                 if (f->nalt && st->src == 1) {
                     /* INPUT: the base and its paths together. For I-O the
@@ -13973,9 +13982,25 @@ static void generate(void)
                 need_sym_base(&syms[f->rec_sym]);
                 char wn[10]; rpl_name(f, 1, wn, sizeof wn);
                 if (f->org == 2 && f->access != 0) gen_rrn_to_cell(f);
+                /* A DYNAMIC relative file not opened I-O writes through its
+                 * retrieval RPL, which is SEQ -- and a sequential PUT to an
+                 * RRDS takes the next slot, whatever the RELATIVE KEY says.
+                 * The WRITE is by number (VII-34), so the PUT is direct; an
+                 * RRDS takes a direct PUT even while it is being loaded. */
+                int rrdir = f->org == 2 && f->access == 2 && wn[strlen(wn) - 1] == 'R';
+                if (rrdir) {
+                    snprintf(b, sizeof b, "RPL=%s,OPTCD=(DIR)", wn);
+                    asm_line("", "MODCB", b, "WRITE is by number");
+                }
                 snprintf(b, sizeof b, "RPL=%s", wn);
                 asm_line("", "PUT", b, f->access != 0
                          ? "VSAM insert by key" : "VSAM sequential store");
+                if (rrdir) {
+                    asm_line("", "LR", "2,15", "");
+                    snprintf(b, sizeof b, "RPL=%s,OPTCD=(SEQ)", wn);
+                    asm_line("", "MODCB", b, "and READ NEXT is sequential again");
+                    asm_line("", "LR", "15,2", "the PUT's return code");
+                }
                 rpl_mark(f, wn);
                 asm_line("", "LTR", "15,15", "stored?");
                 asm_line("", "BNZ", wle, "");
@@ -14278,13 +14303,62 @@ static void generate(void)
              * reason for this failure, which is worth knowing but not worth
              * machinery: MODCB against a control block the assembler built
              * cannot fail for any reason a COBOL program can cause. */
+            /* GREATER THAN is NOT LESS THAN the next key there could be:
+             * the search argument, taken as one unsigned binary number, plus
+             * one -- exact, since the key has a fixed length. The argument is
+             * the user's key (or RELATIVE KEY), so it is kept, stepped, used
+             * by POINT and put back. A key of all X'FF' has nothing after it:
+             * INVALID KEY, status 23. */
+            const Sym *arg = NULL; Sym cell;
+            char kref[64], save[16], lmax[16], lend[16];
             snprintf(b, sizeof b, "RPL=%s,OPTCD=(%s)", sn,
                      st->src ? "KGE" : "KEQ");
-            asm_line("", "MODCB", b, st->src ? "not less than" : "equal to");
+            asm_line("", "MODCB", b, st->src == 2 ? "greater than: not less than the next key"
+                                     : st->src ? "not less than" : "equal to");
             asm_line("", "LTR", "15,15", "");
             asm_line("", "BNZ", sle, "");
+            if (st->src == 2) {
+                if (f->org == 2) {
+                    if (f->rrn_via_cell) { rrn_cell_sym(f, &cell); arg = &cell; }
+                    else arg = &syms[f->key_sym];
+                } else arg = &syms[st->altkey ? f->alt_sym[st->altkey - 1] : f->key_sym];
+                if (arg->bytes > 255) die("START KEY IS GREATER THAN: the key is over 255 bytes");
+                snprintf(save, sizeof save, "SKG%04d", ++genlabel);
+                snprintf(lmax, sizeof lmax, "L%04d", ++genlabel);
+                snprintf(lend, sizeof lend, "L%04d", ++genlabel);
+                snprintf(b, sizeof b, "CL%d", arg->bytes);
+                pend(save, "DS", b, "START GREATER: the key, kept");
+                need_sym_base(arg);
+                field_ref_m(arg, NULL, FR_SS_NOLEN, 0, 6, kref, sizeof kref);
+                snprintf(b, sizeof b, "%s(%d),%s", save, arg->bytes, kref);
+                asm_line("", "MVC", b, "keep the key");
+                snprintf(b, sizeof b, "1,%s+%d", arg->label, arg->bytes - 1);
+                asm_line("", "LA", b, "its last byte");
+                snprintf(b, sizeof b, "2,%d", arg->bytes);
+                asm_line("", "LA", b, "");
+                char lp[16], ldone[16];
+                snprintf(lp, sizeof lp, "L%04d", ++genlabel);
+                snprintf(ldone, sizeof ldone, "L%04d", ++genlabel);
+                asm_line(lp, "SR", "0,0", "add one, carrying to the left");
+                asm_line("", "IC", "0,0(0,1)", "");
+                asm_line("", "A", "0,=F'1'", "");
+                asm_line("", "STC", "0,0(0,1)", "");
+                asm_line("", "C", "0,=F'256'", "a carry?");
+                asm_line("", "BL", ldone, "");
+                asm_line("", "BCTR", "1,0", "");
+                snprintf(b, sizeof b, "2,%s", lp);
+                asm_line("", "BCT", b, "");
+                asm_line("", "B", lmax, "all X'FF': nothing is greater");
+                asm_line(ldone, "DS", "0H", "");
+            }
             snprintf(b, sizeof b, "RPL=%s", sn);
             asm_line("", "POINT", b, "position by key");
+            if (st->src == 2) {
+                need_sym_base(arg);
+                field_ref(arg, NULL, arg->bytes, 6, kref, sizeof kref);
+                snprintf(b, sizeof b, "%s,%s", kref, save);
+                asm_line("", "MVC", b, "the key as it was");
+            }
             rpl_mark(f, sn);
             asm_line("", "LTR", "15,15", "positioned?");
             asm_line("", "BNZ", sle, "");
@@ -14295,6 +14369,19 @@ static void generate(void)
             reset_bases();
             gen_vsam_status(f, sn, vs_start);
             reset_bases();
+            if (st->src == 2) {
+                asm_line("", "B", lend, "");
+                asm_line(lmax, "DS", "0H", "");
+                reset_bases();
+                need_sym_base(arg);
+                field_ref(arg, NULL, arg->bytes, 6, kref, sizeof kref);
+                snprintf(b, sizeof b, "%s,%s", kref, save);
+                asm_line("", "MVC", b, "the key as it was");
+                gen_file_status(f, "23");
+                gen_use_call();
+                asm_line(lend, "DS", "0H", "");
+                reset_bases();
+            }
             break;
         }
         case ST_REWRITE:
