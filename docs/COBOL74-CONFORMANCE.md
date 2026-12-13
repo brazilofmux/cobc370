@@ -395,6 +395,15 @@ by name: `INPUT PROCEDURE` on a MERGE, fewer than two USING files, a key
 that lies past the end of a USING file's record, a key of more than 16
 DISPLAY digits, and `RELEASE` in a MERGE's output procedure.
 
+A sentence holding a SORT or MERGE starts a code block of its own once the
+paragraph has more than a little code before it: the statements expand to a
+great deal of code (a MERGE opens, reads and compares its files inline), and
+a MERGE after a few ordinary sentences otherwise met the 4K limit on a
+sentence. The sort's own messages, `IER...` on SYSOUT, are left out of the
+manual's comparisons, and `cobc-regress` masks the version in the `IER000I`
+banner as well as its time: TK5's sort is now 1.06 where the oracles were
+recorded under 1.05.
+
 Not implemented: `COLLATING SEQUENCE` on either statement. A key with
 `SIGN LEADING` or `SEPARATE` is refused by name.
 
@@ -806,8 +815,11 @@ here is SYSIN. The `FROM` phrase -- the mnemonic-name form and `DATE`/`DAY`/
 
 General rule 2 leaves the size of a transfer to the implementor. Here it is one
 80-column record, into a buffer blanked before each read, so a receiver wider
-than a card is space-padded and a read past the last card returns spaces rather
-than the card before it. `COBACC` joins `COBDISP` in the runtime and takes the
+than a card is space-padded. A read past the last card leaves the receiver as
+it was, which is what IKFCBL00 does (measured on TK5 on 2026-12-13, with a
+value moved to the item first); until then COBC370 returned spaces, a value
+a card can hold, so a program could not tell the end of SYSIN from a blank
+card. `COBACC` joins `COBDISP` in the runtime and takes the
 same shape of parameter list; the list is built at run time rather than
 assembled as a constant, because a subscripted receiver has no fixed address.
 

@@ -299,8 +299,16 @@ ACCEPT identifier FROM {DATE | DAY | TIME}
 
 **ACCEPT** reads the next 80-column card from the SYSIN DD and moves it
 to the identifier as an alphanumeric item, so it is cut or padded with
-spaces at the right.  After the last card, the identifier gets spaces
-(section 2.6).
+spaces at the right.  After the last card, ACCEPT leaves the
+identifier as it was, as IKFCBL00 does (section 2.6).  So a program
+that reads to the end of SYSIN moves a value the cards cannot hold to
+the item before each ACCEPT, and tests for it after:
+
+```
+           MOVE HIGH-VALUES TO CARD.
+           ACCEPT CARD.
+           IF CARD = HIGH-VALUES GO TO NO-MORE-CARDS.
+```
 
 **FROM a mnemonic-name for CONSOLE** issues the message `COBC370:
 ACCEPT FROM CONSOLE` to the operator and waits for the reply, which it
@@ -322,7 +330,10 @@ as an unsigned integer:
 IBM's special registers give the same facts in IKFCBL00's way.
 **CURRENT-DATE** is eight characters, `MM/DD/YY`, and **TIME-OF-DAY** is
 six digits, `HHMMSS`.  Both may be used wherever an item of that size
-may be sent, but neither may receive.
+may be sent, but neither may receive.  IKFCBL00 does not let a special
+register of its own be an operand of DISPLAY, ACCEPT or EXHIBIT
+(IKF3028I); COBC370 does, but a program meant for both moves the
+register to an item first.  TALLY is the exception, allowed by both.
 
 ```{.cobol .body .compile}
        DATA DIVISION.
@@ -331,11 +342,15 @@ may be sent, but neither may receive.
        01  DAY-OF-YEAR     PIC 9(5).
        01  NOW             PIC 9(8).
        01  REPLY           PIC X(10).
+       01  RUN-DATE        PIC X(8).
+       01  RUN-TIME        PIC 9(6).
        PROCEDURE DIVISION.
            ACCEPT TODAY FROM DATE.
            ACCEPT DAY-OF-YEAR FROM DAY.
            ACCEPT NOW FROM TIME.
-           DISPLAY 'RUN ON ' CURRENT-DATE ' AT ' TIME-OF-DAY.
+           MOVE CURRENT-DATE TO RUN-DATE.
+           MOVE TIME-OF-DAY TO RUN-TIME.
+           DISPLAY 'RUN ON ' RUN-DATE ' AT ' RUN-TIME.
            DISPLAY 'CONTINUE? (YES/NO)' UPON CONSOLE.
            ACCEPT REPLY FROM CONSOLE.
            STOP RUN.

@@ -186,7 +186,8 @@ A COBC370 program uses these DD statements in the GO step:
 
 and each file's own DD statement, named by its `ASSIGN` clause
 (chapter 8).  A line of `DISPLAY` longer than 120 characters goes on
-to the next line.  `ACCEPT` after the last card of SYSIN gives spaces.
+to the next line.  `ACCEPT` after the last card of SYSIN leaves its item as it was, as
+IKFCBL00 does.
 `DISPLAY UPON CONSOLE` writes to the operator, and `ACCEPT FROM
 CONSOLE` asks the operator for a reply.
 
@@ -212,7 +213,7 @@ BETA
 ```{.output}
 FIRST  [ALPHA               ]
 SECOND [BETA                ]
-THIRD  [                    ]
+THIRD  [BETA                ]
 ```
 
 **The PARM.**  A main program receives the EXEC statement's PARM as

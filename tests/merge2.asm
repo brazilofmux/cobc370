@@ -870,10 +870,10 @@ UPSX     L     13,4(13)
 * COBACC -- one transfer from SYSIN into the caller's item.
 *
 * General rule 2 on II-53 leaves the size of a transfer to the
-* implementor: here it is one 80-column record. The buffer is
-* blanked first, so a receiver wider than a card is padded and
-* a read past the last card returns spaces rather than the
-* card before it.
+* implementor: here it is one 80-column record. A read past
+* the last card leaves the item as it was, which is what
+* IKFCBL00 does (measured on TK5): a program can MOVE a value
+* to it first and test for that value after.
 *
 * Parameter list: A(item), A(halfword length).
 COBACC   STM   14,12,12(13)
@@ -891,7 +891,7 @@ COBA005  LTR   4,4
          MVI   ACCBUF,C' '
          MVC   ACCBUF+1(255),ACCBUF  blank the buffer
          CLI   ACCEOFF,X'01'       already at end of file?
-         BE    COBA020
+         BE    COBA040             then the item is left alone
          CLI   ACCOPEN,X'01'       already open?
          BE    COBA010
          OPEN  (ACCDCB,INPUT)
@@ -900,7 +900,8 @@ COBA010  LA    1,COBA030
          STCM  1,7,ACCDCB+33       into DCBEODAD
          GET   ACCDCB,ACCBUF       one card
          B     COBA020
-COBA030  MVI   ACCEOFF,X'01'       end of file: the buffer stays blank
+COBA030  MVI   ACCEOFF,X'01'       end of file
+         B     COBA040             the item is left alone
 COBA020  LR    5,4
          CH    5,ACCCARD
          BNH   COBA035

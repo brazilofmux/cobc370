@@ -390,9 +390,11 @@ import re
 # The program-check message carries the interrupt offset in hex. That is the
 # one thing in any oracle that legitimately moves whenever code generation
 # changes, so it is masked on both sides rather than frozen. The sort's
-# IER000I banner carries the time of day, masked for the same reason.
+# IER000I banner carries the time of day, masked for the same reason, and
+# the sort's version: TK5's went from 1.05 to 1.06 under the oracles.
 def norm(l):
     l = re.sub(r'OFFSET [0-9A-F]{6}', 'OFFSET ......', l.rstrip())
+    l = re.sub(r'(IER000I .*) Version \d+\.\d+', r'\1 Version <v>', l)
     return re.sub(r'(IER000I .*) - +\d{1,2}:\d\d:\d\d on .*', r'\1 - <time>', l)
 exp = [norm(l) for l in open(sys.argv[1], errors="replace").read().splitlines() if l.strip()]
 # An empty oracle matches everything -- any(got[i:i+0] == []) is true at every

@@ -447,6 +447,9 @@ L0071    DS    0H
 T0048    DS    0H
 * CLOSE OUT-FILE
          CLOSE (FD003)
+         BALR  12,0                a new code block: a SORT or MERGE
+B0004    EQU   *
+         USING B0004,12
 T0049    DS    0H
 * MERGE MERGE-FILE
          XC    MRGF001(16),MRGF001  no file at end
@@ -499,7 +502,7 @@ T0054    DS    0H
          L     15,PA0002
          BR    15
 R0002    DS    0H
-         L     12,CB0003           this block's base again
+         L     12,CB0004           this block's base again
          L     15,SV0002           what the cell held before
          ST    15,X0004
 T0055    DS    0H
@@ -625,8 +628,8 @@ L0081    DS    0H
          BR    14
 L0025    DS    0H
          BALR  12,0                a new code block: the paragraph is l
-B0004    EQU   *
-         USING B0004,12
+B0005    EQU   *
+         USING B0005,12
 T0068    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(22),S0005
@@ -648,8 +651,8 @@ T0069    DS    0H
 * SHOW-ONE.
 P0001    DS    0H
          BALR  12,0                this paragraph's code base
-B0005    EQU   *
-         USING B0005,12
+B0006    EQU   *
+         USING B0006,12
 T0070    DS    0H
 * DISPLAY
          L     8,BL0000            base locator
@@ -680,13 +683,13 @@ F0001    DS    0H                  fall-through when not performed
 * COUNT-IT.
 P0002    DS    0H
          BALR  12,0                this paragraph's code base
-B0006    EQU   *
-         USING B0006,12
+B0007    EQU   *
+         USING B0007,12
 * C1.
 P0003    DS    0H
          BALR  12,0                this paragraph's code base
-B0007    EQU   *
-         USING B0007,12
+B0008    EQU   *
+         USING B0008,12
 T0073    DS    0H
 * RETURN MERGE-FILE
          L     15,MRGNXT           a MERGE running?
@@ -747,13 +750,13 @@ T0076    DS    0H
          OI    D0013+1,X'F0'       unsigned: force an F zone
 T0077    DS    0H
 * GO TO C1
-         B     B0007
+         B     B0008
          DROP  8
 * C-EXIT.
 P0004    DS    0H
          BALR  12,0                this paragraph's code base
-B0008    EQU   *
-         USING B0008,12
+B0009    EQU   *
+         USING B0009,12
 T0078    DS    0H
 * EXIT
 * end of a PERFORM range: return through its cell
@@ -934,6 +937,7 @@ CB0005   DC    A(B0005)            a code block's base
 CB0006   DC    A(B0006)            a code block's base
 CB0007   DC    A(B0007)            a code block's base
 CB0008   DC    A(B0008)            a code block's base
+CB0009   DC    A(B0009)            a code block's base
 PA0001   DC    A(P0001)            SHOW-ONE
 PA0002   DC    A(P0002)            COUNT-IT
 PA0004   DC    A(P0004)            C-EXIT
@@ -1318,10 +1322,10 @@ UPSX     L     13,4(13)
 * COBACC -- one transfer from SYSIN into the caller's item.
 *
 * General rule 2 on II-53 leaves the size of a transfer to the
-* implementor: here it is one 80-column record. The buffer is
-* blanked first, so a receiver wider than a card is padded and
-* a read past the last card returns spaces rather than the
-* card before it.
+* implementor: here it is one 80-column record. A read past
+* the last card leaves the item as it was, which is what
+* IKFCBL00 does (measured on TK5): a program can MOVE a value
+* to it first and test for that value after.
 *
 * Parameter list: A(item), A(halfword length).
 COBACC   STM   14,12,12(13)
@@ -1339,7 +1343,7 @@ COBA005  LTR   4,4
          MVI   ACCBUF,C' '
          MVC   ACCBUF+1(255),ACCBUF  blank the buffer
          CLI   ACCEOFF,X'01'       already at end of file?
-         BE    COBA020
+         BE    COBA040             then the item is left alone
          CLI   ACCOPEN,X'01'       already open?
          BE    COBA010
          OPEN  (ACCDCB,INPUT)
@@ -1348,7 +1352,8 @@ COBA010  LA    1,COBA030
          STCM  1,7,ACCDCB+33       into DCBEODAD
          GET   ACCDCB,ACCBUF       one card
          B     COBA020
-COBA030  MVI   ACCEOFF,X'01'       end of file: the buffer stays blank
+COBA030  MVI   ACCEOFF,X'01'       end of file
+         B     COBA040             the item is left alone
 COBA020  LR    5,4
          CH    5,ACCCARD
          BNH   COBA035

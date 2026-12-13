@@ -10660,10 +10660,10 @@ static void emit_runtime(void)
     asm_comment(" COBACC -- one transfer from SYSIN into the caller's item.");
     asm_comment("");
     asm_comment(" General rule 2 on II-53 leaves the size of a transfer to the");
-    asm_comment(" implementor: here it is one 80-column record. The buffer is");
-    asm_comment(" blanked first, so a receiver wider than a card is padded and");
-    asm_comment(" a read past the last card returns spaces rather than the");
-    asm_comment(" card before it.");
+    asm_comment(" implementor: here it is one 80-column record. A read past");
+    asm_comment(" the last card leaves the item as it was, which is what");
+    asm_comment(" IKFCBL00 does (measured on TK5): a program can MOVE a value");
+    asm_comment(" to it first and test for that value after.");
     asm_comment("");
     asm_comment(" Parameter list: A(item), A(halfword length).");
     asm_line("COBACC", "STM", "14,12,12(13)", "");
@@ -10683,7 +10683,7 @@ static void emit_runtime(void)
     asm_line("", "MVI", "ACCBUF,C' '", "");
     asm_line("", "MVC", "ACCBUF+1(255),ACCBUF", "blank the buffer");
     asm_line("", "CLI", "ACCEOFF,X'01'", "already at end of file?");
-    asm_line("", "BE", "COBA020", "");
+    asm_line("", "BE", "COBA040", "then the item is left alone");
     asm_line("", "CLI", "ACCOPEN,X'01'", "already open?");
     asm_line("", "BE", "COBA010", "");
     asm_line("", "OPEN", "(ACCDCB,INPUT)", "");
@@ -10692,7 +10692,8 @@ static void emit_runtime(void)
     asm_line("", "STCM", "1,7,ACCDCB+33", "into DCBEODAD");
     asm_line("", "GET", "ACCDCB,ACCBUF", "one card");
     asm_line("", "B", "COBA020", "");
-    asm_line("COBA030", "MVI", "ACCEOFF,X'01'", "end of file: the buffer stays blank");
+    asm_line("COBA030", "MVI", "ACCEOFF,X'01'", "end of file");
+    asm_line("", "B", "COBA040", "the item is left alone");
     asm_line("COBA020", "LR", "5,4", "");
     asm_line("", "CH", "5,ACCCARD", "");
     asm_line("", "BNH", "COBA035", "");
@@ -12609,6 +12610,18 @@ static void generate(void)
          * only ever fallen into. */
         if (st->new_sentence && st->op != ST_PARA && est_pc - blk_start > 2048)
             start_block("a new code block: the paragraph is long");
+        else if (st->new_sentence && st->op != ST_PARA && est_pc - blk_start > 256) {
+            /* SORT and MERGE expand to a great deal of code -- a MERGE's
+             * USING files are opened, read and compared inline -- so a
+             * sentence holding one starts a block of its own rather than
+             * meet the 4K limit after a few ordinary sentences. */
+            int big = 0;
+            for (int k = i; k < nstmt && !big; k++) {
+                if (k > i && (stmts[k].new_sentence || stmts[k].op == ST_PARA)) break;
+                if (stmts[k].op == ST_SORT || stmts[k].op == ST_MERGE) big = 1;
+            }
+            if (big) start_block("a new code block: a SORT or MERGE");
+        }
         /* A sentence is never split, so one longer than the room a block
          * has left would run past what its base reaches -- an IF with a
          * hundred statements in its arms after a long stretch of code. The
