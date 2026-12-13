@@ -142,8 +142,8 @@ oracle:
 # module, so two builds are the same bytes and the SHA256s reproduce; a
 # release sets MVSDATE (YYDDD) and ASMDATE (MM/DD/YY) to its own day.
 # cc370 1.6.3 with libc370 2.16.0 must be first on PATH.
-MVSDATE ?= 26301
-ASMDATE ?= 10/28/26
+MVSDATE ?= 26347
+ASMDATE ?= 12/13/26
 MVSCLOCK = ASMDATE=$(ASMDATE) ASMTIME=12.00 LDDATE=$(MVSDATE) LDTIME=120000
 MVS = ../out/mvs
 mvs: $(MVS)/cobc370-mvs.zip

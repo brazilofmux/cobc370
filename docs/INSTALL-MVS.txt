@@ -7,16 +7,16 @@ Hercules (section 0).  Nothing here needs a C compiler on MVS.  The module
 was cross-compiled on a host and this file is the finished result.
 
 These instructions do not go stale, but the figures below describe one
-particular build -- the 2026-10-28 release.  Check them against
+particular build -- the 2026-12-13 release.  Check them against
 whatever you actually downloaded rather than against this file.
 
-  COBC370.xmit  SHA256 aa03e5e0e01be8ae65c35c030a8c5f4131e370f8915b56499b5e75d89d9dfa74
-                627920 bytes, FB80 when it lands on the guest
-  COBC370.aws   SHA256 3e6e55fcf5e1ba05bb2dd9f00ac3b65e9798dca0d26342089804eb620bbdf133
-                628355 bytes, volume COBC70
-  built    from cobc370 ed954d7 with mvslovers/cc370 1.6.3
+  COBC370.xmit  SHA256 87f78e41b232f44a12a29583af8fc21cb659002f5e62def172780c77346971b7
+                658880 bytes, FB80 when it lands on the guest
+  COBC370.aws   SHA256 e3108498970e2e4f72a95b24ccbdb94cdc2df9b17f1fb5ee3e59948f7849c687
+                659139 bytes, volume COBC70
+  built    from cobc370 814581c with mvslovers/cc370 1.6.3
            and mvslovers/libc370 2.16.0, by make mvs
-  tested   restored from the tape on TK5, then all 184 test programs
+  tested   restored from the tape on TK5, then all 185 test programs
            compiled on the guest by that module, emitting assembler
            byte-identical to the host compiler's
 
@@ -148,12 +148,12 @@ cc370 toolchain and libc370 installed -- cc370 1.6.3 with libc370
 2.16.0 for this build, which cc370's install.sh puts in place together --
 with that cc370 first on PATH, and then, from a cobc370 checkout:
 
-    make -C src mvs MVSDATE=26301 ASMDATE=10/28/26
+    make -C src mvs MVSDATE=26347 ASMDATE=12/13/26
 
 writes the whole package into out/mvs: COBC370.xmit, COBC370.aws and
 cobc370-mvs.zip.  For the XMIT alone, by hand:
 
-    ASMDATE=10/28/26 ASMTIME=12.00 LDDATE=26301 LDTIME=120000 \
+    ASMDATE=12/13/26 ASMTIME=12.00 LDDATE=26347 LDTIME=120000 \
     cc370 -DMVS370 -O1 -std=gnu99 -I src \
           src/cobc370.c src/picture.c src/picture_scan.c \
           src/mvs370-millicode.c -Wl,--sparse-text \

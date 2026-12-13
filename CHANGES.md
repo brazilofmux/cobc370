@@ -7,6 +7,60 @@ names the cobc370 commit it was built from, so `git log` between two
 entries has the detail. Tests: how many compile on the guest byte-identical
 to the host compiler, which is what the port sweep checks.
 
+## 2026-12-13 -- the reference manual
+
+`814581c`, SHA256 `87f78e41b232f44a…`, 658,880 bytes, 185 tests.
+COBC370.aws SHA256 `e3108498970e2e4f…`, 659,139 bytes.
+
+The COBC370 Language Reference, thirteen chapters and two appendices,
+is attached to the release (`cobc370-manual.pdf`; `make -C src manual`
+builds it from `docs/manual`). Every example in it is compiled by the
+tests, and those that run were run on TK5 and their print held to the
+book. Writing it measured each rule against IKFCBL00 on TK5 first, and
+what that turned up is below.
+
+- **IKFCBL00's names and comment-entries.** External names are made as
+  IKFCBL00 makes them: the first 8 characters, a hyphen a zero, a leading
+  digit a letter (PAY-ROLL is PAY0ROLL); both were refused. Comment-entries
+  (REMARKS, AUTHOR ...) are no longer tokenized, so an apostrophe or the
+  word DATA in one does no harm.
+- **SPECIAL-NAMES.** Alphabet-names are read, all four forms; PROGRAM
+  COLLATING SEQUENCE and CODE-SET, which were ignored, take a native one
+  and refuse any other. A switch with only a condition-name was misread.
+  UPON CONSOLE and the other device names work without an entry.
+- **Data descriptions.** VALUE on a group, and a nonnumeric VALUE on a
+  numeric-edited item, are taken. VALUE in or under a REDEFINES is
+  refused, and in the FILE or LINKAGE SECTION is a warning, as IKFCBL00
+  has them. SYNC on an elementary binary item is refused rather than
+  ignored. An entry with no PICTURE and nothing under it is an error. A
+  misspelt section header no longer skips the Data Division in silence.
+- **Procedures.** STOP literal (it waits for the operator, as IKFCBL00's
+  does); IF ... OTHERWISE; DISPLAY of numeric literals and figurative
+  constants; relative indexing (I + 1); START KEY GREATER THAN; READ NEXT
+  in relative and indexed files; CALL ... ON OVERFLOW. A table item used
+  without its subscripts is refused; it compiled to its first occurrence.
+- **Run-time fixes.** LINAGE runs END-OF-PAGE on every page overflow, as
+  IV-36 has it, not only at the footing. A DYNAMIC relative file opened
+  OUTPUT writes to the slot its key names; it wrote 1, 2, 3. STOP RUN in a
+  called program ends the run unit; it returned to its caller. ACCEPT past
+  the last card leaves its item as it was, as IKFCBL00 does. MOVE ALL
+  literal past 256 bytes kept its pattern only when the literal's length
+  divided 256; MOVE of a figurative constant to an item over 4095 bytes
+  was refused.
+- **Report Writer.** VALUE in a report group takes a figurative constant.
+- **Segmentation.** A declarative section numbered 50 or more is a warning
+  and goes to segment 0; an ALTER into an independent segment from
+  another is refused, both as IKFCBL00 has them.
+- **Reserved words.** The 1974 standard's 300 and IBM's 31 can no longer
+  name anything: `01 HEADING` compiled. COBOL-85's words stay free. A
+  numeric literal over 18 digits and a nonnumeric one over 120 characters
+  are refused; both were taken.
+- **COBOL-85 named.** Its verbs, scope terminators, inline PERFORM, END
+  PROGRAM, >=, reference modification, BY CONTENT and the rest are
+  refused with a message saying they are COBOL-85, not as unknown words.
+- **Windows.** The host compiler's error recovery no longer crashes now
+  and then on Windows (MinGW's longjmp).
+
 ## 2026-10-28 -- return codes and a tape
 
 `ed954d7`, SHA256 `aa03e5e0e01be8ae…`, 627,920 bytes, 184 tests.
