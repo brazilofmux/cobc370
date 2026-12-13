@@ -57,7 +57,7 @@ T0001    DS    0H
          L     15,VDISP
          BALR  14,15
 T0002    DS    0H
-* MOVE ........ -> TRACE
+* MOVE ........ -> TRAIL
          MVC   D0000(8),S0002      literal move, space padded
 T0003    DS    0H
 * ALTER SWITCH-POINT TO PROCEED TO SECOND-WAY
@@ -86,7 +86,7 @@ T0005    DS    0H
          L     15,VDISP
          BALR  14,15
 T0006    DS    0H
-* MOVE ........ -> TRACE
+* MOVE ........ -> TRAIL
          MVC   D0000(8),S0002      literal move, space padded
 T0007    DS    0H
 * ALTER SWITCH-POINT TO PROCEED TO THIRD-WAY
@@ -115,7 +115,7 @@ T0009    DS    0H
          L     15,VDISP
          BALR  14,15
 T0010    DS    0H
-* MOVE ........ -> TRACE
+* MOVE ........ -> TRAIL
          MVC   D0000(8),S0002      literal move, space padded
 T0011    DS    0H
 * ALTER SWITCH-POINT TO PROCEED TO FIRST-WAY
@@ -174,7 +174,7 @@ P0003    DS    0H
 B0004    EQU   *
          USING B0004,12
 T0017    DS    0H
-* MOVE ONE -> TRACE
+* MOVE ONE -> TRAIL
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0000(8),S0006      literal move, space padded
@@ -189,7 +189,7 @@ P0004    DS    0H
 B0005    EQU   *
          USING B0005,12
 T0019    DS    0H
-* MOVE TWO -> TRACE
+* MOVE TWO -> TRAIL
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0000(8),S0007      literal move, space padded
@@ -204,7 +204,7 @@ P0005    DS    0H
 B0006    EQU   *
          USING B0006,12
 T0021    DS    0H
-* MOVE THREE -> TRACE
+* MOVE THREE -> TRAIL
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0000(8),S0008      literal move, space padded
@@ -380,7 +380,7 @@ SPIELTB  DS    0F
 COBWS    DS    0D
 WSC0000  EQU   COBWS               chunk origins
 * WORKING-STORAGE
-D0000    DC    CL8'........'       TRACE PIC X(8)
+D0000    DC    CL8'........'       TRAIL PIC X(8)
 D0001    DC    CL1'0'              I PIC 9(1)v0 DISP
 *---------------------------------------------------------------
 * COBRT -- our runtime. Nothing here is from SYS1.COBLIB.

@@ -832,6 +832,25 @@ most that fit in 256 bytes. `figlong` checks both on 6000- and 300-byte items;
 its expected output is IKFCBL00's. (IKFCBL00 itself fills a 100000-byte item
 with `ALL 'ABC'` two places out of phase; at 6000 bytes it is right.)
 
+### Reserved words, and two literal limits (2026-12-13)
+
+A reserved word used as a name went through: `01 HEADING PIC X(40).` compiled,
+and a paragraph could be called `LIMIT`. The 300 words of the 1974 list (I-109,
+I-110), less `FILLER`, and the 31 IBM words of the language this compiler takes
+(`TALLY`, `EXAMINE`, `TRACE`, `CURRENT-DATE` ...) are now refused wherever a
+program defines a name -- data, condition, file, index, paragraph, section,
+alphabet and mnemonic names -- with return code 12. IKFCBL00 refuses the same
+names (`HEADING ILLEGAL AS USED`, measured, along with `TRACE` and `TALLY`).
+COBOL-85's new words stay free. Nothing in the corpus uses one; the repository's
+own `alterst` test had an item named `TRACE`, and it is now `TRAIL`. A level
+number followed by a clause word (`05 PIC X.`, COBOL-85's unnamed item) now
+says so instead of failing on the clause.
+
+A numeric literal of more than 18 digits was taken, its high-order digits
+dropped; a nonnumeric literal of 121 to 131 characters was taken, though the
+message for a longer one gave the limit as 120. Both are refused now
+(`bad-longlit` for the first). The manual's appendix A lists every limit.
+
 ### MOVE from numeric to alphanumeric
 
 The largest single blocker the corpus ever showed -- 53 programs at its peak,

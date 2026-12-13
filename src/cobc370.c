@@ -470,6 +470,7 @@ static void limit(const char *msg)
 
 static int is(const char *w);
 static void next(void);
+static int is_numeric_literal(const char *t);
 
 /* After an error: past the rest of the sentence or entry. */
 static void skip_to_period(void)
@@ -551,6 +552,18 @@ static void next(void)
         scan_token();
         copy_opened = 1;
     }
+    /* A numeric literal has at most 18 digits (I-4.2.3.2), as an item does;
+     * a longer one used to go through, its high-order digits dropped. */
+    if (!tok.eof && !tok.literal && !lex_picture && is_numeric_literal(tok.text)) {
+        int nd = 0;
+        for (const char *p = tok.text; *p; p++) if (isdigit((unsigned char)*p)) nd++;
+        if (nd > 18) error_at(tok.line, "a numeric literal has at most 18 digits");
+    }
+    /* A nonnumeric literal has at most 120 characters (I-4.2.3.2). The token
+     * holds a little more, so that a long one is reported rather than cut. */
+    if (!tok.eof && tok.literal && tok.len > 120)
+        error_at(tok.line, "nonnumeric literal too long -- the standard's limit is "
+                 "120 characters");
 }
 
 static void scan_token(void)
@@ -1478,6 +1491,89 @@ static SOp sops[MAXSOP];
 static int nsops;
 static const char *intern_str(const char *text, int len, int pad);
 static int fig_code(const char *w);
+
+/* The reserved words of COBOL-74, I-109 and I-110, less FILLER, which
+ * stands where a data-name may. A user-defined word must not be one of
+ * them (I-4.2.2.1); check_user_word is called wherever a program names
+ * something. Sorted, for bsearch. */
+static const char *const reserved74[] = {
+    "ACCEPT", "ACCESS", "ADD", "ADVANCING", "AFTER", "ALL", "ALPHABETIC",
+    "ALSO", "ALTER", "ALTERNATE", "AND", "ARE", "AREA", "AREAS", "ASCENDING",
+    "ASSIGN", "AT", "AUTHOR", "BEFORE", "BLANK", "BLOCK", "BOTTOM", "BY",
+    "CALL", "CANCEL", "CD", "CF", "CH", "CHARACTER", "CHARACTERS",
+    "CLOCK-UNITS", "CLOSE", "COBOL", "CODE", "CODE-SET", "COLLATING",
+    "COLUMN", "COMMA", "COMMUNICATION", "COMP", "COMPUTATIONAL", "COMPUTE",
+    "CONFIGURATION", "CONTAINS", "CONTROL", "CONTROLS", "COPY", "CORR",
+    "CORRESPONDING", "COUNT", "CURRENCY", "DATA", "DATE", "DATE-COMPILED",
+    "DATE-WRITTEN", "DAY", "DE", "DEBUG-CONTENTS", "DEBUG-ITEM", "DEBUG-LINE",
+    "DEBUG-NAME", "DEBUG-SUB-1", "DEBUG-SUB-2", "DEBUG-SUB-3", "DEBUGGING",
+    "DECIMAL-POINT", "DECLARATIVES", "DELETE", "DELIMITED", "DELIMITER",
+    "DEPENDING", "DESCENDING", "DESTINATION", "DETAIL", "DISABLE", "DISPLAY",
+    "DIVIDE", "DIVISION", "DOWN", "DUPLICATES", "DYNAMIC", "EGI", "ELSE",
+    "EMI", "ENABLE", "END", "END-OF-PAGE", "ENTER", "ENVIRONMENT", "EOP",
+    "EQUAL", "ERROR", "ESI", "EVERY", "EXCEPTION", "EXIT", "EXTEND", "FD",
+    "FILE", "FILE-CONTROL", "FINAL", "FIRST", "FOOTING", "FOR", "FROM",
+    "GENERATE", "GIVING", "GO", "GREATER", "GROUP", "HEADING", "HIGH-VALUE",
+    "HIGH-VALUES", "I-O", "I-O-CONTROL", "IDENTIFICATION", "IF", "IN",
+    "INDEX", "INDEXED", "INDICATE", "INITIAL", "INITIATE", "INPUT",
+    "INPUT-OUTPUT", "INSPECT", "INSTALLATION", "INTO", "INVALID", "IS",
+    "JUST", "JUSTIFIED", "KEY", "LABEL", "LAST", "LEADING", "LEFT", "LENGTH",
+    "LESS", "LIMIT", "LIMITS", "LINAGE", "LINAGE-COUNTER", "LINE",
+    "LINE-COUNTER", "LINES", "LINKAGE", "LOCK", "LOW-VALUE", "LOW-VALUES",
+    "MEMORY", "MERGE", "MESSAGE", "MODE", "MODULES", "MOVE", "MULTIPLE",
+    "MULTIPLY", "NATIVE", "NEGATIVE", "NEXT", "NO", "NOT", "NUMBER",
+    "NUMERIC", "OBJECT-COMPUTER", "OCCURS", "OF", "OFF", "OMITTED", "ON",
+    "OPEN", "OPTIONAL", "OR", "ORGANIZATION", "OUTPUT", "OVERFLOW", "PAGE",
+    "PAGE-COUNTER", "PERFORM", "PF", "PH", "PIC", "PICTURE", "PLUS",
+    "POINTER", "POSITION", "POSITIVE", "PRINTING", "PROCEDURE", "PROCEDURES",
+    "PROCEED", "PROGRAM", "PROGRAM-ID", "QUEUE", "QUOTE", "QUOTES", "RANDOM",
+    "RD", "READ", "RECEIVE", "RECORD", "RECORDS", "REDEFINES", "REEL",
+    "REFERENCES", "RELATIVE", "RELEASE", "REMAINDER", "REMOVAL", "RENAMES",
+    "REPLACING", "REPORT", "REPORTING", "REPORTS", "RERUN", "RESERVE",
+    "RESET", "RETURN", "REVERSED", "REWIND", "REWRITE", "RF", "RH", "RIGHT",
+    "ROUNDED", "RUN", "SAME", "SD", "SEARCH", "SECTION", "SECURITY",
+    "SEGMENT", "SEGMENT-LIMIT", "SELECT", "SEND", "SENTENCE", "SEPARATE",
+    "SEQUENCE", "SEQUENTIAL", "SET", "SIGN", "SIZE", "SORT", "SORT-MERGE",
+    "SOURCE", "SOURCE-COMPUTER", "SPACE", "SPACES", "SPECIAL-NAMES",
+    "STANDARD", "STANDARD-1", "START", "STATUS", "STOP", "STRING",
+    "SUB-QUEUE-1", "SUB-QUEUE-2", "SUB-QUEUE-3", "SUBTRACT", "SUM",
+    "SUPPRESS", "SYMBOLIC", "SYNC", "SYNCHRONIZED", "TABLE", "TALLYING",
+    "TAPE", "TERMINAL", "TERMINATE", "TEXT", "THAN", "THROUGH", "THRU",
+    "TIME", "TIMES", "TO", "TOP", "TRAILING", "TYPE", "UNIT", "UNSTRING",
+    "UNTIL", "UP", "UPON", "USAGE", "USE", "USING", "VALUE", "VALUES",
+    "VARYING", "WHEN", "WITH", "WORDS", "WORKING-STORAGE", "WRITE", "ZERO",
+    "ZEROES", "ZEROS",
+};
+static int cmp_word(const void *a, const void *b)
+{
+    return strcmp((const char *)a, *(const char *const *)b);
+}
+static int is_reserved74(const char *w)
+{
+    return bsearch(w, reserved74, sizeof reserved74 / sizeof reserved74[0],
+                   sizeof reserved74[0], cmp_word) != NULL;
+}
+/* IKFCBL00's own reserved words for the IBM language this compiler takes
+ * (chapter 1 of the manual): its verbs, phrases and special registers. A
+ * program naming a data item TALLY would shadow the register EXAMINE sets;
+ * IKFCBL00 refuses them all, and so does this. Sorted. */
+static const char *const reserved_ibm[] = {
+    "APPLY", "CHANGED", "COMP-1", "COMP-2", "COMP-3", "COMPUTATIONAL-1", "COMPUTATIONAL-2", "COMPUTATIONAL-3",
+    "CURRENT-DATE", "EJECT", "EXAMINE", "EXHIBIT", "GOBACK", "ID", "NAMED", "NOMINAL",
+    "NOTE", "OTHERWISE", "READY", "REMARKS", "RETURN-CODE", "SKIP1", "SKIP2", "SKIP3",
+    "SORT-FILE-SIZE", "SORT-RETURN", "TALLY", "TIME-OF-DAY", "TRACE", "TRACK-AREA", "TRANSFORM",
+};
+static void check_user_word(const char *w, const char *what)
+{
+    char m[200];
+    if (is_reserved74(w))
+        snprintf(m, sizeof m, "%s, a reserved word of COBOL-74, cannot be %s", w, what);
+    else if (bsearch(w, reserved_ibm, sizeof reserved_ibm / sizeof reserved_ibm[0],
+                     sizeof reserved_ibm[0], cmp_word))
+        snprintf(m, sizeof m, "%s, a reserved word of IKFCBL00's, cannot be %s", w, what);
+    else return;
+    error_at(cur_line(), m);
+}
 static const char *const_ref(const char *digits, char *out, size_t on);
 static int use_hvals, use_lvals, use_qvals, use_spcs;
 static int nstmt;
@@ -2086,6 +2182,7 @@ static void parse_special_names(void)
              || isdigit((unsigned char)tok.text[0]))) {
             /* An alphabet-name clause: the name comes first, then what it is. */
             if (nalpha >= 16) limit("too many alphabet-names");
+            check_user_word(nm, "an alphabet-name");
             snprintf(alphas[nalpha].name, sizeof alphas[0].name, "%s", nm);
             alphas[nalpha].native = !tok.literal && (is("NATIVE") || is("EBCDIC"));
             nalpha++;
@@ -2100,6 +2197,7 @@ static void parse_special_names(void)
              * DISPLAY UPON and ACCEPT FROM. */
             if (nmnem >= 16 && !tok.eof && !is(".")) limit("more than 16 mnemonic-names");
             if (!tok.eof && !is(".")) {
+                check_user_word(tok.text, "a mnemonic-name");
                 snprintf(mnems[nmnem].name, sizeof mnems[nmnem].name, "%s", tok.text);
                 snprintf(mnems[nmnem].dev, sizeof mnems[nmnem].dev, "%.8s", nm);
                 nmnem++;
@@ -3161,6 +3259,7 @@ static void parse_data_division(void)
             while (sp > 1) close_group(&cursor, stack, &sp);
             Sym *rn = &syms[nsym];
             char nm[31]; snprintf(nm, sizeof nm, "%s", tok.text);
+            check_user_word(nm, "a data-name");
             if (lookup(nm) >= 0) die("duplicate data name");
             next();
             expect("RENAMES");
@@ -3205,6 +3304,7 @@ static void parse_data_division(void)
             memset(cn, 0, sizeof *cn);
             cn->level = 88; cn->is_88 = 1;
             snprintf(cn->label, sizeof cn->label, "C%04d", nsym);
+            check_user_word(tok.text, "a condition-name");
             snprintf(cn->name, sizeof cn->name, "%s", tok.text);
             /* The item it tests is the one before it, past any 88s of a
              * VALUE series. That may be a group -- a condition-name on a
@@ -3340,6 +3440,17 @@ static void parse_data_division(void)
         sy->dline = tok.line;
         sy->dd_entry = 1;
         if (strlen(tok.text) > 30) die("data name too long");
+        if (!tok.literal && (is("PIC") || is("PICTURE") || is("VALUE") || is("USAGE") ||
+                             is("OCCURS") || is("REDEFINES") || is("COMP") || is("COMP-3") ||
+                             is("COMPUTATIONAL") || is("DISPLAY") || is("SYNC") || is("JUSTIFIED")))
+        {
+            char m[240];
+            snprintf(m, sizeof m, "a data description entry needs a data-name or FILLER "
+                     "after its level number in COBOL-74, and %s, a reserved word, cannot "
+                     "be one (COBOL-85 lets the name be left out)", tok.text);
+            die(m);
+        }
+        if (strcmp(tok.text, "FILLER")) check_user_word(tok.text, "a data-name");
         if (!strcmp(tok.text, "FILLER")) snprintf(sy->name, sizeof sy->name, "FILL%04d", nsym);
         else {
             strcpy(sy->name, tok.text);
@@ -3431,6 +3542,7 @@ static void parse_data_division(void)
                          * up. */
                         do {
                             if (npend_idx >= MAXIDX) limit("too many indexed tables");
+                            check_user_word(tok.text, "an index-name");
                             snprintf(pend_idx[npend_idx].name,
                                      sizeof pend_idx[0].name, "%s", tok.text);
                             pend_idx[npend_idx].table = nsym;
@@ -4171,6 +4283,7 @@ static void parse_environment(void)
                 File *f = &files[nfile];
                 memset(f, 0, sizeof *f);
                 if (is("OPTIONAL")) { f->optional = 1; next(); }   /* SELECT OPTIONAL name */
+                check_user_word(tok.text, "a file-name");
                 snprintf(f->name, sizeof f->name, "%s", tok.text);
                 if (file_index(f->name) >= 0) die("duplicate file name");
                 snprintf(f->label, sizeof f->label, "FD%03d", nfile);
@@ -7155,6 +7268,7 @@ static void parse_one_statement_body(void)
             if (para_index(nm) >= 0)
                 die(a_section ? "duplicate section name" : "duplicate paragraph name");
             if (npara >= MAXPARA) limit("too many paragraphs");
+            check_user_word(nm, a_section ? "a section-name" : "a paragraph-name");
             snprintf(paras[npara].name, sizeof paras[npara].name, "%s", nm);
             paras[npara].is_range_end = 0;
             paras[npara].is_section = a_section;
