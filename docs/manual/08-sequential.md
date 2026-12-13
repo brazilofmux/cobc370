@@ -135,7 +135,7 @@ accepted, and changes nothing.
 ## READ
 
 ```
-READ file-name [NEXT] RECORD [INTO identifier]
+READ file-name RECORD [INTO identifier]
     [AT END statement ...]
 ```
 
@@ -146,7 +146,8 @@ statements run, the file status is `10`, and the record area is left as
 it was.  With no AT END, a USE procedure for the file runs instead; with
 neither, control goes on to the next statement, and only the file status
 says the end was reached.  A READ after the end has been reached is not
-allowed.
+allowed.  `READ ... NEXT` on a sequential file is COBOL-85, and is
+refused; NEXT belongs to relative and indexed files (chapter 9).
 
 ## WRITE
 

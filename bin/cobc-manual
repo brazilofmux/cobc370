@@ -38,7 +38,9 @@ the return code COBC370 ends with (IKFCBL00's scale):
 An example is source in the reference format: sequence area in columns
 1-6, indicator in 7, text to 72.  `check` holds every line of every code
 block to 72 columns.  It runs in `make -C src test` and needs only the
-host compiler; `run` needs TK5 up and ~/mvsops/bin's tk5-run.
+host compiler; `run` needs TK5 up and ~/mvsops/bin's tk5-run, and,
+for chapter 9, the REUSE clusters VSTEST.MANUAL.KSDS and
+VSTEST.MANUAL.RRDS, defined once with the IDCAMS that chapter shows.
 
 `build` writes out/manual/cobc370.md (the chapters joined, the commit in
 the title block), cobc370.html by the host's pandoc, and cobc370.pdf by
