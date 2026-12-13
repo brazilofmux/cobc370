@@ -2212,6 +2212,7 @@ static int is_numeric_literal(const char *t)
 /* ---- DATA DIVISION ----------------------------------------------------- */
 
 static Node *opt_subscript(void);
+static void need_subs(const Sym *sy, const Node *sub);
 static int var_len(const Sym *y);
 static int consume_quals(char q[][31]);
 
@@ -4770,9 +4771,15 @@ static void parse_sop(SOp *o, int is_delim)
     if (is("ALL")) die("ALL literal as a STRING or UNSTRING operand is not implemented");
     if (is_numeric_literal(tok.text)) die("STRING and UNSTRING operands are nonnumeric; a numeric literal is not");
     o->sym = consume_sym(); o->sub = opt_subscript();
-    if (!(syms[o->sym].is_alpha || syms[o->sym].is_group))
+    /* USAGE DISPLAY, and if numeric an integer (the STRING and UNSTRING
+     * syntax rules): its characters are what is sent, as they stand. */
+    const Sym *y = &syms[o->sym];
+    int ok = y->is_alpha || y->is_group;
+    if (!ok && y->usage == U_DISPLAY && !y->is_88 && !y->is_index && y->scale == 0
+        && !is_delim) ok = 1;
+    if (!ok)
         die(is_delim ? "a delimiter must be an alphanumeric item"
-                     : "a STRING sending item must be alphanumeric");
+                     : "a STRING sending item must be USAGE DISPLAY, and an integer if numeric");
 }
 
 /* Every arithmetic statement ends the same way: perhaps more receivers, then
@@ -5367,6 +5374,7 @@ static void parse_exhibit(void)
             const Sym *sy = &syms[d->sym];
             if (sy->is_88) die("EXHIBIT of a condition name is meaningless");
             if (sy->is_index) die("EXHIBIT of an index item is not implemented");
+            need_subs(sy, d->sub);
             if (display_converts(sy) && sy->occ_depth && !d->sub) die("EXHIBIT of a COMP table item needs its subscripts");
             exhibit_name(name, q, nq, d->sub, txt, sizeof txt);
             d->lit = pool_str(txt, (int)strlen(txt));
@@ -5407,6 +5415,18 @@ static void transform_operand(Dop *d)
     }
 }
 
+/* An item in a table is referred to with a subscript for each OCCURS above
+ * it; IKFCBL00 refuses it without (IKF4076I). Most references meet the
+ * check where their address is generated; these are the ones that do not. */
+static void need_subs(const Sym *sy, const Node *sub)
+{
+    if (sub || !sy->occ_depth) return;
+    char m[128];
+    snprintf(m, sizeof m, "%s needs %d subscript%s", sy->name, sy->occ_depth,
+             sy->occ_depth == 1 ? "" : "s");
+    die(m);
+}
+
 static void parse_transform(void)
 {
     next();
@@ -5414,6 +5434,7 @@ static void parse_transform(void)
     st->dst = consume_sym();
     st->dsub = opt_subscript();
     const Sym *t = &syms[st->dst];
+    need_subs(t, st->dsub);
     if (t->usage != U_DISPLAY || t->is_88) die("TRANSFORM needs a DISPLAY item");
     if (is("CHARACTERS")) next();
     expect("FROM");
@@ -5507,6 +5528,8 @@ static void parse_one_statement_body(void)
             else {
                 sym = consume_sym();
                 if (syms[sym].is_88) die("DISPLAY of a condition name is meaningless");
+                if (is("(")) { /* subscripts are read below */ }
+                else need_subs(&syms[sym], NULL);
                 /* A group and a signed DISPLAY item are both just bytes as far
                  * as DISPLAY is concerned. A signed item shows its last digit
                  * overpunched -- 12345 in a PIC S9(5) prints as 1234E -- which
@@ -5516,7 +5539,8 @@ static void parse_one_statement_body(void)
                  * and a positive one shown as a plain digit -- IKFCBL00 again. */
                 sub = opt_subscript();
                 if (display_converts(&syms[sym])) {
-                    if (syms[sym].is_index) die("DISPLAY of an index item is not implemented yet");
+                    if (syms[sym].is_index) die("an index-name or index data item may not be DISPLAYed; SET a numeric "
+                                                     "item from it and DISPLAY that");
                     if (syms[sym].occ_depth && !sub) die("DISPLAY of a COMP table item needs its subscripts");
                     n = syms[sym].digits + (IS_FLOAT(&syms[sym]) ? 6 : 0);   /* sign . digits E sign dd */
                 } else n = sub ? syms[sym].elem : syms[sym].bytes;
@@ -5937,6 +5961,8 @@ static void parse_one_statement_body(void)
         char save[MAXTOK];
         memcpy(save, tok.text, (size_t)tok.len + 1);
         int lit = is_numeric_literal(save);
+        if (lit && (strchr(save, '.') || save[0] == '-' || atol(save) < 1))
+            die("SET ... TO a literal takes a positive integer, an occurrence number");
         next();
         int ssym = lit ? -1 : lookup(save);
         Node *ssub = lit ? NULL : opt_subscript();
@@ -6572,10 +6598,34 @@ static void parse_one_statement_body(void)
         }
         /* they were collected right to left */
         for (int a = 0, z = neq - 1; a < z; a++, z--) { Cond *x = eqs[a]; eqs[a] = eqs[z]; eqs[z] = x; }
-        if (neq > tb->nkeys) die("SEARCH ALL names more keys than the table has");
+        /* Each test names a KEY, the keys may come in any order, and a key
+         * tested brings every key declared before it (the SEARCH rules). Put
+         * them in key order for the comparison below. */
+        Cond *byk[8] = {0};
         for (int k = 0; k < neq; k++) {
-            if (eqs[k]->l->kind != N_SYM || eqs[k]->l->sym != tb->keys[k])
-                die("SEARCH ALL: the WHEN must name the table's keys in the order declared, each as key (index) = value");
+            Node *l = eqs[k]->l;
+            int ki = -1;
+            if (l->kind == N_SYM)
+                for (int j = 0; j < tb->nkeys; j++) if (tb->keys[j] == l->sym) ki = j;
+            if (ki < 0) {
+                char m[160];
+                snprintf(m, sizeof m, "SEARCH ALL: the WHEN may test only the table's KEY "
+                         "items, each as key (index) = value%s%s%s",
+                         l->kind == N_SYM ? "; " : "", l->kind == N_SYM ? syms[l->sym].name : "",
+                         l->kind == N_SYM ? " is not one" : "");
+                die(m);
+            }
+            if (byk[ki]) die("SEARCH ALL: the WHEN tests the same key twice");
+            byk[ki] = eqs[k];
+        }
+        for (int k = 0; k < neq; k++) {
+            if (!byk[k]) {
+                char m[160];
+                snprintf(m, sizeof m, "SEARCH ALL: a WHEN that tests a key must test the keys "
+                         "declared before it too, and %s is not tested", syms[tb->keys[k]].name);
+                die(m);
+            }
+            eqs[k] = byk[k];
         }
         st->cond = c;
         /* before = LESS1 or (EQ1 and (LESS2 or (EQ2 and ...))) */
@@ -7495,9 +7545,27 @@ static void gen_subscript(Node *sub, int reg)
         }
         return;
     }
-    if (sub->kind == N_ADD || sub->kind == N_SUB)
-        die("J + 1 as a subscript is COBOL-85; COBOL-74 allows + or - only after an "
-            "index-name");
+    if (sub->kind == N_ADD || sub->kind == N_SUB) {
+        /* Relative indexing, index-name + or - integer (III-6): the index
+         * holds an occurrence number, so the integer is added to it. */
+        Node *l = sub->l, *r = sub->r;
+        if (!(l && l->kind == N_SYM && !l->sub && syms[l->sym].is_index))
+            die("J + 1 as a subscript is COBOL-85; COBOL-74 allows + or - only after an "
+                "index-name");
+        if (!r || r->kind != N_LIT || r->litscale != 0 || r->lit[0] == '-')
+            die("relative indexing takes an unsigned integer literal: index-name + 1");
+        long k = atol(r->lit);
+        gen_subscript(l, reg);
+        if (k == 0) return;
+        if (sub->kind == N_ADD && k <= 4095) {
+            snprintf(b, sizeof b, "%d,%ld(,%d)", reg, k, reg);
+            asm_line("", "LA", b, "relative index");
+        } else {
+            snprintf(b, sizeof b, "%d,%s", reg, intern_full((int)k));
+            asm_line("", sub->kind == N_ADD ? "A" : "S", b, "relative index");
+        }
+        return;
+    }
     if (sub->kind != N_SYM) die("a subscript must be a literal or a data name");
     const Sym *sy = &syms[sub->sym];
     if (sy->scale != 0 || sy->is_alpha || sy->is_group)
@@ -7545,6 +7613,12 @@ static void field_ref_m(const Sym *sy, Node *sub, int mode, int len, int reg,
 {
     char b[96];
     if (!sub) {
+        if (sy->occ_depth > 0) {
+            char m[128];
+            snprintf(m, sizeof m, "%s needs %d subscript%s", sy->name, sy->occ_depth,
+                     sy->occ_depth == 1 ? "" : "s");
+            die(m);
+        }
         need_sym_base(sy);
         if (mode == FR_SS_LEN) snprintf(out, outn, "%s(%d)", sy->label, len);
         else                   snprintf(out, outn, "%s", sy->label);

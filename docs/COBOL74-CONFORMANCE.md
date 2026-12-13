@@ -1267,6 +1267,12 @@ the tests' expected output is IKFCBL00's own.
   under it an error (IKFCBL00 assumes PIC 9); WORKING-STORAGE after
   LINKAGE an error (IKF1041I-E); `VALUES ARE` on a condition-name; SYNC
   on an elementary binary item checked as well as SYNC on a group.
+- Relative indexing, `index-name + integer` (III-6), which was refused;
+  an item in a table referred to without its subscripts, which compiled
+  to occurrence 1 and IKFCBL00 refuses (IKF4076I); `SET index TO 0`,
+  refused as IKFCBL00 refuses it; SEARCH ALL tests in any order, as
+  IKFCBL00 takes them; STRING sending a numeric DISPLAY integer, which
+  the STRING rules allow (2026-12-13).
 - `DISPLAY UPON CONSOLE`, `UPON SYSOUT`, `ACCEPT FROM CONSOLE` and
   `FROM SYSIN` with no SPECIAL-NAMES entry, which IKFCBL00 takes (measured
   on TK5, 2026-12-13); 1974 wants a mnemonic-name, which is still taken.
