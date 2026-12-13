@@ -1495,7 +1495,7 @@ static int fig_code(const char *w);
 /* The reserved words of COBOL-74, I-109 and I-110, less FILLER, which
  * stands where a data-name may. A user-defined word must not be one of
  * them (I-4.2.2.1); check_user_word is called wherever a program names
- * something. Sorted, for bsearch. */
+ * something. */
 static const char *const reserved74[] = {
     "ACCEPT", "ACCESS", "ADD", "ADVANCING", "AFTER", "ALL", "ALPHABETIC",
     "ALSO", "ALTER", "ALTERNATE", "AND", "ARE", "AREA", "AREAS", "ASCENDING",
@@ -1544,19 +1544,21 @@ static const char *const reserved74[] = {
     "VARYING", "WHEN", "WITH", "WORDS", "WORKING-STORAGE", "WRITE", "ZERO",
     "ZEROES", "ZEROS",
 };
-static int cmp_word(const void *a, const void *b)
+/* A plain scan, not bsearch: the tables are in ASCII order, and on MVS the
+ * strings are EBCDIC, where digits and the hyphen sort after the letters. */
+static int in_words(const char *w, const char *const *tab, size_t n)
 {
-    return strcmp((const char *)a, *(const char *const *)b);
+    for (size_t i = 0; i < n; i++) if (!strcmp(w, tab[i])) return 1;
+    return 0;
 }
 static int is_reserved74(const char *w)
 {
-    return bsearch(w, reserved74, sizeof reserved74 / sizeof reserved74[0],
-                   sizeof reserved74[0], cmp_word) != NULL;
+    return in_words(w, reserved74, sizeof reserved74 / sizeof reserved74[0]);
 }
 /* IKFCBL00's own reserved words for the IBM language this compiler takes
  * (chapter 1 of the manual): its verbs, phrases and special registers. A
  * program naming a data item TALLY would shadow the register EXAMINE sets;
- * IKFCBL00 refuses them all, and so does this. Sorted. */
+ * IKFCBL00 refuses them all, and so does this. */
 static const char *const reserved_ibm[] = {
     "APPLY", "CHANGED", "COMP-1", "COMP-2", "COMP-3", "COMPUTATIONAL-1", "COMPUTATIONAL-2", "COMPUTATIONAL-3",
     "CURRENT-DATE", "EJECT", "EXAMINE", "EXHIBIT", "GOBACK", "ID", "NAMED", "NOMINAL",
@@ -1568,8 +1570,7 @@ static void check_user_word(const char *w, const char *what)
     char m[200];
     if (is_reserved74(w))
         snprintf(m, sizeof m, "%s, a reserved word of COBOL-74, cannot be %s", w, what);
-    else if (bsearch(w, reserved_ibm, sizeof reserved_ibm / sizeof reserved_ibm[0],
-                     sizeof reserved_ibm[0], cmp_word))
+    else if (in_words(w, reserved_ibm, sizeof reserved_ibm / sizeof reserved_ibm[0]))
         snprintf(m, sizeof m, "%s, a reserved word of IKFCBL00's, cannot be %s", w, what);
     else return;
     error_at(cur_line(), m);
