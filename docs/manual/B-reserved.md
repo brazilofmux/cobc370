@@ -29,82 +29,131 @@ part), all of them reserved in COBC370, even those for the parts of the
 language it does not implement, such as the communication module's
 `CD`, `QUEUE` and `SEND`:
 
+```{=latex}
+\needspace{15\baselineskip}
 ```
-ACCEPT            DISPLAY           LOW-VALUES        RIGHT
-ACCESS            DIVIDE            MEMORY            ROUNDED
-ADD               DIVISION          MERGE             RUN
-ADVANCING         DOWN              MESSAGE           SAME
-AFTER             DUPLICATES        MODE              SD
-ALL               DYNAMIC           MODULES           SEARCH
-ALPHABETIC        EGI               MOVE              SECTION
-ALSO              ELSE              MULTIPLE          SECURITY
-ALTER             EMI               MULTIPLY          SEGMENT
-ALTERNATE         ENABLE            NATIVE            SEGMENT-LIMIT
-AND               END               NEGATIVE          SELECT
-ARE               END-OF-PAGE       NEXT              SEND
-AREA              ENTER             NO                SENTENCE
-AREAS             ENVIRONMENT       NOT               SEPARATE
-ASCENDING         EOP               NUMBER            SEQUENCE
-ASSIGN            EQUAL             NUMERIC           SEQUENTIAL
-AT                ERROR             OBJECT-COMPUTER   SET
-AUTHOR            ESI               OCCURS            SIGN
-BEFORE            EVERY             OF                SIZE
-BLANK             EXCEPTION         OFF               SORT
-BLOCK             EXIT              OMITTED           SORT-MERGE
-BOTTOM            EXTEND            ON                SOURCE
-BY                FD                OPEN              SOURCE-COMPUTER
-CALL              FILE              OPTIONAL          SPACE
-CANCEL            FILE-CONTROL      OR                SPACES
-CD                FILLER            ORGANIZATION      SPECIAL-NAMES
-CF                FINAL             OUTPUT            STANDARD
-CH                FIRST             OVERFLOW          STANDARD-1
-CHARACTER         FOOTING           PAGE              START
-CHARACTERS        FOR               PAGE-COUNTER      STATUS
-CLOCK-UNITS       FROM              PERFORM           STOP
-CLOSE             GENERATE          PF                STRING
-COBOL             GIVING            PH                SUB-QUEUE-1
-CODE              GO                PIC               SUB-QUEUE-2
-CODE-SET          GREATER           PICTURE           SUB-QUEUE-3
-COLLATING         GROUP             PLUS              SUBTRACT
-COLUMN            HEADING           POINTER           SUM
-COMMA             HIGH-VALUE        POSITION          SUPPRESS
-COMMUNICATION     HIGH-VALUES       POSITIVE          SYMBOLIC
-COMP              I-O               PRINTING          SYNC
-COMPUTATIONAL     I-O-CONTROL       PROCEDURE         SYNCHRONIZED
-COMPUTE           IDENTIFICATION    PROCEDURES        TABLE
-CONFIGURATION     IF                PROCEED           TALLYING
-CONTAINS          IN                PROGRAM           TAPE
-CONTROL           INDEX             PROGRAM-ID        TERMINAL
-CONTROLS          INDEXED           QUEUE             TERMINATE
-COPY              INDICATE          QUOTE             TEXT
-CORR              INITIAL           QUOTES            THAN
-CORRESPONDING     INITIATE          RANDOM            THROUGH
-COUNT             INPUT             RD                THRU
-CURRENCY          INPUT-OUTPUT      READ              TIME
-DATA              INSPECT           RECEIVE           TIMES
-DATE              INSTALLATION      RECORD            TO
-DATE-COMPILED     INTO              RECORDS           TOP
-DATE-WRITTEN      INVALID           REDEFINES         TRAILING
-DAY               IS                REEL              TYPE
-DE                JUST              REFERENCES        UNIT
-DEBUG-CONTENTS    JUSTIFIED         RELATIVE          UNSTRING
-DEBUG-ITEM        KEY               RELEASE           UNTIL
-DEBUG-LINE        LABEL             REMAINDER         UP
-DEBUG-NAME        LAST              REMOVAL           UPON
-DEBUG-SUB-1       LEADING           RENAMES           USAGE
-DEBUG-SUB-2       LEFT              REPLACING         USE
-DEBUG-SUB-3       LENGTH            REPORT            USING
-DEBUGGING         LESS              REPORTING         VALUE
-DECIMAL-POINT     LIMIT             REPORTS           VALUES
-DECLARATIVES      LIMITS            RERUN             VARYING
-DELETE            LINAGE            RESERVE           WHEN
-DELIMITED         LINAGE-COUNTER    RESET             WITH
-DELIMITER         LINE              RETURN            WORDS
-DEPENDING         LINE-COUNTER      REVERSED          WORKING-STORAGE
-DESCENDING        LINES             REWIND            WRITE
-DESTINATION       LINKAGE           REWRITE           ZERO
-DETAIL            LOCK              RF                ZEROES
-DISABLE           LOW-VALUE         RH                ZEROS
+
+```
+ACCEPT            AREAS             CF                COMP
+ACCESS            ASCENDING         CH                COMPUTATIONAL
+ADD               ASSIGN            CHARACTER         COMPUTE
+ADVANCING         AT                CHARACTERS        CONFIGURATION
+AFTER             AUTHOR            CLOCK-UNITS       CONTAINS
+ALL               BEFORE            CLOSE             CONTROL
+ALPHABETIC        BLANK             COBOL             CONTROLS
+ALSO              BLOCK             CODE              COPY
+ALTER             BOTTOM            CODE-SET          CORR
+ALTERNATE         BY                COLLATING         CORRESPONDING
+AND               CALL              COLUMN            COUNT
+ARE               CANCEL            COMMA             CURRENCY
+AREA              CD                COMMUNICATION
+```
+
+```{=latex}
+\needspace{16\baselineskip}
+```
+
+```
+DATA              DECIMAL-POINT     DUPLICATES        EVERY
+DATE              DECLARATIVES      DYNAMIC           EXCEPTION
+DATE-COMPILED     DELETE            EGI               EXIT
+DATE-WRITTEN      DELIMITED         ELSE              EXTEND
+DAY               DELIMITER         EMI               FD
+DE                DEPENDING         ENABLE            FILE
+DEBUG-CONTENTS    DESCENDING        END               FILE-CONTROL
+DEBUG-ITEM        DESTINATION       END-OF-PAGE       FILLER
+DEBUG-LINE        DETAIL            ENTER             FINAL
+DEBUG-NAME        DISABLE           ENVIRONMENT       FIRST
+DEBUG-SUB-1       DISPLAY           EOP               FOOTING
+DEBUG-SUB-2       DIVIDE            EQUAL             FOR
+DEBUG-SUB-3       DIVISION          ERROR             FROM
+DEBUGGING         DOWN              ESI
+```
+
+```{=latex}
+\needspace{14\baselineskip}
+```
+
+```
+GENERATE          IN                IS                LINAGE
+GIVING            INDEX             JUST              LINAGE-COUNTER
+GO                INDEXED           JUSTIFIED         LINE
+GREATER           INDICATE          KEY               LINE-COUNTER
+GROUP             INITIAL           LABEL             LINES
+HEADING           INITIATE          LAST              LINKAGE
+HIGH-VALUE        INPUT             LEADING           LOCK
+HIGH-VALUES       INPUT-OUTPUT      LEFT              LOW-VALUE
+I-O               INSPECT           LENGTH            LOW-VALUES
+I-O-CONTROL       INSTALLATION      LESS
+IDENTIFICATION    INTO              LIMIT
+IF                INVALID           LIMITS
+```
+
+```{=latex}
+\needspace{13\baselineskip}
+```
+
+```
+MEMORY            NO                OPTIONAL          PICTURE
+MERGE             NOT               OR                PLUS
+MESSAGE           NUMBER            ORGANIZATION      POINTER
+MODE              NUMERIC           OUTPUT            POSITION
+MODULES           OBJECT-COMPUTER   OVERFLOW          POSITIVE
+MOVE              OCCURS            PAGE              PRINTING
+MULTIPLE          OF                PAGE-COUNTER      PROCEDURE
+MULTIPLY          OFF               PERFORM           PROCEDURES
+NATIVE            OMITTED           PF                PROCEED
+NEGATIVE          ON                PH                PROGRAM
+NEXT              OPEN              PIC               PROGRAM-ID
+```
+
+```{=latex}
+\needspace{11\baselineskip}
+```
+
+```
+QUEUE             REDEFINES         REPORT            REWRITE
+QUOTE             REEL              REPORTING         RF
+QUOTES            REFERENCES        REPORTS           RH
+RANDOM            RELATIVE          RERUN             RIGHT
+RD                RELEASE           RESERVE           ROUNDED
+READ              REMAINDER         RESET             RUN
+RECEIVE           REMOVAL           RETURN
+RECORD            RENAMES           REVERSED
+RECORDS           REPLACING         REWIND
+```
+
+```{=latex}
+\needspace{12\baselineskip}
+```
+
+```
+SAME              SEPARATE          SPACE             SUB-QUEUE-2
+SD                SEQUENCE          SPACES            SUB-QUEUE-3
+SEARCH            SEQUENTIAL        SPECIAL-NAMES     SUBTRACT
+SECTION           SET               STANDARD          SUM
+SECURITY          SIGN              STANDARD-1        SUPPRESS
+SEGMENT           SIZE              START             SYMBOLIC
+SEGMENT-LIMIT     SORT              STATUS            SYNC
+SELECT            SORT-MERGE        STOP              SYNCHRONIZED
+SEND              SOURCE            STRING
+SENTENCE          SOURCE-COMPUTER   SUB-QUEUE-1
+```
+
+```{=latex}
+\needspace{11\baselineskip}
+```
+
+```
+TABLE             TIME              UP                WITH
+TALLYING          TIMES             UPON              WORDS
+TAPE              TO                USAGE             WORKING-STORAGE
+TERMINAL          TOP               USE               WRITE
+TERMINATE         TRAILING          USING             ZERO
+TEXT              TYPE              VALUE             ZEROES
+THAN              UNIT              VALUES            ZEROS
+THROUGH           UNSTRING          VARYING
+THRU              UNTIL             WHEN
 ```
 
 `FILLER` is in the list, and stands where a data-name may (section
@@ -114,6 +163,10 @@ DISABLE           LOW-VALUE         RH                ZEROS
 
 COBC370 takes the parts of IBM's language listed in section 1.3, and
 reserves IBM's words for them, as IKFCBL00 does:
+
+```{=latex}
+\needspace{10\baselineskip}
+```
 
 ```
 APPLY             CURRENT-DATE      NOTE              SORT-FILE-SIZE

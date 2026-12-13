@@ -3,8 +3,22 @@
 % bin/cobc-manual check holds every line of a code block to 72
 % columns, a card's text, which fits the page.
 \usepackage{xurl}
+% Keep a short block, such as a list of words, on one page: needspace.sty's
+% \needspace, defined here since the container has no needspace.sty.
+\makeatletter
+\newcommand{\needspace}[1]{\begingroup\setlength{\dimen@}{#1}%
+  \vskip\z@\@plus\dimen@\penalty -100\vskip\z@\@plus -\dimen@
+  \vskip\dimen@\penalty 9999\vskip -\dimen@\vskip\z@skip\endgroup}
+\makeatother
 % Tables of the language's words want a little more room between rows.
 \renewcommand{\arraystretch}{1.15}
 % No widows or orphans.
 \widowpenalty=10000
 \clubpenalty=10000
+% Room in the contents for a two-digit chapter's section numbers: the
+% report class leaves 2.3em, and "10.1" and "10" ran into their titles.
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd{\l@chapter}{\setlength\@tempdima{1.5em}}{\setlength\@tempdima{2em}}{}{}
+\renewcommand*\l@section{\@dottedtocline{1}{2em}{2.8em}}
+\makeatother
