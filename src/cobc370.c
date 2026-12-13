@@ -6667,6 +6667,9 @@ static void parse_one_statement_body(void)
             return;
         }
         if (cobol85_word(nm)) die85(nm);
+        if (!strcmp(nm, "END"))   /* reserved in 1974; begins no sentence */
+            die("END PROGRAM is COBOL-85, not COBOL-74; a program ends "
+                "with its last line");
         char m[160];
         snprintf(m, sizeof m, "'%s' is not a verb this compiler knows, and a sentence must begin with one", nm);
         die(m);
