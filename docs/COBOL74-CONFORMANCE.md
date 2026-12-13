@@ -229,6 +229,15 @@ REPORTING` with `SUPPRESS PRINTING` (3.3, 3.5); `GROUP INDICATE` (2.12);
 `JUSTIFIED` and `BLANK WHEN ZERO` on printable items; `CODE` (2.7);
 `REPORTS ARE` (several reports on one file); the FD clauses accepted.
 
+A report item's `VALUE` takes a figurative constant as well as a
+nonnumeric literal (added 2026-12-13): `SPACE`, `ZERO`, `QUOTE`, `ALL
+literal`, `HIGH-VALUE` and `LOW-VALUE` fill the item, by the general rule
+that a figurative constant may be used wherever a literal appears in a
+format. It had been refused, and `VALUE ALL '-'` under a heading is the
+usual way to rule a line; IKFCBL00 accepts it and prints the same line.
+`HIGH-VALUE` and `LOW-VALUE` are set with `MVI` and an overlapping `MVC`,
+not written into a character constant.
+
 Nothing in the module is refused. The oracles for the later slices are
 the 1974 text itself, IKFCBL00 corroborating where its 1968 Report Writer
 reaches.

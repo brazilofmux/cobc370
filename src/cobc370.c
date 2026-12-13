@@ -1301,9 +1301,10 @@ enum { RG_REPORT_HEADING, RG_PAGE_HEADING, RG_CONTROL_HEADING, RG_DETAIL,
        RG_CONTROL_FOOTING, RG_PAGE_FOOTING, RG_REPORT_FOOTING };
 enum { NG_NONE, NG_ABS, NG_REL, NG_PAGE };         /* the NEXT GROUP clause */
 
-typedef struct { int column, sym, src; Node *sub; char lit[MAXTOK]; int litlen;
+typedef struct { int column, sym, src; Node *sub; char lit[MAXTOK + 1]; int litlen;
                  char pend_name[31], pend_qual[31];            /* src -2: resolved at the section's end */
-                 int gind; } RField;                            /* GROUP INDICATE */
+                 int gind;
+                 int fig; } RField;   /* VALUE HIGH-VALUE/LOW-VALUE: FIG_HIGH/FIG_LOW */                            /* GROUP INDICATE */
 typedef struct { int absolute, n, next_page, first_fld, nfld; } RLine;
 typedef struct { char name[31]; int report, type, first_line, nline, ng_kind, ng_n, ctl_level, name_sym;
                  int has_gind; } RGroup;                         /* a GROUP INDICATE item: RGI cell */
@@ -1475,6 +1476,7 @@ typedef struct {
 static SOp sops[MAXSOP];
 static int nsops;
 static const char *intern_str(const char *text, int len, int pad);
+static int fig_code(const char *w);
 static const char *const_ref(const char *digits, char *out, size_t on);
 static int use_hvals, use_lvals, use_qvals, use_spcs;
 static int nstmt;
@@ -2376,7 +2378,7 @@ static void parse_report_section(void)
         int has_line = 0, l_abs = 0, l_n = 0, l_np = 0;
         int ng_kind = NG_NONE, ng_n = 0;
         int has_col = 0, column = 0, src = -1; Node *sub = NULL;
-        char pic[64] = "", lit[MAXTOK]; int litlen = -1;
+        char pic[64] = "", lit[MAXTOK]; int litlen = -1, vfig = FIG_NONE;
         char src_pend[31] = "", src_pendq[31] = "";
         int has_sum = 0; RSum sm; memset(&sm, 0, sizeof sm);
         int gind = 0, just = 0, bwz = 0;
@@ -2460,9 +2462,22 @@ static void parse_report_section(void)
                 }
             } else if (is("VALUE")) {
                 next(); if (is("IS")) next();
-                if (!tok.literal) die("a report VALUE must be a nonnumeric literal");
-                memcpy(lit, tok.text, (size_t)tok.len + 1);
-                litlen = tok.len; next();
+                /* A figurative constant may stand wherever a literal may
+                 * (1974, I-4.2.4.2); it fills the item, once its PICTURE
+                 * gives the size. */
+                if (!tok.literal && is("ALL")) {
+                    next();
+                    if (!tok.literal || tok.len < 1) die("ALL takes a nonnumeric literal");
+                    vfig = FIG_ALL;
+                } else if (!tok.literal && fig_code(tok.text) != FIG_NONE) {
+                    vfig = fig_code(tok.text);
+                    lit[0] = 0; litlen = 0; next();
+                } else if (!tok.literal)
+                    die("a report VALUE must be a nonnumeric literal or a figurative constant");
+                if (vfig == FIG_NONE || vfig == FIG_ALL) {
+                    memcpy(lit, tok.text, (size_t)tok.len + 1);
+                    litlen = tok.len; next();
+                }
             } else if (is("SUM")) {
                 /* SUM identifier ... [UPON detail ...] [RESET ON control]. An
                  * operand may be a counter defined further down, so names
@@ -2663,6 +2678,19 @@ static void parse_report_section(void)
             memcpy(sy->mask, pi.mask, sizeof sy->mask);
             sy->bytes = pi.bytes;
             sy->elem = sy->bytes;
+            if (vfig != FIG_NONE) {
+                if (sy->bytes > MAXTOK) die("a figurative VALUE item wider than a line");
+                for (int k = 0; k < sy->bytes; k++)
+                    fl->lit[k] = vfig == FIG_ALL   ? lit[k % litlen]
+                               : vfig == FIG_SPACE ? ' '
+                               : vfig == FIG_ZERO  ? '0'
+                               : vfig == FIG_QUOTE ? '\'' : ' ';
+                fl->lit[sy->bytes] = 0;
+                fl->litlen = sy->bytes;
+                /* A byte that is not a character is set by MVI, not
+                 * written into a C'...' constant. */
+                if (vfig == FIG_HIGH || vfig == FIG_LOW) fl->fig = vfig;
+            }
             if (just) { if (!pi.is_alpha) die("JUSTIFIED needs an alphabetic or alphanumeric item"); sy->just = 1; }
             if (bwz)  { if (pi.is_alpha) die("BLANK WHEN ZERO needs a numeric or numeric edited item"); sy->bwz = 1; }
             sy->offset = wslen; wslen += sy->bytes;
@@ -4319,7 +4347,6 @@ static void parse_environment(void)
  */
 static Node *parse_expr(void);
 
-static int fig_code(const char *w);
 static Node *parse_primary(void)
 {
     if (is("(")) { next(); Node *n = parse_expr(); expect(")"); return n; }
@@ -11775,6 +11802,15 @@ static void emit_report_line(int gi, const RLine *l)
             need_sym_base(fs);
             snprintf(b, sizeof b, "RBUF+%d(%d),%s", off + f->column - 1, fs->bytes, fs->label);
             asm_line("", "MVC", b, "COLUMN placement");
+        } else if (f->fig) {
+            snprintf(b, sizeof b, "RBUF+%d,X'%s'", off + f->column - 1,
+                     f->fig == FIG_HIGH ? "FF" : "00");
+            asm_line("", "MVI", b, "COLUMN HIGH-VALUE/LOW-VALUE");
+            if (fs->bytes > 1) {
+                snprintf(b, sizeof b, "RBUF+%d(%d),RBUF+%d", off + f->column, fs->bytes - 1,
+                         off + f->column - 1);
+                asm_line("", "MVC", b, "carried across the item");
+            }
         } else {
             const char *sl = intern_str(f->lit, f->litlen, fs->bytes);
             snprintf(b, sizeof b, "RBUF+%d(%d),%s", off + f->column - 1, fs->bytes, sl);
