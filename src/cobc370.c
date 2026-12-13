@@ -386,7 +386,23 @@ static int word_continue(Src *s)
  * price every compiler pays. Nothing is generated once anything failed.
  * Outside those two loops -- the other divisions, resolution, code
  * generation -- an error is still the end. */
-static jmp_buf recover_jb;
+/* Error recovery jumps back to the loop that reads entries or sentences.
+ * On Win64 MinGW's longjmp unwinds the stack through the system's
+ * exception tables (RtlUnwind), and that failed now and then with a
+ * segmentation fault from die() back to parse_data_division -- 11 runs in
+ * 50 of one test on CI, each stopping after the first message. GCC's
+ * builtin pair restores the stack and frame pointers itself, with no
+ * unwinding; the compiler keeps nothing in registers across it. */
+#if defined(_WIN32) && defined(__GNUC__)
+typedef void *recover_buf[5];
+#define RECOVER_SET(b)  __builtin_setjmp(b)
+#define RECOVER_JUMP(b) __builtin_longjmp((b), 1)
+#else
+typedef jmp_buf recover_buf;
+#define RECOVER_SET(b)  setjmp(b)
+#define RECOVER_JUMP(b) longjmp((b), 1)
+#endif
+static recover_buf recover_jb;
 static int recovering, nerrors;
 #define MAXERRORS 30
 
@@ -420,7 +436,7 @@ static void die(const char *msg)
     if (!strncmp(msg, "internal:", 9)) exit(RC_TERM);
     if (recovering) {
         nerrors++;
-        if (nerrors < MAXERRORS) longjmp(recover_jb, 1);
+        if (nerrors < MAXERRORS) RECOVER_JUMP(recover_jb);
         fprintf(stderr, "%s: too many errors\n", src.name);
     }
     exit(RC_ERROR);
@@ -2823,7 +2839,7 @@ static void parse_data_division(void)
     /* CURRENT-DATE is created on first use, so a mention only in COPY text
      * still finds it, and a comment does not pay for the register. */
     while (!tok.eof && !is("PROCEDURE")) {
-        if (setjmp(recover_jb)) {
+        if (RECOVER_SET(recover_jb)) {
             /* An entry's checks run once its period has gone by, with the
              * next entry's level number in hand: then there is nothing to
              * skip. */
@@ -3540,7 +3556,7 @@ static void parse_data_division(void)
                  * nothing under it may be other than DISPLAY, JUSTIFIED or
                  * SYNCHRONIZED. */
                 if ((saw_usage && sy->usage != U_DISPLAY) || sy->is_index || sy->just || sy->sync)
-                    die("under a group with VALUE, an item may not have USAGE other "
+                    die_at(sy->dline, "under a group with VALUE, an item may not have USAGE other "
                         "than DISPLAY, JUSTIFIED or SYNCHRONIZED");
                 sy->in_gvalue = 1;
             }
@@ -3567,12 +3583,12 @@ static void parse_data_division(void)
         if (!pic[0] && sy->is_index) {
             /* USAGE IS INDEX carries no PICTURE but is elementary all the
              * same: a signed fullword holding an occurrence number. */
-            if (sy->has_value) die("VALUE is not allowed on a USAGE INDEX item");
+            if (sy->has_value) die_at(value_line, "VALUE is not allowed on a USAGE INDEX item");
             sy->digits = 9; sy->scale = 0; sy->is_signed = 1;
             sy->bytes = 4;
             sy->elem = sy->bytes;
             if (sy->occurs > 0) { sy->occ_parent = nsym;
-            if (sy->occ_depth >= 3) die("COBOL-74 subscripts and indexes to three levels; COBOL-85 raised that to seven, and this compiler targets the earlier standard");
+            if (sy->occ_depth >= 3) die_at(sy->dline, "COBOL-74 subscripts and indexes to three levels; COBOL-85 raised that to seven, and this compiler targets the earlier standard");
             sy->occ_chain[sy->occ_depth++] = nsym; sy->bytes = sy->elem * sy->occurs; }
             sy->offset = cursor;
             cursor += sy->bytes;
@@ -3591,7 +3607,7 @@ static void parse_data_division(void)
              * chain stores the symbol, and the size is read at codegen. */
             if (sy->occurs > 0) {
                 sy->occ_parent = nsym;
-                if (sy->occ_depth >= 3) die("COBOL-74 subscripts and indexes to three levels; COBOL-85 raised that to seven, and this compiler targets the earlier standard");
+                if (sy->occ_depth >= 3) die_at(sy->dline, "COBOL-74 subscripts and indexes to three levels; COBOL-85 raised that to seven, and this compiler targets the earlier standard");
                 sy->occ_chain[sy->occ_depth++] = nsym;
             }
             sy->offset = cursor;
@@ -3625,13 +3641,13 @@ static void parse_data_division(void)
              * 17. No PICTURE, as IKFCBL00 has it; VALUE is a numeric literal,
              * the floating form (1.5E+00) included. The digit counts are what
              * DISPLAY shows and what IBM's does. */
-            if (pic[0]) die("a COMP-1 or COMP-2 item takes no PICTURE");
+            if (pic[0]) die_at(sy->dline, "a COMP-1 or COMP-2 item takes no PICTURE");
             if (sy->sgn_lead || sy->sgn_sep || sy->just || sy->bwz)
-                die("SIGN, JUSTIFIED and BLANK WHEN ZERO do not apply to a floating-point item");
+                die_at(sy->dline, "SIGN, JUSTIFIED and BLANK WHEN ZERO do not apply to a floating-point item");
             if (sy->has_value && sy->has_value != 1)
-                die("VALUE on a floating-point item must be a numeric literal");
+                die_at(value_line, "VALUE on a floating-point item must be a numeric literal");
             if (sy->has_value && (sy->occurs > 0 || sy->occ_parent >= 0))
-                die("VALUE is not allowed on an item with OCCURS, or on one under it (the VALUE clause's syntax rules; IKFCBL00's IKF2149I) -- set the table in the Procedure Division");
+                die_at(value_line, "VALUE is not allowed on an item with OCCURS, or on one under it (the VALUE clause's syntax rules; IKFCBL00's IKF2149I) -- set the table in the Procedure Division");
             sy->digits = sy->usage == U_COMP2 ? 17 : 8;
             sy->scale = 0; sy->is_signed = 1;
             sy->bytes = sy->usage == U_COMP2 ? 8 : 4;
@@ -3644,9 +3660,9 @@ static void parse_data_division(void)
              * happened to be zero (#34). Condition-names are the exception
              * and never reach here. */
             if (sy->has_value && (sy->occurs > 0 || sy->occ_parent >= 0))
-                die("VALUE is not allowed on an item with OCCURS, or on one under it (the VALUE clause's syntax rules; IKFCBL00's IKF2149I) -- set the table in the Procedure Division");
+                die_at(value_line, "VALUE is not allowed on an item with OCCURS, or on one under it (the VALUE clause's syntax rules; IKFCBL00's IKF2149I) -- set the table in the Procedure Division");
             PicInfo pi;
-            if (analyse_picture(pic, &pi) < 0) die(pi.err);
+            if (analyse_picture(pic, &pi) < 0) die_at(sy->dline, pi.err);
             sy->digits = pi.digits; sy->scale = pi.scale;
             sy->is_signed = pi.is_signed; sy->is_alpha = pi.is_alpha;
             sy->is_alphabetic = pi.is_alphabetic;
@@ -3674,12 +3690,12 @@ static void parse_data_division(void)
                                "it is cut to the PICTURE's length");
             } else {
                 if (sy->has_value == 2 && !pi.edited)
-                    die("VALUE SPACES is alphanumeric; a numeric item takes ZERO");
+                    die_at(value_line, "VALUE SPACES is alphanumeric; a numeric item takes ZERO");
                 if (sy->has_value == 3 && !pi.edited)
                     die_at(value_line, "a nonnumeric literal cannot be the VALUE of a "
                            "numeric item; write it as a numeric literal");
                 if (sy->has_value >= 4)
-                    die("VALUE LOW-VALUES, HIGH-VALUES and QUOTES are only "
+                    die_at(value_line, "VALUE LOW-VALUES, HIGH-VALUES and QUOTES are only "
                         "implemented on PIC X items");
                 if (sy->has_value == 1) {
                     value_fits(sy->value, pi.digits, pi.scale);
@@ -3688,11 +3704,11 @@ static void parse_data_division(void)
                     strcpy(sy->value, scaled);
                 }
                 if (sy->just && !pi.is_alpha)
-                    die("JUSTIFIED applies only to an alphabetic or "
+                    die_at(sy->dline, "JUSTIFIED applies only to an alphabetic or "
                         "alphanumeric item -- syntax rule 1 on II-16");
                 if (pi.edited) {
                     if (sy->usage != U_DISPLAY)
-                        die("an edited PICTURE must be USAGE DISPLAY");
+                        die_at(sy->dline, "an edited PICTURE must be USAGE DISPLAY");
                     /* II-29: a numeric-edited item's VALUE is nonnumeric,
                      * the characters as they are to stand. */
                     if (sy->has_value == 1)
@@ -3708,12 +3724,12 @@ static void parse_data_division(void)
                 } else switch (sy->usage) {
                 case U_DISPLAY:
                     if ((sy->sgn_lead || sy->sgn_sep) && !pi.is_signed)
-                        die("a SIGN clause needs an S in the PICTURE -- syntax "
+                        die_at(sy->dline, "a SIGN clause needs an S in the PICTURE -- syntax "
                             "rule 1 on II-31");
                     if (pi.digits > 18)
-                        die("18 digits is the standard's ceiling");
+                        die_at(sy->dline, "18 digits is the standard's ceiling");
                     if (pi.digits > 16 && (sy->sgn_lead || sy->sgn_sep))
-                        die("a SIGN clause on an item of more than 16 digits is "
+                        die_at(sy->dline, "a SIGN clause on an item of more than 16 digits is "
                             "not implemented: the conversion is already split");
                     /* P occupies no character position -- II-21. pi.bytes is
                      * the stored width; pi.digits counts P as well. */
@@ -3721,26 +3737,26 @@ static void parse_data_division(void)
                     break;
                 case U_COMP3:
                     if (sy->sgn_lead || sy->sgn_sep)
-                        die("the SIGN clause applies only to USAGE DISPLAY -- "
+                        die_at(sy->dline, "the SIGN clause applies only to USAGE DISPLAY -- "
                             "syntax rule 2 on II-31");
                     sy->bytes = pi.bytes / 2 + 1; break;
                 case U_COMP:
                     if (pi.digits <= 4)      sy->bytes = 2;
                     else if (pi.digits <= 9) sy->bytes = 4;
-                    else die("COMP wider than 9 digits needs doubleword "
+                    else die_at(sy->dline, "COMP wider than 9 digits needs doubleword "
                              "arithmetic, which S/370 does not have and this "
                              "compiler does not emulate");
                     break;
                 }
             }
             if (sy->bwz && sy->usage != U_DISPLAY)
-                die("BLANK WHEN ZERO applies only to USAGE DISPLAY -- syntax "
+                die_at(sy->dline, "BLANK WHEN ZERO applies only to USAGE DISPLAY -- syntax "
                     "rule 1 on II-14");
         }
         sy->elem = sy->bytes;
         if (sy->occurs > 0) {
             sy->occ_parent = nsym;
-            if (sy->occ_depth >= 3) die("COBOL-74 subscripts and indexes to three levels; COBOL-85 raised that to seven, and this compiler targets the earlier standard");
+            if (sy->occ_depth >= 3) die_at(sy->dline, "COBOL-74 subscripts and indexes to three levels; COBOL-85 raised that to seven, and this compiler targets the earlier standard");
             sy->occ_chain[sy->occ_depth++] = nsym;          /* an elementary table is its own */
             sy->bytes = sy->elem * sy->occurs;
         }
@@ -6972,7 +6988,7 @@ static void parse_one_statement_body(void)
 static void parse_sentence(void)
 {
     int s0 = nstmt;
-    if (setjmp(recover_jb) == 0) {
+    if (RECOVER_SET(recover_jb) == 0) {
         recovering = 1;
         at_period = 0;
         parse_stmt_list(0);
