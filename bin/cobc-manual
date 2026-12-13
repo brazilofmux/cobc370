@@ -36,6 +36,16 @@ the return code COBC370 ends with (IKFCBL00's scale):
                             dd="NAME spec;NAME spec" adds GO step DDs
                             (`PRINT SYSOUT=Z`, `WORK UNIT=SYSDA,...`)
     ```{.cobol ... parm="X"}    the GO step's PARM
+    ```{.cobol .compile .sub}   a subprogram, a whole program with its
+                            own PROGRAM-ID
+    ```{.cobol ... calls="SUBA SUBB"}
+                            a .run example that calls the .sub
+                            examples of those PROGRAM-IDs: each is
+                            linked into a temporary library of its
+                            own name, the library is the caller's
+                            SYSLIB (a CALL 'literal' is resolved from
+                            it) and the GO step's STEPLIB (a CALL
+                            identifier loads from it)
 
 An example is source in the reference format: sequence area in columns
 1-6, indicator in 7, text to 72.  `check` holds every line of every code
@@ -163,7 +173,7 @@ def check():
 
 def runs():
     """The .run examples: (name, chapter:line, source, expected lines,
-    input, dd, parm)."""
+    input, dd, parm, calls)."""
     meta, chapters = config()
     for ch in chapters:
         k = 0
@@ -174,12 +184,26 @@ def runs():
             inp = INPUT.match(text, end)
             o = OUTPUT.match(text, inp.end() if inp else end)
             if not o:
-                yield None, where, None, None, None, None, None
+                yield None, where, None, None, None, None, None, None
                 continue
             name = 'M' + ch[:2] + chr(ord('A') + k)
             k += 1
             yield (name, where, src, o.group(1).rstrip('\n').split('\n'),
-                   inp.group(1) if inp else None, attrs.get('dd'), attrs.get('parm'))
+                   inp.group(1) if inp else None, attrs.get('dd'), attrs.get('parm'),
+                   attrs.get('calls', '').split())
+
+
+def subprograms():
+    """The .sub examples, by PROGRAM-ID: {name: source}."""
+    meta, chapters = config()
+    subs = {}
+    for ch in chapters:
+        for line, cls, attrs, src, _, _ in examples(os.path.join(MAN, ch)):
+            if 'sub' in cls:
+                m = re.search(r'PROGRAM-ID\.\s+([A-Z0-9-]+)', src)
+                if m:
+                    subs[m.group(1)] = (f'{ch}:{line}', src)
+    return subs
 
 
 def mark(label):
@@ -187,27 +211,42 @@ def mark(label):
             '//SYSUT2   DD SYSOUT=Z\n//SYSUT1   DD *\n@@MANUAL %s\n/*\n') % (label[:8], label)
 
 
+def asm_step(step, asm):
+    return ('//%-8s EXEC PGM=IFOX00,PARM=\'OBJ,NODECK\',REGION=1024K,\n'
+            '//            COND=EVEN\n'
+            '//SYSLIB   DD DSN=SYS1.MACLIB,DISP=SHR\n'
+            '//SYSGO    DD DSN=&&OBJ,DISP=(NEW,PASS),UNIT=SYSDA,\n'
+            '//            SPACE=(TRK,(15,5)),\n'
+            '//            DCB=(RECFM=FB,LRECL=80,BLKSIZE=3120)\n'
+            '//SYSUT1   DD UNIT=SYSDA,SPACE=(CYL,(5,5))\n'
+            '//SYSUT2   DD UNIT=SYSDA,SPACE=(CYL,(5,5))\n'
+            '//SYSUT3   DD UNIT=SYSDA,SPACE=(CYL,(5,5))\n'
+            '//SYSPRINT DD DUMMY\n//SYSIN    DD *\n' % step
+            + (asm if asm.endswith('\n') else asm + '\n') + '/*\n')
+
+
 def job(jobname, items):
     """One job: per example, a marker, IFOX00, IEWL, GO, a marker.
     Nothing but the GO step and the markers prints: the listings are
-    DUMMY, so the GO step's print is what lies between its markers."""
+    DUMMY, so the GO step's print is what lies between its markers.
+    The subprograms an example calls come first, each assembled and
+    linked into &&SUBS under its own name."""
     out = ['//%-8s JOB (001),\'COBC370 MANUAL\',\n' % jobname,
            '//             CLASS=A,MSGCLASS=Z,MSGLEVEL=(1,1),\n',
            '//             USER=HERC01,PASSWORD=@HERC01PW@\n']
-    for name, asm, inp, dd, parm in items:
+    for name, asm, inp, dd, parm, subs in items:
         out.append(mark(name + 'B'))
-        out.append('//%-8s EXEC PGM=IFOX00,PARM=\'OBJ,NODECK\',REGION=1024K,\n'
-                   '//            COND=EVEN\n'
-                   '//SYSLIB   DD DSN=SYS1.MACLIB,DISP=SHR\n'
-                   '//SYSGO    DD DSN=&&OBJ,DISP=(NEW,PASS),UNIT=SYSDA,\n'
-                   '//            SPACE=(TRK,(15,5)),\n'
-                   '//            DCB=(RECFM=FB,LRECL=80,BLKSIZE=3120)\n'
-                   '//SYSUT1   DD UNIT=SYSDA,SPACE=(CYL,(5,5))\n'
-                   '//SYSUT2   DD UNIT=SYSDA,SPACE=(CYL,(5,5))\n'
-                   '//SYSUT3   DD UNIT=SYSDA,SPACE=(CYL,(5,5))\n'
-                   '//SYSPRINT DD DUMMY\n//SYSIN    DD *\n' % ('A' + name[1:]))
-        out.append(asm if asm.endswith('\n') else asm + '\n')
-        out.append('/*\n')
+        for k, (sname, sasm) in enumerate(subs):
+            out.append(asm_step('S%s%d' % (name[1:], k), sasm))
+            out.append('//%-8s EXEC PGM=IEWL,PARM=\'LET\',REGION=1024K,\n'
+                       '//            COND=EVEN\n'
+                       '//SYSLIN   DD DSN=&&OBJ,DISP=(OLD,DELETE)\n'
+                       '//SYSLMOD  DD DSN=&&SUBS(%s),DISP=(%s,PASS),UNIT=SYSDA,\n'
+                       '//            SPACE=(TRK,(20,10,5))\n'
+                       '//SYSUT1   DD UNIT=SYSDA,SPACE=(CYL,(5,5))\n'
+                       '//SYSPRINT DD DUMMY\n'
+                       % ('T%s%d' % (name[1:], k), sname, 'MOD' if k else 'NEW'))
+        out.append(asm_step('A' + name[1:], asm))
         out.append('//%-8s EXEC PGM=IEWL,PARM=\'LET\',REGION=1024K,\n'
                    '//            COND=((8,LE,%s),EVEN)\n'
                    '//SYSLIN   DD DSN=&&OBJ,DISP=(OLD,DELETE)\n'
@@ -215,11 +254,15 @@ def job(jobname, items):
                    '//            SPACE=(TRK,(20,10,5))\n'
                    '//SYSUT1   DD UNIT=SYSDA,SPACE=(CYL,(5,5))\n'
                    '//SYSPRINT DD DUMMY\n' % ('L' + name[1:], 'A' + name[1:]))
+        if subs:
+            out.append('//SYSLIB   DD DSN=&&SUBS,DISP=(OLD,PASS)\n')
         p = ",PARM='%s'" % parm if parm else ''
         out.append('//%-8s EXEC PGM=*.%s.SYSLMOD%s,\n'
                    '//            COND=((8,LE,%s),(8,LE,%s),EVEN)\n'
                    '//SYSOUT   DD SYSOUT=Z\n'
                    % ('G' + name[1:], 'L' + name[1:], p, 'A' + name[1:], 'L' + name[1:]))
+        if subs:
+            out.append('//STEPLIB  DD DSN=&&SUBS,DISP=(OLD,PASS)\n')
         for d in (dd or '').split(';'):
             d = d.strip()
             if d:
@@ -229,6 +272,8 @@ def job(jobname, items):
             out.append('//SYSIN    DD *\n' + inp + ('' if inp.endswith('\n') else '\n') + '/*\n')
         out.append('//DEL%-5s EXEC PGM=IEFBR14,COND=EVEN\n//D        DD DSN=&&LOAD,DISP=(OLD,DELETE)\n'
                    % name[1:])
+        if subs:
+            out.append('//S        DD DSN=&&SUBS,DISP=(OLD,DELETE)\n')
         out.append(mark(name + 'E'))
     return ''.join(out)
 
@@ -242,7 +287,8 @@ def run():
     d = os.path.join(OUT, 'run')
     os.makedirs(d, exist_ok=True)
     todo, bad = [], 0
-    for name, where, src, want, inp, dd, parm in runs():
+    subs = subprograms()
+    for name, where, src, want, inp, dd, parm, calls in runs():
         if name is None:
             print(f'FAIL {where}: a .run example with no {{.output}} block after it')
             bad += 1
@@ -252,13 +298,26 @@ def run():
             print(f'FAIL {where}: does not compile, return code {rc}: {msg[:200]}')
             bad += 1
             continue
-        todo.append((name, where, want, asm, inp, dd, parm))
-    for i in range(0, len(todo), 12):        # six steps an example; 255 a job
+        sub_asm = []
+        for c in calls:
+            if c not in subs:
+                print(f'FAIL {where}: calls {c}, which no .sub example defines')
+                bad += 1
+                break
+            srt, _, sasm = compile_one(subs[c][1])
+            if sasm is None or srt > 4:
+                print(f'FAIL {subs[c][0]}: subprogram {c} does not compile')
+                bad += 1
+                break
+            sub_asm.append((c, sasm))
+        else:
+            todo.append((name, where, want, asm, inp, dd, parm, sub_asm))
+    for i in range(0, len(todo), 12):        # six steps an example, two a subprogram
         part = todo[i:i + 12]
         jcl = os.path.join(d, 'MAN%02d.jcl' % (i // 12))
         res = jcl[:-4] + '.out'
         open(jcl, 'w', encoding='utf-8').write(
-            job('MAN%02d' % (i // 12), [(t[0], t[3], t[4], t[5], t[6]) for t in part]))
+            job('MAN%02d' % (i // 12), [(t[0], t[3], t[4], t[5], t[6], t[7]) for t in part]))
         subprocess.run([tk5, jcl, res], capture_output=True)
         try:
             text = open(res, encoding='utf-8', errors='replace').read().replace('\f', '\n')
