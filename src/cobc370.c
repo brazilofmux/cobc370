@@ -1512,11 +1512,38 @@ static int use_exhibit, use_trace, use_transform;
  * store_arith says which kind of store gen_store_op is doing. */
 static int store_arith, use_ntwk;
 
+/* COBOL-85's new verbs and its scope terminators, named when one is
+ * met where COBOL-74 has nothing: an undeclared name, or a sentence
+ * that does not start with a verb. Each was an ordinary user-defined
+ * word in 1974, and a program that declares one still compiles -- this
+ * is consulted only after the name has failed to resolve. */
+static const char *cobol85_word(const char *n)
+{
+    static const char *const w[] = {
+        "EVALUATE", "INITIALIZE", "CONTINUE", "END-IF", "END-PERFORM",
+        "END-EVALUATE", "END-READ", "END-WRITE", "END-REWRITE",
+        "END-DELETE", "END-START", "END-RETURN", "END-SEARCH",
+        "END-COMPUTE", "END-ADD", "END-SUBTRACT", "END-MULTIPLY",
+        "END-DIVIDE", "END-STRING", "END-UNSTRING", "END-CALL", 0 };
+    for (int i = 0; w[i]; i++)
+        if (!strcmp(n, w[i])) return w[i];
+    return 0;
+}
+
+static void die85(const char *n)
+{
+    char m[160];
+    snprintf(m, sizeof m, "'%s' is COBOL-85, not COBOL-74; this compiler "
+             "takes the 1974 standard", n);
+    die(m);
+}
+
 static int need_sym(const char *n)
 {
     int i = lookup(n);
     if (i < 0) {
         char m[96];
+        if (cobol85_word(n)) die85(n);
         snprintf(m, sizeof m, "undeclared identifier '%s'", n);
         die(m);
     }
@@ -1628,6 +1655,7 @@ static int resolve_sym(const char *name, char q[][31], int nq)
             tod_hit = 1;
             return tod_sym;
         }
+        if (!nq && cobol85_word(name)) die85(name);
         if (nq) snprintf(m, sizeof m, "no '%s' is inside '%s'", name, q[0]);
         else    snprintf(m, sizeof m, "undeclared identifier '%s'", name);
         die(m);
@@ -3291,8 +3319,14 @@ static void parse_data_division(void)
                     next();
                 } else die("VALUE must be a numeric or nonnumeric literal");
             } else {
-                char m[96];
-                snprintf(m, sizeof m, "clause '%s' is not implemented yet", tok.text);
+                char m[160];
+                /* OS/VS COBOL's binary spelling, refused by IKFCBL00 too
+                 * (IKF1037I-E); COMP is the binary usage here. */
+                if (is("COMP-4") || is("COMPUTATIONAL-4"))
+                    snprintf(m, sizeof m, "%s is OS/VS COBOL's, not IKFCBL00's "
+                             "or COBOL-74's; COMP is binary", tok.text);
+                else
+                    snprintf(m, sizeof m, "clause '%s' is not implemented yet", tok.text);
                 die(m);
             }
         }
@@ -5641,6 +5675,11 @@ static void parse_one_statement_body(void)
 
     if (is("PERFORM")) {
         next();
+        /* These are reserved in COBOL-74 and cannot name a paragraph:
+         * here they begin COBOL-85's inline PERFORM. */
+        if (is("VARYING") || is("UNTIL") || is("WITH") || is("TEST"))
+            die("an inline PERFORM, statements ended by END-PERFORM, is "
+                "COBOL-85, not COBOL-74; PERFORM names a paragraph or section");
         Stmt *st = new_stmt(ST_PERFORM);
         st->para = pool_str(tok.text, tok.len);
         next();
@@ -6627,6 +6666,7 @@ static void parse_one_statement_body(void)
             st->dst = npara++;
             return;
         }
+        if (cobol85_word(nm)) die85(nm);
         char m[160];
         snprintf(m, sizeof m, "'%s' is not a verb this compiler knows, and a sentence must begin with one", nm);
         die(m);
