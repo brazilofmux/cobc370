@@ -14,3 +14,4 @@ chapters:
   - 07-tables.md
   - 08-sequential.md
   - 09-relative-indexed.md
+  - 10-sort-merge.md

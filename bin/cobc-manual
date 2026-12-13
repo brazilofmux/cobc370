@@ -31,6 +31,8 @@ the return code COBC370 ends with (IKFCBL00's scale):
                             lines before the first line and trailing
                             blanks aside; a ```{.input}``` block
                             between them is the GO step's SYSIN;
+                            the system sort's IER messages are left
+                            out of the comparison;
                             dd="NAME spec;NAME spec" adds GO step DDs
                             (`PRINT SYSOUT=Z`, `WORK UNIT=SYSDA,...`)
     ```{.cobol ... parm="X"}    the GO step's PARM
@@ -265,7 +267,10 @@ def run():
         for name, where, want, *_ in part:
             m = re.search(r'@@MANUAL %sB[^\n]*\n(.*?)^[^\n]*@@MANUAL %sE' % (name, name),
                           text, re.S | re.M)
-            got = [l.rstrip() for l in (m.group(1).split('\n') if m else [])]
+            # The system sort writes its messages (IER...) to SYSOUT too, one
+            # with the time of day in it: they are not the program's output.
+            got = [l.rstrip() for l in (m.group(1).split('\n') if m else [])
+                   if not l.startswith('IER')]
             while got and not got[0]: got.pop(0)
             while got and not got[-1]: got.pop()
             want = [l.rstrip() for l in want]
