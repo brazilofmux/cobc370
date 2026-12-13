@@ -139,7 +139,11 @@ gets its value as the group is printed:
   control footing sees the controls' values from before the break,
   the ones its lines are about.
 - **VALUE** is a constant: a nonnumeric literal, or a figurative
-  constant such as SPACES or `ALL '-'`, which fills the item.
+  constant such as SPACES or `ALL '-'`, which fills the item.  In a
+  numeric or numeric edited item, ZERO is the number zero, moved by the
+  rules of MOVE as IKFCBL00 does it: `PIC ZZ9 VALUE ZERO` prints `  0`,
+  `PIC $$9.99` prints ` $0.00`, and `PIC ZZZ` prints spaces.  SPACE
+  there is a caution, and zero is used.
 - **SUM** makes the item a counter, which adds the identifiers.  In a
   control footing, a counter is added to as each detail is generated
   and printed when the footing is, then set to zero; a SUM of another

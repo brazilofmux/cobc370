@@ -7,6 +7,12 @@ names the cobc370 commit it was built from, so `git log` between two
 entries has the detail. Tests: how many compile on the guest byte-identical
 to the host compiler, which is what the port sweep checks.
 
+## Unreleased
+
+- Report VALUE ZERO in a numeric or numeric-edited field is the number,
+  moved and edited as IKFCBL00 does it: `PIC ZZ9 VALUE ZERO` prints `  0`,
+  where it printed `000`. VALUE SPACE there is a caution, and zero.
+
 ## 2026-12-13 -- the reference manual
 
 `814581c`, SHA256 `87f78e41b232f44a…`, 658,880 bytes, 185 tests.

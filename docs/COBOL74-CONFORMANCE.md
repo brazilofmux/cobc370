@@ -832,6 +832,19 @@ most that fit in 256 bytes. `figlong` checks both on 6000- and 300-byte items;
 its expected output is IKFCBL00's. (IKFCBL00 itself fills a 100000-byte item
 with `ALL 'ABC'` two places out of phase; at 6000 bytes it is right.)
 
+### Report VALUE ZERO in a numeric field (2026-12-13)
+
+A report item's `VALUE ZERO` filled the item with zeros whatever its PICTURE,
+so `PIC ZZ9 VALUE ZERO` printed `000`. IKFCBL00, measured on TK5, moves the
+value in: `ZZ9` prints `  0`, `$$9.99` ` $0.00`, `ZZZ` spaces, `S999` `00{`,
+and BLANK WHEN ZERO, `+`, `CR` and `*` edit as in any MOVE. `VALUE SPACE` in a
+numeric field is its IKF4044I-C, zero substituted; it is a caution here too.
+An alphanumeric item is still filled, and `ALL '5'` fills any item, as IKFCBL00
+does. `rptzero` holds the print to IKFCBL00's. (Working storage is another
+matter: IKFCBL00 lays `VALUE ZERO` into a numeric edited item unedited, `00{`
+for `ZZ9`, and COBC370 refuses it, the 1974 rule being a nonnumeric literal.)
+The question came from the SLOW-32 COBOL compiler, which had read it this way.
+
 ### Reserved words, and two literal limits (2026-12-13)
 
 A reserved word used as a name went through: `01 HEADING PIC X(40).` compiled,

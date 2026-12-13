@@ -1318,7 +1318,8 @@ enum { NG_NONE, NG_ABS, NG_REL, NG_PAGE };         /* the NEXT GROUP clause */
 typedef struct { int column, sym, src; Node *sub; char lit[MAXTOK + 1]; int litlen;
                  char pend_name[31], pend_qual[31];            /* src -2: resolved at the section's end */
                  int gind;
-                 int fig; } RField;   /* VALUE HIGH-VALUE/LOW-VALUE: FIG_HIGH/FIG_LOW */                            /* GROUP INDICATE */
+                 int fig; } RField;   /* VALUE HIGH-VALUE/LOW-VALUE: FIG_HIGH/FIG_LOW;
+                                          FIG_ZERO: zero moved to a numeric field */                            /* GROUP INDICATE */
 typedef struct { int absolute, n, next_page, first_fld, nfld; } RLine;
 typedef struct { char name[31]; int report, type, first_line, nline, ng_kind, ng_n, ctl_level, name_sym;
                  int has_gind; } RGroup;                         /* a GROUP INDICATE item: RGI cell */
@@ -2778,7 +2779,18 @@ static void parse_report_section(void)
             memcpy(sy->mask, pi.mask, sizeof sy->mask);
             sy->bytes = pi.bytes;
             sy->elem = sy->bytes;
-            if (vfig != FIG_NONE) {
+            /* In a numeric or numeric-edited field the VALUE is moved, as
+             * IKFCBL00 does it (measured): ZERO is the number, edited by the
+             * PICTURE -- ZZ9 prints "  0", S999 "00{" -- and SPACE, which
+             * cannot go to a numeric field, is zero with a caution
+             * (IKF4044I-C). It is moved when the line is printed. */
+            if (!pi.is_alpha && (vfig == FIG_ZERO || vfig == FIG_SPACE)) {
+                if (vfig == FIG_SPACE)
+                    caution_at(tok.line, "SPACE cannot be moved to a numeric field; zero is "
+                               "used instead");
+                vfig = FIG_ZERO;
+                fl->fig = FIG_ZERO;
+            } else if (vfig != FIG_NONE) {
                 if (sy->bytes > MAXTOK) die("a figurative VALUE item wider than a line");
                 for (int k = 0; k < sy->bytes; k++)
                     fl->lit[k] = vfig == FIG_ALL   ? lit[k % litlen]
@@ -11977,6 +11989,15 @@ static void emit_report_line(int gi, const RLine *l)
         }
         if (f->src >= 0) {
             emit_move(fs, NULL, &syms[rw_source_sym(gi, f->src)], f->sub);
+            reset_bases();
+            need_sym_base(fs);
+            snprintf(b, sizeof b, "RBUF+%d(%d),%s", off + f->column - 1, fs->bytes, fs->label);
+            asm_line("", "MVC", b, "COLUMN placement");
+        } else if (f->fig == FIG_ZERO) {
+            use_work = 1;
+            asm_line("", "XC", "PWK1(16),PWK1", "VALUE ZERO, moved as a number");
+            asm_line("", "MVI", "PWK1+15,X'0C'", "");
+            gen_store_op(fs, NULL, "PWK1(16)");
             reset_bases();
             need_sym_base(fs);
             snprintf(b, sizeof b, "RBUF+%d(%d),%s", off + f->column - 1, fs->bytes, fs->label);
