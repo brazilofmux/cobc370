@@ -31,16 +31,12 @@ PRO001   L     11,PROCON           the constants region
 SPIEARMD DS    0H
 T0000    DS    0H
 * STOP RUN
-         L     13,4(13)            restore caller's save area
-         LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0
-         BR    14                  return to caller
+         SVC   3                   EXIT: the run unit ends
 * end of the Procedure Division: an implicit STOP RUN
 * STOP RUN
-         L     13,4(13)            restore caller's save area
-         LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0
-         BR    14                  return to caller
+         SVC   3                   EXIT: the run unit ends
          DROP  12
 COBCON   DS    0D                  constants, work areas, out-of-line c
 * base locator cells, one per 4096 bytes of COBWS

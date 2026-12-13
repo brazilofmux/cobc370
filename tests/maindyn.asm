@@ -41,10 +41,10 @@ T0000    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT001
-L0001    DS    0H
+L0003    DS    0H
          L     2,PT001
          LTR   2,2
-         BNP   L0002
+         BNP   L0004
          L     14,X0001            what the exit cell holds
          ST    14,SV0001           kept for the return
          LA    15,R0001            return here
@@ -58,8 +58,8 @@ R0001    DS    0H
          L     2,PT001
          BCTR  2,0
          ST    2,PT001
-         B     L0001
-L0002    DS    0H
+         B     L0003
+L0004    DS    0H
 T0001    DS    0H
 * CANCEL
          MVC   DYNNAME,=CL8' '
@@ -76,10 +76,10 @@ T0002    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT003
-L0003    DS    0H
+L0005    DS    0H
          L     2,PT003
          LTR   2,2
-         BNP   L0004
+         BNP   L0006
          L     14,X0001            what the exit cell holds
          ST    14,SV0002           kept for the return
          LA    15,R0002            return here
@@ -93,8 +93,8 @@ R0002    DS    0H
          L     2,PT003
          BCTR  2,0
          ST    2,PT003
-         B     L0003
-L0004    DS    0H
+         B     L0005
+L0006    DS    0H
 T0003    DS    0H
 * CANCEL
          MVC   DYNNAME,=CL8' '
@@ -122,58 +122,134 @@ T0005    DS    0H
          L     15,VCANC
          BALR  14,15               release it, if it was loaded
 T0006    DS    0H
+* MOVE NOTLOADD -> PGM-NAME
+         L     8,BL0000            base locator
+         USING WSC0000,8
+         MVC   D0000(8),S0002      literal move, space padded
+T0007    DS    0H
+* CALL ''
+         LA    0,D0001             MB-OUT
+         ST    0,PL008+0
+         OI    PL008+0,X'80'       high bit marks the last argument
+         MVC   DYNNAME,=CL8' '
+         MVC   DYNNAME(8),D0000    the program name
+         LA    1,PL008
+         ST    1,DYNPARM+4         the callee's parameter list
+         LA    1,DYNPARM
+         MVI   8(1),X'01'          ON OVERFLOW: a failed LOAD comes bac
+         L     15,VDCAL
+         BALR  14,15               CALL identifier: load by name and ca
+         DROP  8
+         CLI   DYNPARM+9,X'01'     could it not be loaded?
+         BE    L0001               then nothing was called: ON OVERFLOW
+         L     8,BL0000            base locator
+         USING WSC0000,8
+         STH   15,D0004            the callee's return code -> RETURN-C
+         B     L0002
+L0001    DS    0H                  ON OVERFLOW
+         DROP  8
+T0008    DS    0H
 * DISPLAY
-         MVC   DSPBUF+0(10),S0003
+         MVC   DSPBUF+0(24),S0003
          LA    1,PARM0001
          L     15,VDISP
          BALR  14,15
-T0007    DS    0H
-* STOP RUN
-         L     15,VTERM            close anything the runtime opened
-         BALR  14,15
+L0002    DS    0H
+T0009    DS    0H
+* MOVE SUBDYN -> PGM-NAME
          L     8,BL0000            base locator
          USING WSC0000,8
-         LH    15,D0004            RETURN-CODE -> the step's condition
-         L     13,4(13)            restore caller's save area
-         L     14,12(13)           caller's return address
-         LM    0,12,20(13)         caller's R0-R12; R15 keeps the code
-         BR    14                  return to caller
+         MVC   D0000(8),S0004      literal move, space padded
+T0010    DS    0H
+* PERFORM CALL-IT
+         L     14,X0001            what the exit cell holds
+         ST    14,SV0004           kept for the return
+         LA    15,R0004            return here
+         ST    15,X0001            into the range's exit cell
+         L     15,PA0001
+         BR    15
+R0004    DS    0H
+         L     12,CB0001           this block's base again
          DROP  8
-* CALL-IT.
-P0001    DS    0H
-         BALR  12,0                this paragraph's code base
-B0002    EQU   *
-         USING B0002,12
-T0008    DS    0H
-* CALL ''
+         L     15,SV0004           what the cell held before
+         ST    15,X0001
+T0011    DS    0H
+* MOVE -9 -> OUT-CALLS
          L     8,BL0000            base locator
          USING WSC0000,8
+         MVC   D0002(2),FC001+2    a binary constant
+T0012    DS    0H
+* CALL ''
          LA    0,D0001             MB-OUT
-         ST    0,PL010+0
-         OI    PL010+0,X'80'       high bit marks the last argument
+         ST    0,PL014+0
+         OI    PL014+0,X'80'       high bit marks the last argument
          MVC   DYNNAME,=CL8' '
          MVC   DYNNAME(8),D0000    the program name
-         LA    1,PL010
+         LA    1,PL014
          ST    1,DYNPARM+4         the callee's parameter list
          LA    1,DYNPARM
+         MVI   8(1),X'00'          no ON OVERFLOW: a failed LOAD abends
          L     15,VDCAL
          BALR  14,15               CALL identifier: load by name and ca
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   15,D0004            the callee's return code -> RETURN-C
-T0009    DS    0H
+T0013    DS    0H
+* DISPLAY
+         MVC   DSPBUF+0(34),S0005
+         LA    1,PARM0002
+         L     15,VDISP
+         BALR  14,15
+T0014    DS    0H
+* DISPLAY
+         MVC   DSPBUF+0(10),S0006
+         LA    1,PARM0003
+         L     15,VDISP
+         BALR  14,15
+T0015    DS    0H
+* STOP RUN
+         L     15,VTERM            close anything the runtime opened
+         BALR  14,15
+         LH    15,D0004            RETURN-CODE -> the step's condition
+         SVC   3                   EXIT: the run unit ends
+         DROP  8
+* CALL-IT.
+P0001    DS    0H
+         BALR  12,0                this paragraph's code base
+B0002    EQU   *
+         USING B0002,12
+T0016    DS    0H
+* CALL ''
+         L     8,BL0000            base locator
+         USING WSC0000,8
+         LA    0,D0001             MB-OUT
+         ST    0,PL019+0
+         OI    PL019+0,X'80'       high bit marks the last argument
+         MVC   DYNNAME,=CL8' '
+         MVC   DYNNAME(8),D0000    the program name
+         LA    1,PL019
+         ST    1,DYNPARM+4         the callee's parameter list
+         LA    1,DYNPARM
+         MVI   8(1),X'00'          no ON OVERFLOW: a failed LOAD abends
+         L     15,VDCAL
+         BALR  14,15               CALL identifier: load by name and ca
+         DROP  8
+         L     8,BL0000            base locator
+         USING WSC0000,8
+         STH   15,D0004            the callee's return code -> RETURN-C
+T0017    DS    0H
 * MOVE OUT-CALLS -> SHOW
          LH    2,D0002
          CVD   2,DWK               binary -> packed
          ZAP   PWK1(16),DWK(8)
          UNPK  D0003(4),PWK1(16)   packed -> zoned
          OI    D0003+3,X'F0'       unsigned: force an F zone
-T0010    DS    0H
+T0018    DS    0H
 * DISPLAY
-         MVC   DSPBUF+0(7),S0004
+         MVC   DSPBUF+0(7),S0007
          MVC   DSPBUF+7(4),D0003+0
-         LA    1,PARM0002
+         LA    1,PARM0004
          L     15,VDISP
          BALR  14,15
 * end of a PERFORM range: return through its cell
@@ -185,10 +261,7 @@ F0001    DS    0H                  fall-through when not performed
          L     15,VTERM            close anything the runtime opened
          BALR  14,15
          LH    15,D0004            RETURN-CODE -> the step's condition
-         L     13,4(13)            restore caller's save area
-         L     14,12(13)           caller's return address
-         LM    0,12,20(13)         caller's R0-R12; R15 keeps the code
-         BR    14                  return to caller
+         SVC   3                   EXIT: the run unit ends
          DROP  12
 COBCON   DS    0D                  constants, work areas, out-of-line c
          DS    0F
@@ -200,15 +273,21 @@ VDISP    DC    V(COBDISP)
 VTERM    DC    V(COBTERM)
 PARM0001 DC    A(DSPBUF)
          DC    X'80',AL3(LEN0001)  last parameter
-LEN0001  DC    H'10'
+LEN0001  DC    H'24'
 PARM0002 DC    A(DSPBUF)
          DC    X'80',AL3(LEN0002)  last parameter
-LEN0002  DC    H'11'
+LEN0002  DC    H'34'
+PARM0003 DC    A(DSPBUF)
+         DC    X'80',AL3(LEN0003)  last parameter
+LEN0003  DC    H'10'
+PARM0004 DC    A(DSPBUF)
+         DC    X'80',AL3(LEN0004)  last parameter
+LEN0004  DC    H'11'
 * work areas for decimal arithmetic
 DWK      DS    D                   CVD/CVB doubleword
 VDCAL    DC    V(COBDCAL)
 VCANC    DC    V(COBCANC)
-DYNPARM  DC    A(DYNNAME),A(0)     CALL identifier: name, parameter lis
+DYNPARM  DC    A(DYNNAME),A(0),XL4'00'  CALL identifier: name, paramete
 DYNNAME  DS    CL8
 PWK1     DS    PL16
 PWK2     DS    PL16
@@ -227,14 +306,20 @@ K0001    EQU   *-15                numeric constants, as long as used
          DC    PL1'3'
 K0002    EQU   *-15
          DC    PL1'2'
+FC001    DC    F'-9'               binary literals
 S0001    DC    CL6'SUBDYN'         nonnumeric constants
 S0002    DC    CL8'NOTLOADD'
-S0003    DC    CL10'RESULT END'
-S0004    DC    CL7'RESULT '
+S0003    DC    CL24'RESULT NOTLOADD OVERFLOW'
+S0004    DC    CL8'SUBDYN  '
+S0005    DC    CL34'RESULT AFTER STOP RUN: NOT REACHED'
+S0006    DC    CL10'RESULT END'
+S0007    DC    CL7'RESULT '
 * base locator cells, one per 4096 bytes of COBWS
 BL0000   DC    A(WSC0000)
 * CALL parameter lists and entry points
-PL010    DS    1F
+PL008    DS    1F
+PL014    DS    1F
+PL019    DS    1F
 DSPBUF   DS    CL121               DISPLAY line
 SAVEAREA DS    18F
 * program-check exit: report the source line, then let it abend
@@ -288,7 +373,7 @@ SPIE3000 DC    F'3000'
 SPIEADR  DC    X'00FFFFFF'
 SPIEBEG  DC    A(COBBEG)
 SPIETAB  DC    A(SPIELTB)
-SPIENUM  DC    H'11'               statements in the table
+SPIENUM  DC    H'19'               statements in the table
 SPIEREGS DS    15F
 SPIEDONE DC    X'00'               1 once this module's SPIE is armed
 SPIEDW   DS    D
@@ -305,6 +390,7 @@ PA0001   DC    A(P0001)            CALL-IT
 SV0001   DS    F                   a PERFORM site's saved exit cell
 SV0002   DS    F                   a PERFORM site's saved exit cell
 SV0003   DS    F                   a PERFORM site's saved exit cell
+SV0004   DS    F                   a PERFORM site's saved exit cell
          LTORG
 * statement offsets, ascending, paired with source lines
 SPIELTB  DS    0F
@@ -316,9 +402,17 @@ SPIELTB  DS    0F
          DC    A(T0005-COBBEG),AL2(18,0)
          DC    A(T0006-COBBEG),AL2(19,0)
          DC    A(T0007-COBBEG),AL2(20,0)
-         DC    A(T0008-COBBEG),AL2(22,0)
-         DC    A(T0009-COBBEG),AL2(23,0)
-         DC    A(T0010-COBBEG),AL2(24,0)
+         DC    A(T0008-COBBEG),AL2(21,0)
+         DC    A(T0009-COBBEG),AL2(22,0)
+         DC    A(T0010-COBBEG),AL2(23,0)
+         DC    A(T0011-COBBEG),AL2(25,0)
+         DC    A(T0012-COBBEG),AL2(26,0)
+         DC    A(T0013-COBBEG),AL2(27,0)
+         DC    A(T0014-COBBEG),AL2(28,0)
+         DC    A(T0015-COBBEG),AL2(29,0)
+         DC    A(T0016-COBBEG),AL2(31,0)
+         DC    A(T0017-COBBEG),AL2(32,0)
+         DC    A(T0018-COBBEG),AL2(33,0)
          CSECT                     WORKING-STORAGE: private code, one p
 COBWS    DS    0D
 WSC0000  EQU   COBWS               chunk origins
@@ -1162,7 +1256,9 @@ RTSAVE12 DS    18F
 * A table of programs loaded so far: a name found there is called
 * at the entry point remembered; one not found is LOADed and
 * remembered, so each program is loaded once until CANCELled.
-* The callee's return code comes back in R15.
+* The callee's return code comes back in R15. When the caller has
+* ON OVERFLOW (byte 8 of the list is 1), the LOAD has an ERRET: a
+* program that cannot be loaded sets byte 9 and nothing is called.
 COBDCAL  STM   14,12,12(13)
          BALR  12,0
          USING *,12
@@ -1170,6 +1266,8 @@ COBDCAL  STM   14,12,12(13)
          LA    11,RTSAVE14
          ST    11,8(13)
          LR    13,11
+         LR    7,1
+         MVI   9(7),X'00'          loaded, until shown otherwise
          L     2,0(0,1)            the name
          L     3,4(0,1)            the parameter list
          LA    4,DCTAB
@@ -1188,17 +1286,30 @@ DCA020   LA    4,12(4)
          BZ    DCAFULL             table full
          LR    4,6
          B     DCA050
-DCAFULL  LOAD  EPLOC=(2)           table full: load without remembering
-         LR    15,0
+DCAFULL  CLI   8(7),X'01'          table full: load without remembering
+         BE    DCAF2
+         LOAD  EPLOC=(2)
+         B     DCAF3
+DCAF2    LOAD  EPLOC=(2),ERRET=DCAERR
+DCAF3    LR    15,0
          B     DCA040
 DCA050   MVC   0(8,4),0(2)         remember the name
+         CLI   8(7),X'01'          ON OVERFLOW?
+         BE    DCA052
          LOAD  EPLOC=(2)
-         ST    0,8(0,4)            and the entry point
+         B     DCA054
+DCA052   LOAD  EPLOC=(2),ERRET=DCAER2
+DCA054   ST    0,8(0,4)            and the entry point
 DCA030   L     15,8(0,4)
 DCA040   LR    1,3                 R1 -> the callee's parameters
          BALR  14,15
          L     13,4(13)
          ST    15,16(13)           the callee's return code survives th
+         LM    14,12,12(13)
+         BR    14
+DCAER2   XC    0(12,4),0(4)        not loaded: forget the name
+DCAERR   MVI   9(7),X'01'          and tell the caller
+         L     13,4(13)
          LM    14,12,12(13)
          BR    14
 RTSAVE14 DS    18F

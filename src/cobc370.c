@@ -6738,14 +6738,39 @@ static void parse_one_statement_body(void)
         }
         if (is("USING")) {
             next();
-            while (!tok.eof && !is(".") && !starts_statement()) {
+            while (!tok.eof && !is(".") && !starts_statement() && !is("ON") && !is("OVERFLOW")
+                   && !is("RETURNING") && !is("GIVING")) {
                 if (st->ndop >= 64) limit("more than 64 CALL arguments");
+                if (!tok.literal && (is("BY") || is("REFERENCE") || is("CONTENT") || is("VALUE")))
+                    die("BY REFERENCE, BY CONTENT and BY VALUE in CALL ... USING are COBOL-85, "
+                        "not COBOL-74; a COBOL-74 CALL passes every operand by reference");
+                if (tok.literal || isdigit((unsigned char)tok.text[0]))
+                    die("CALL ... USING passes data items, not literals: move the "
+                        "literal to an item and pass that");
                 dop_add(st);
                 st->dop[st->ndop].sym = consume_sym();
                 st->dop[st->ndop].sub = opt_subscript();
                 st->dop[st->ndop].litlen = 0;
                 st->ndop++;
             }
+        }
+        if (!tok.literal && (is("RETURNING") || is("GIVING") || is("EXCEPTION")))
+            die("CALL ... RETURNING and ON EXCEPTION are not COBOL-74; ON OVERFLOW is");
+        if (is("ON") || is("OVERFLOW")) {
+            /* XII-5, general rule 4: when the called program cannot be
+             * brought into memory, nothing is called and the imperative
+             * statement runs. Only a CALL identifier loads at run time; a
+             * CALL literal is linked in, so its overflow cannot happen. */
+            if (is("ON")) next();
+            if (is("EXCEPTION"))
+                die("CALL ... ON EXCEPTION is not COBOL-74; ON OVERFLOW is");
+            expect("OVERFLOW");
+            st->had_atend = 1;
+            st->lab1 = ++nlabel;
+            st->lab2 = ++nlabel;
+            parse_stmt_list(1);
+            new_stmt(ST_LABEL)->dst = st->lab2;
+            return;
         }
         eat_period();
         return;
@@ -11025,7 +11050,9 @@ static void emit_runtime(void)
     asm_comment(" A table of programs loaded so far: a name found there is called");
     asm_comment(" at the entry point remembered; one not found is LOADed and");
     asm_comment(" remembered, so each program is loaded once until CANCELled.");
-    asm_comment(" The callee's return code comes back in R15.");
+    asm_comment(" The callee's return code comes back in R15. When the caller has");
+    asm_comment(" ON OVERFLOW (byte 8 of the list is 1), the LOAD has an ERRET: a");
+    asm_comment(" program that cannot be loaded sets byte 9 and nothing is called.");
     asm_line("COBDCAL", "STM", "14,12,12(13)", "");
     asm_line("", "BALR", "12,0", "");
     asm_line("", "USING", "*,12", "");
@@ -11033,6 +11060,8 @@ static void emit_runtime(void)
     asm_line("", "LA", "11,RTSAVE14", "");
     asm_line("", "ST", "11,8(13)", "");
     asm_line("", "LR", "13,11", "");
+    asm_line("", "LR", "7,1", "");
+    asm_line("", "MVI", "9(7),X'00'", "loaded, until shown otherwise");
     asm_line("", "L", "2,0(0,1)", "the name");
     asm_line("", "L", "3,4(0,1)", "the parameter list");
     asm_line("", "LA", "4,DCTAB", "");
@@ -11051,17 +11080,30 @@ static void emit_runtime(void)
     asm_line("", "BZ", "DCAFULL", "table full");
     asm_line("", "LR", "4,6", "");
     asm_line("", "B", "DCA050", "");
-    asm_line("DCAFULL", "LOAD", "EPLOC=(2)", "table full: load without remembering");
-    asm_line("", "LR", "15,0", "");
+    asm_line("DCAFULL", "CLI", "8(7),X'01'", "table full: load without remembering");
+    asm_line("", "BE", "DCAF2", "");
+    asm_line("", "LOAD", "EPLOC=(2)", "");
+    asm_line("", "B", "DCAF3", "");
+    asm_line("DCAF2", "LOAD", "EPLOC=(2),ERRET=DCAERR", "");
+    asm_line("DCAF3", "LR", "15,0", "");
     asm_line("", "B", "DCA040", "");
     asm_line("DCA050", "MVC", "0(8,4),0(2)", "remember the name");
+    asm_line("", "CLI", "8(7),X'01'", "ON OVERFLOW?");
+    asm_line("", "BE", "DCA052", "");
     asm_line("", "LOAD", "EPLOC=(2)", "");
-    asm_line("", "ST", "0,8(0,4)", "and the entry point");
+    asm_line("", "B", "DCA054", "");
+    asm_line("DCA052", "LOAD", "EPLOC=(2),ERRET=DCAER2", "");
+    asm_line("DCA054", "ST", "0,8(0,4)", "and the entry point");
     asm_line("DCA030", "L", "15,8(0,4)", "");
     asm_line("DCA040", "LR", "1,3", "R1 -> the callee's parameters");
     asm_line("", "BALR", "14,15", "");
     asm_line("", "L", "13,4(13)", "");
     asm_line("", "ST", "15,16(13)", "the callee's return code survives the LM");
+    asm_line("", "LM", "14,12,12(13)", "");
+    asm_line("", "BR", "14", "");
+    asm_line("DCAER2", "XC", "0(12,4),0(4)", "not loaded: forget the name");
+    asm_line("DCAERR", "MVI", "9(7),X'01'", "and tell the caller");
+    asm_line("", "L", "13,4(13)", "");
     asm_line("", "LM", "14,12,12(13)", "");
     asm_line("", "BR", "14", "");
     asm_line("RTSAVE14", "DS", "18F", "");
@@ -12487,6 +12529,19 @@ static void gen_stop_run(int has_display, int goback)
         field_ref_m(&syms[retcode_sym], NULL, FR_RX, 2, 6, rf, sizeof rf);
         snprintf(rb, sizeof rb, "15,%s", rf);
         asm_line("", "LH", rb, "RETURN-CODE -> the step's condition code");
+    } else if (!goback)
+        asm_line("", "SR", "15,15", "return code 0");
+    if (!goback) {
+        /* STOP RUN ends the run unit, from a called program as from the
+         * main one (II-71; IKFCBL00 does the same, measured). EXIT is
+         * what the main program's return would reach anyway -- the
+         * system hands it an R14 that points at an SVC 3 -- and from a
+         * called program it ends the program the system started, with
+         * every CALL between. R15 is the condition code. */
+        asm_line("", "SVC", "3", "EXIT: the run unit ends");
+        return;
+    }
+    if (retcode_sym >= 0) {
         asm_line("", "L", "13,4(13)", "restore caller's save area");
         asm_line("", "L", "14,12(13)", "caller's return address");
         asm_line("", "LM", "0,12,20(13)", "caller's R0-R12; R15 keeps the code");
@@ -12496,7 +12551,6 @@ static void gen_stop_run(int has_display, int goback)
         asm_line("", "SR", "15,15", "return code 0");
     }
     asm_line("", "BR", "14", "return to caller");
-
 }
 
 static void generate(void)
@@ -14806,9 +14860,24 @@ static void generate(void)
                 asm_line("", "LA", b, "");
                 asm_line("", "ST", "1,DYNPARM+4", "the callee's parameter list");
                 asm_line("", "LA", "1,DYNPARM", "");
+                snprintf(b, sizeof b, "8(1),X'%s'", st->had_atend ? "01" : "00");
+                asm_line("", "MVI", b, st->had_atend ? "ON OVERFLOW: a failed LOAD comes back"
+                                                     : "no ON OVERFLOW: a failed LOAD abends");
                 asm_line("", "L", "15,VDCAL", "");
                 asm_line("", "BALR", "14,15", "CALL identifier: load by name and call");
                 reset_bases();
+                if (st->had_atend) {
+                    char lo[16], lc[16];
+                    snprintf(lo, sizeof lo, "L%04d", st->lab1);
+                    snprintf(lc, sizeof lc, "L%04d", st->lab2);
+                    asm_line("", "CLI", "DYNPARM+9,X'01'", "could it not be loaded?");
+                    asm_line("", "BE", lo, "then nothing was called: ON OVERFLOW");
+                    gen_call_retcode();
+                    asm_line("", "B", lc, "");
+                    asm_line(lo, "DS", "0H", "ON OVERFLOW");
+                    reset_bases();
+                    break;
+                }
                 gen_call_retcode();
                 break;
             }
@@ -14818,6 +14887,13 @@ static void generate(void)
             asm_line("", "L", b, "");
             asm_line("", "BALR", "14,15", "static call, resolved by the linkage editor");
             gen_call_retcode();
+            if (st->had_atend) {
+                /* Linked in before the run: never an overflow. */
+                char lc[16];
+                snprintf(lc, sizeof lc, "L%04d", st->lab2);
+                asm_line("", "B", lc, "a CALL literal is linked in: no overflow");
+                reset_bases();
+            }
             break;
         }
         case ST_CANCEL: {
@@ -15892,7 +15968,8 @@ static void generate(void)
         if (use_dcal) {
             asm_line("VDCAL", "DC", "V(COBDCAL)", "");
             asm_line("VCANC", "DC", "V(COBCANC)", "");
-            asm_line("DYNPARM", "DC", "A(DYNNAME),A(0)", "CALL identifier: name, parameter list");
+            asm_line("DYNPARM", "DC", "A(DYNNAME),A(0),XL4'00'",
+                     "CALL identifier: name, parameter list, ON OVERFLOW?, not loaded?");
             asm_line("DYNNAME", "DS", "CL8", "");
         }
         if (use_mvl) {

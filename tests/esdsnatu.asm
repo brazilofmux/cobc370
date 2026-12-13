@@ -144,10 +144,8 @@ T0009    DS    0H
 * STOP RUN
          L     15,VTERM            close anything the runtime opened
          BALR  14,15
-         L     13,4(13)            restore caller's save area
-         LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0
-         BR    14                  return to caller
+         SVC   3                   EXIT: the run unit ends
 * 110-PROCESS-DATA.
 P0003    DS    0H
          BALR  12,0                this paragraph's code base
@@ -487,10 +485,8 @@ F0008    DS    0H                  fall-through when not performed
 * STOP RUN
          L     15,VTERM            close anything the runtime opened
          BALR  14,15
-         L     13,4(13)            restore caller's save area
-         LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0
-         BR    14                  return to caller
+         SVC   3                   EXIT: the run unit ends
          DROP  12
 COBCON   DS    0D                  constants, work areas, out-of-line c
 X0004    DC    A(F0004)            119-EXIT
@@ -1528,7 +1524,9 @@ RTSAVE12 DS    18F
 * A table of programs loaded so far: a name found there is called
 * at the entry point remembered; one not found is LOADed and
 * remembered, so each program is loaded once until CANCELled.
-* The callee's return code comes back in R15.
+* The callee's return code comes back in R15. When the caller has
+* ON OVERFLOW (byte 8 of the list is 1), the LOAD has an ERRET: a
+* program that cannot be loaded sets byte 9 and nothing is called.
 COBDCAL  STM   14,12,12(13)
          BALR  12,0
          USING *,12
@@ -1536,6 +1534,8 @@ COBDCAL  STM   14,12,12(13)
          LA    11,RTSAVE14
          ST    11,8(13)
          LR    13,11
+         LR    7,1
+         MVI   9(7),X'00'          loaded, until shown otherwise
          L     2,0(0,1)            the name
          L     3,4(0,1)            the parameter list
          LA    4,DCTAB
@@ -1554,17 +1554,30 @@ DCA020   LA    4,12(4)
          BZ    DCAFULL             table full
          LR    4,6
          B     DCA050
-DCAFULL  LOAD  EPLOC=(2)           table full: load without remembering
-         LR    15,0
+DCAFULL  CLI   8(7),X'01'          table full: load without remembering
+         BE    DCAF2
+         LOAD  EPLOC=(2)
+         B     DCAF3
+DCAF2    LOAD  EPLOC=(2),ERRET=DCAERR
+DCAF3    LR    15,0
          B     DCA040
 DCA050   MVC   0(8,4),0(2)         remember the name
+         CLI   8(7),X'01'          ON OVERFLOW?
+         BE    DCA052
          LOAD  EPLOC=(2)
-         ST    0,8(0,4)            and the entry point
+         B     DCA054
+DCA052   LOAD  EPLOC=(2),ERRET=DCAER2
+DCA054   ST    0,8(0,4)            and the entry point
 DCA030   L     15,8(0,4)
 DCA040   LR    1,3                 R1 -> the callee's parameters
          BALR  14,15
          L     13,4(13)
          ST    15,16(13)           the callee's return code survives th
+         LM    14,12,12(13)
+         BR    14
+DCAER2   XC    0(12,4),0(4)        not loaded: forget the name
+DCAERR   MVI   9(7),X'01'          and tell the caller
+         L     13,4(13)
          LM    14,12,12(13)
          BR    14
 RTSAVE14 DS    18F

@@ -64,17 +64,11 @@ T0003    DS    0H
 T0004    DS    0H
 * STOP RUN
          LH    15,D0002            RETURN-CODE -> the step's condition
-         L     13,4(13)            restore caller's save area
-         L     14,12(13)           caller's return address
-         LM    0,12,20(13)         caller's R0-R12; R15 keeps the code
-         BR    14                  return to caller
+         SVC   3                   EXIT: the run unit ends
 * end of the Procedure Division: an implicit STOP RUN
 * STOP RUN
          LH    15,D0002            RETURN-CODE -> the step's condition
-         L     13,4(13)            restore caller's save area
-         L     14,12(13)           caller's return address
-         LM    0,12,20(13)         caller's R0-R12; R15 keeps the code
-         BR    14                  return to caller
+         SVC   3                   EXIT: the run unit ends
          DROP  12
 COBCON   DS    0D                  constants, work areas, out-of-line c
 * work areas for decimal arithmetic

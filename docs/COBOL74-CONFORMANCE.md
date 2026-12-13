@@ -275,6 +275,24 @@ comment that once said ANS COBOL has no `CALL identifier` was true of IBM's
 compiler and false of the standard -- `2 IPC 0,2` lists it -- and that is the
 kind of thing the standard-shaped map exists to catch.
 
+Three things found on 2026-12-13, writing the manual's chapter on calls:
+
+- **`ON OVERFLOW`** (2 IPC, XII-5, general rule 4) was missing, though the
+  module was called complete. A `CALL identifier` with the phrase loads with
+  `LOAD ... ERRET=`: a program that cannot be loaded runs the imperative
+  statement, calls nothing and leaves `RETURN-CODE` alone. Without it, the
+  load abends S806, as before. A `CALL literal` is linked in before the run,
+  so its overflow never happens; the phrase is accepted and never taken.
+- **`STOP RUN` in a called program returned to its caller.** It ends the run
+  unit now, with `SVC 3`, which is where a main program's return goes anyway
+  (the system's R14 points at an SVC 3), so for a main program nothing
+  changes but the listing. IKFCBL00 ends the run there too (measured: the
+  caller's next DISPLAY never printed). The condition code is the stopping
+  program's `RETURN-CODE`. `dyncall` checks both.
+- `BY REFERENCE`/`BY CONTENT`/`BY VALUE`, `RETURNING` and `ON EXCEPTION`
+  are refused as COBOL-85 by name, and a literal in `USING` is refused with
+  a message that says what to do, rather than "undeclared identifier".
+
 Two things found on 2026-09-25 by running Jay Moseley's install check of
 NCZ93205 -- the CBT PDS-reading routine Vince Coen's COBXREF calls -- under
 both compilers:
