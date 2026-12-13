@@ -95,6 +95,8 @@ test: cobc370
 	 for c in cpyws cpyrec cpyproc; do \
 	   echo "$$d" | grep -qi "/$$c\.cpy" || { echo "  -MMD: $$c missing from:"; echo "$$d"; exit 1; }; \
 	 done; echo "  -MMD: copytest.asm depends on its three copybooks"
+	@if command -v python3 >/dev/null 2>&1; then python3 -I ../bin/cobc-manual check; \
+	 else echo "  manual: no python3 here, so its examples are not checked"; fi
 
 # Every test program compiles, and to exactly the assembler committed beside
 # it. Run on a case-sensitive filesystem (Linux CI) this is also what catches
@@ -164,7 +166,16 @@ $(MVS)/cobc370-mvs.zip: $(MVS)/COBC370.xmit $(MVS)/COBC370.aws ../docs/INSTALL-M
 	    && cd .. && zip -qX -r cobc370-mvs.zip cobc370-mvs
 	@cat $(MVS)/cobc370-mvs/SHA256
 
+# The reference manual, docs/manual: out/manual/cobc370.html by pandoc, and
+# cobc370.pdf by pandoc and xelatex in a container (bin/cobc-manual).
+# manual-run runs its .run examples on MVS (TK5 up) and checks their print.
+manual: cobc370
+	python3 -I ../bin/cobc-manual build
+
+manual-run: cobc370
+	python3 -I ../bin/cobc-manual run
+
 clean:
 	rm -f cobc370 ../tests/*.asm
 
-.PHONY: test check-asm oracle ragel clean mvs
+.PHONY: test check-asm oracle ragel clean mvs manual manual-run

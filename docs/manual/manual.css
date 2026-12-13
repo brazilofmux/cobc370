@@ -1,0 +1,12 @@
+/* The HTML manual (bin/cobc-manual): one column, wide margins, as the PDF. */
+body { max-width: 46em; margin: 2em auto; padding: 0 1.5em;
+       font-family: "DejaVu Serif", Georgia, serif; line-height: 1.45; color: #1a1a1a; }
+h1, h2, h3, h4 { font-family: "DejaVu Sans", Helvetica, sans-serif; line-height: 1.2; }
+h1 { border-bottom: 1px solid #ccc; padding-bottom: .2em; margin-top: 2em; }
+code, pre { font-family: "DejaVu Sans Mono", Menlo, monospace; font-size: .88em; }
+pre { background: #f6f6f4; border-left: 3px solid #bbb; padding: .6em .9em; overflow-x: auto; }
+table { border-collapse: collapse; margin: 1em 0; }
+th, td { border-bottom: 1px solid #ddd; padding: .25em .7em; text-align: left; vertical-align: top; }
+th { border-bottom: 2px solid #999; }
+nav#TOC { font-family: "DejaVu Sans", Helvetica, sans-serif; font-size: .92em; }
+header .date { color: #666; }

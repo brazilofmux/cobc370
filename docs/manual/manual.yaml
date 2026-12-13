@@ -1,0 +1,8 @@
+# The COBC370 reference manual: its title block and its chapters, in
+# order (bin/cobc-manual reads this; `make -C src manual` builds the book).
+title: "COBC370 Language Reference"
+subtitle: "COBOL-74 for MVS 3.8j"
+status: "Draft"
+chapters:
+  - 00-preface.md
+  - 01-differences.md

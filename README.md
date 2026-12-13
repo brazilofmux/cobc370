@@ -38,6 +38,12 @@ element against the standard's own lists:
 `docs/COBOL74-ROADMAP.md` is the plan that closed it and what was left out, and
 why.
 
+`docs/manual` is the *COBC370 Language Reference*, a draft being written
+a chapter at a time: what the compiler accepts and where it parts from
+IKFCBL00, with every example compiled by `make -C src test` and the ones
+that show their output run on MVS. `make -C src manual` builds it as HTML
+and PDF.
+
 Verified by compiling a real production workload: a corpus of 30 programs,
 all of which compile, and whose **monthly general-ledger batch -- 37 steps, 18
 of them COBOL -- prints every one of its 1,631 figures identical to the output
