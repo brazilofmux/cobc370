@@ -11919,12 +11919,15 @@ static void emit_move(const Sym *d, Node *dsub, const Sym *sv, Node *ssub)
             snprintf(bb, sizeof bb, "%s,%s", fd, intern_str(z, dn - sn, dn - sn));
             asm_line("", "MVC", bb, "leading zeros");
             field_ref_m(sv, ssub, FR_SS_NOLEN, sn, 7, fs, sizeof fs);
+            /* Finding the sender's element can displace a direct receiver. */
+            if (!dsub) need_sym_base(d);
             if (dsub) snprintf(bb, sizeof bb, "%d(%d,6),%s", dn - sn, sn, fs);
             else snprintf(bb, sizeof bb, "%s+%d(%d),%s", d->label, dn - sn, sn, fs);
             asm_line("", "MVC", bb, "then the digits");
         } else {
             field_ref_m(sv, ssub, FR_SS_NOLEN, sn, 7, fs, sizeof fs);
             field_ref(d, dsub, dn, 6, fd, sizeof fd);
+            if (!ssub) need_sym_base(sv);
             if (ssub) snprintf(bb, sizeof bb, "%s,%d(7)", fd, sn - dn);
             else snprintf(bb, sizeof bb, "%s,%s+%d", fd, sv->label, sn - dn);
             asm_line("", "MVC", bb, "the low-order digits: truncated on the left");

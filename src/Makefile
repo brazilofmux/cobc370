@@ -80,6 +80,11 @@ test: cobc370
 	 ./cobc370 $(T)/zonedmvc.cbl -o "$$f" && \
 	 awk '/MVC +0\(1,6\),D0000/ { valid = prev ~ /USING WSC0000,/ } \
 	      { prev = $$0 } END { exit !valid }' "$$f"
+	@f=$$(mktemp); trap 'rm -f "$$f"' EXIT; \
+	 ./cobc370 $(T)/zonedwidth.cbl -o "$$f" && \
+	 awk '/MVC +D0000\+2\(6\),0\(7\)/ { wider = prev ~ /USING WSC0000,/ } \
+	      /MVC +0\(6,6\),D0001\+2/ { narrower = prev ~ /USING WSC0000,/ } \
+	      { prev = $$0 } END { exit !(wider && narrower) }' "$$f"
 	@echo "--- bad input must be rejected, not silently accepted ---"
 	@# Assert a nonzero exit rather than matching wording, and use fixtures
 	@# that cannot become valid as coverage grows: an undeclared name and a
