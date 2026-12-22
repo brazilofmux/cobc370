@@ -911,7 +911,8 @@ static void asm_line(const char *name, const char *op, const char *operand,
     fprintf(out, "%s\n", b);
 }
 
-static void asm_comment(const char *text) { fprintf(out, "*%s\n", text); }
+/* The comment card has a leading *, leaving 70 columns before continuation. */
+static void asm_comment(const char *text) { fprintf(out, "*%.70s\n", text); }
 
 /* A line written as assembler source: label, opcode, operand, comment, split
  * on blanks (the operand carries no blanks). A line beginning with * is a
@@ -919,8 +920,7 @@ static void asm_comment(const char *text) { fprintf(out, "*%s\n", text); }
 static void asm_raw(const char *line)
 {
     if (line[0] == '*') {
-        char c[80]; snprintf(c, sizeof c, "%.70s", line + 1);   /* column 72 must stay blank */
-        asm_comment(c); return;
+        asm_comment(line + 1); return;
     }
     char label[16] = "", op[16] = "", operand[96] = "";
     const char *p = line;

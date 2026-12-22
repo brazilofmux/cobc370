@@ -42,8 +42,11 @@ test: cobc370
 	@# legal when that column holds the deliberate X of a continued statement;
 	@# anything else makes the assembler read the next line as a continuation
 	@# and report IFO026. Checking >72 misses this by exactly one column.
-	@! awk 'length($$0)>72 || (length($$0)==72 && substr($$0,72,1)!="X")' \
-	    $(T)/*.asm | grep . || (echo "COLUMN 72 VIOLATION"; exit 1)
+	@f=$$(mktemp); trap 'rm -f "$$f"' EXIT; \
+	 ./cobc370 $(T)/commentcard.cbl -o "$$f" && \
+	 awk 'length($$0)>72 || (length($$0)==72 && \
+	     (substr($$0,1,1)=="*" || substr($$0,72,1)!="X")) \
+	     { print; bad=1 } END { exit bad }' $(T)/*.asm "$$f"
 	@echo "--- STOP RUN alone must not drag in the runtime ---"
 	@! grep -q 'COBRT' $(T)/stoprun.asm || (echo "runtime emitted needlessly"; exit 1)
 	@echo "--- P occupies no storage: a group PIC 9(3)PP is three bytes ---"
