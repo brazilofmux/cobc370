@@ -11582,6 +11582,19 @@ static int node_alpha(const Node *n)
     return 0;
 }
 
+/* Compare the fields addressed by R2 and R4. CLCL's second length
+ * carries the right-space padding byte above its 24-bit count. */
+static void gen_long_char_compare(int left_length, int right_length, int repeat_right)
+{
+    load_int(3, left_length, "left length");
+    load_int(5, right_length, "right length");
+    if (repeat_right) asm_line("", "IC", "0,0(,4)", "the repeated figurative byte");
+    else              asm_line("", "LA", "0,64", "EBCDIC space");
+    asm_line("", "SLL", "0,24", "the pad byte above the length");
+    asm_line("", "OR", "5,0", "pad the shorter item");
+    asm_line("", "CLCL", "2,4", "long alphanumeric compare");
+}
+
 static void gen_cond(Cond *c, int label, int jump_if_true)
 {
     char b[128], l[16];
@@ -11759,6 +11772,29 @@ static void gen_cond(Cond *c, int label, int jump_if_true)
             if ((L->kind == N_SYM && var_len(&syms[L->sym]) && !L->sub) ||
                 (R->kind == N_SYM && var_len(&syms[R->sym]) && !R->sub))
                 die("comparison of an item whose length depends on an OCCURS DEPENDING ON count is not implemented; MOVE it to a fixed item first");
+            if (n > 256 && R->kind == N_STR && (R->fig != FIG_ALL || R->litlen == 1)) {
+                /* Use the actual literal bytes and right-pad with spaces.
+                 * A single-byte figurative value instead compares against
+                 * a zero-length operand padded with that byte throughout. */
+                int repeat = R->fig != FIG_NONE;
+                const char *literal = NULL;
+                if (repeat && R->fig != FIG_ALL) literal = fig_run(R->fig);
+                else if (R->litlen) literal = intern_str(R->lit, R->litlen, R->litlen);
+                if (repeat && !literal) die("unknown figurative value in comparison");
+                field_ref_m(ls, L->sub, FR_RX, n, 2, fl, sizeof fl);
+                snprintf(b, sizeof b, "2,%s", fl);
+                asm_line("", "LA", b, "the left item");
+                if (literal) {
+                    snprintf(b, sizeof b, "4,%s", literal);
+                    asm_line("", "LA", b, "the unpadded literal");
+                } else {
+                    asm_line("", "SR", "4,4", "no literal bytes");
+                }
+                gen_long_char_compare(n, repeat ? 0 : R->litlen, repeat);
+                snprintf(l, sizeof l, "L%04d", label);
+                asm_line("", jump_if_true ? br_true[rop] : br_false[rop], l, "");
+                return;
+            }
             if (R->kind == N_SYM && node_alpha(R)) {
                 const Sym *rs = &syms[R->sym];
                 int rn = R->sub ? rs->elem : rs->bytes;
@@ -11772,12 +11808,7 @@ static void gen_cond(Cond *c, int label, int jump_if_true)
                     field_ref_m(rs, R->sub, FR_RX, rn, 4, fr, sizeof fr);
                     snprintf(b, sizeof b, "4,%s", fr);
                     asm_line("", "LA", b, "the right item");
-                    load_int(3, n, "left length");
-                    load_int(5, rn, "right length");
-                    asm_line("", "LA", "0,64", "EBCDIC space");
-                    asm_line("", "SLL", "0,24", "the pad byte above the length");
-                    asm_line("", "OR", "5,0", "space pad the shorter item");
-                    asm_line("", "CLCL", "2,4", "long alphanumeric compare");
+                    gen_long_char_compare(n, rn, 0);
                     snprintf(l, sizeof l, "L%04d", label);
                     asm_line("", jump_if_true ? br_true[rop] : br_false[rop], l, "");
                     return;

@@ -80,6 +80,12 @@ test: cobc370
 	 test "$$(grep -c 'CLCL *2,4' "$$f")" -eq 8 && \
 	 grep -q '5,257.*right length' "$$f" && \
 	 grep -q 'SLL *0,24.*pad byte' "$$f"
+	@echo "--- long fixed fields compare against the literal's unpadded bytes ---"
+	@f=$$(mktemp); trap 'rm -f "$$f"' EXIT; \
+	 ./cobc370 $(T)/longcmptext.cbl -o "$$f" && \
+	 test "$$(grep -c 'CLCL *2,4' "$$f")" -eq 9 && \
+	 grep -q '5,1.*right length' "$$f" && \
+	 grep -q '5,2.*right length' "$$f"
 	@echo "--- a 40-character MOVE literal is stored whole ---"
 	@grep -q "CL40'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB'" $(T)/movelit.asm \
 	    || (echo "MOVELIT constant truncated"; exit 1)
