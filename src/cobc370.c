@@ -11759,6 +11759,30 @@ static void gen_cond(Cond *c, int label, int jump_if_true)
             if ((L->kind == N_SYM && var_len(&syms[L->sym]) && !L->sub) ||
                 (R->kind == N_SYM && var_len(&syms[R->sym]) && !R->sub))
                 die("comparison of an item whose length depends on an OCCURS DEPENDING ON count is not implemented; MOVE it to a fixed item first");
+            if (R->kind == N_SYM && node_alpha(R)) {
+                const Sym *rs = &syms[R->sym];
+                int rn = R->sub ? rs->elem : rs->bytes;
+                if (n > 256 || rn > 256) {
+                    /* CLCL compares by byte with right padding, like the
+                     * CLC sequence below, but uses 24-bit operand lengths.
+                     * Addresses and lengths go in pairs R2:R3 and R4:R5. */
+                    field_ref_m(ls, L->sub, FR_RX, n, 2, fl, sizeof fl);
+                    snprintf(b, sizeof b, "2,%s", fl);
+                    asm_line("", "LA", b, "the left item");
+                    field_ref_m(rs, R->sub, FR_RX, rn, 4, fr, sizeof fr);
+                    snprintf(b, sizeof b, "4,%s", fr);
+                    asm_line("", "LA", b, "the right item");
+                    load_int(3, n, "left length");
+                    load_int(5, rn, "right length");
+                    asm_line("", "LA", "0,64", "EBCDIC space");
+                    asm_line("", "SLL", "0,24", "the pad byte above the length");
+                    asm_line("", "OR", "5,0", "space pad the shorter item");
+                    asm_line("", "CLCL", "2,4", "long alphanumeric compare");
+                    snprintf(l, sizeof l, "L%04d", label);
+                    asm_line("", jump_if_true ? br_true[rop] : br_false[rop], l, "");
+                    return;
+                }
+            }
             if (R->kind == N_SYM && node_alpha(R)
                 && (R->sub ? syms[R->sym].elem : syms[R->sym].bytes) != n) {
                 /* Two items of different lengths: the shorter is space padded
@@ -11769,7 +11793,6 @@ static void gen_cond(Cond *c, int label, int jump_if_true)
                 const Sym *rs = &syms[R->sym];
                 int rn = R->sub ? rs->elem : rs->bytes;
                 int mn = n < rn ? n : rn;
-                if (n > 256 || rn > 256) die("CLC is limited to 256 bytes");
                 char lx[16]; snprintf(lx, sizeof lx, "L%04d", ++genlabel);
                 use_spcs = 1;
                 field_ref_m(ls, L->sub, FR_RX, n, 6, fl, sizeof fl);
