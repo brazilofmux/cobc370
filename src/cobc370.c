@@ -11602,15 +11602,26 @@ static void gen_long_char_compare(int left_length, int right_length, int repeat_
     asm_line("", "CLCL", "2,4", "long alphanumeric compare");
 }
 
-/* ANSI-74 II-42 compares an integer with a text literal as if the integer
+/* ANSI-74 II-42 compares an integer with text as if the integer
  * had been moved to a same-width alphanumeric field. A plain unsigned
  * DISPLAY integer already has those bytes. Other numeric representations
  * need a conversion before they can use this path. */
 static int string_compare_field(const Node *field, const Node *other)
 {
     return field->kind == N_SYM &&
-        (node_alpha(field) || (other->kind == N_STR && clc_operand(field)
+        (node_alpha(field) || (node_alpha(other) && clc_operand(field)
                               && syms[field->sym].scale == 0));
+}
+
+static void string_compare_addresses(const Sym *ls, Node *lsub, const Sym *rs, Node *rsub)
+{
+    char a[64], b[80];
+    field_ref_m(ls, lsub, FR_RX, 0, 6, a, sizeof a);
+    snprintf(b, sizeof b, "6,%s", a);
+    asm_line("", "LA", b, "the left item");
+    field_ref_m(rs, rsub, FR_RX, 0, 7, a, sizeof a);
+    snprintf(b, sizeof b, "7,%s", a);
+    asm_line("", "LA", b, "the right item");
 }
 
 static void gen_cond(Cond *c, int label, int jump_if_true)
@@ -11840,7 +11851,7 @@ static void gen_cond(Cond *c, int label, int jump_if_true)
                     return;
                 }
             }
-            if (R->kind == N_SYM && node_alpha(R)
+            if (string_compare_field(R, L)
                 && (R->sub ? syms[R->sym].elem : syms[R->sym].bytes) != n) {
                 /* Two items of different lengths: the shorter is space padded
                  * to the longer, II-42. Compare the common length; if equal,
@@ -11852,10 +11863,7 @@ static void gen_cond(Cond *c, int label, int jump_if_true)
                 int mn = n < rn ? n : rn;
                 char lx[16]; snprintf(lx, sizeof lx, "L%04d", ++genlabel);
                 use_spcs = 1;
-                field_ref_m(ls, L->sub, FR_RX, n, 6, fl, sizeof fl);
-                snprintf(b, sizeof b, "6,%s", fl); asm_line("", "LA", b, "the left item");
-                field_ref_m(rs, R->sub, FR_RX, rn, 7, fr, sizeof fr);
-                snprintf(b, sizeof b, "7,%s", fr); asm_line("", "LA", b, "the right item");
+                string_compare_addresses(ls, L->sub, rs, R->sub);
                 snprintf(b, sizeof b, "0(%d,6),0(7)", mn);
                 asm_line("", "CLC", b, "the common length");
                 asm_line("", "BNE", lx, "");
@@ -11884,16 +11892,21 @@ static void gen_cond(Cond *c, int label, int jump_if_true)
                 }
                 field_ref(ls, L->sub, n, 6, fl, sizeof fl);
                 snprintf(b, sizeof b, "%s,%s", fl, sl);
-            } else if (R->kind == N_SYM && node_alpha(R)) {
+            } else if (string_compare_field(R, L)) {
                 const Sym *rs = &syms[R->sym];
                 int rn = R->sub ? rs->elem : rs->bytes;
                 if (rn != n)
                     die("comparing alphanumeric items of different lengths is "
                         "not implemented yet");
-                field_ref_m(rs, R->sub, FR_SS_NOLEN, n, 7, fr, sizeof fr);
-                field_ref(ls, L->sub, n, 6, fl, sizeof fl);
-                if (!R->sub) need_sym_base(rs);
-                snprintf(b, sizeof b, "%s,%s", fl, fr);
+                if (!node_alpha(L) || !node_alpha(R)) {
+                    string_compare_addresses(ls, L->sub, rs, R->sub);
+                    snprintf(b, sizeof b, "0(%d,6),0(7)", n);
+                } else {
+                    field_ref_m(rs, R->sub, FR_SS_NOLEN, n, 7, fr, sizeof fr);
+                    field_ref(ls, L->sub, n, 6, fl, sizeof fl);
+                    if (!R->sub) need_sym_base(rs);
+                    snprintf(b, sizeof b, "%s,%s", fl, fr);
+                }
             } else die("mixed alphanumeric and numeric comparison is not implemented yet");
             if (n > 256) die("CLC is limited to 256 bytes");
             asm_line("", "CLC", b, "alphanumeric compare");

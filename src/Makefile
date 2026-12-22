@@ -71,6 +71,10 @@ test: cobc370
 	 ./cobc370 $(T)/mixedcmp.cbl -o "$$f" && \
 	 grep -q "CL2'3 '" "$$f" && \
 	 grep -q 'CLC .*spaces against the literal' "$$f"
+	@f=$$(mktemp); trap 'rm -f "$$f"' EXIT; \
+	 ./cobc370 $(T)/mixfield.cbl -o "$$f" && \
+	 grep -q 'CLC *0(8,6),0(7).*alphanumeric compare' "$$f" && \
+	 grep -q "CLC .*the longer one's tail against spaces" "$$f"
 	@echo "--- a D in column 7 is a comment ---"
 	@! grep -q "DEBUG" $(T)/dline.asm || (echo "DLINE compiled a debugging line"; exit 1)
 	@echo "--- LINKAGE references select their parameter and 4K window ---"
