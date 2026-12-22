@@ -11438,12 +11438,23 @@ static void emit_runtime(void)
 #define MAXBLOCK 8192
 static int  cur_block = -1;     /* the block being emitted; -1 outside the code */
 static int  nblock;
+static int  local_procedure_cells;
 static long blk_start;          /* est_pc where it began */
 static int  para_block[MAXPARA];/* the block a paragraph starts, -1 not yet */
 static char used_pa[MAXPARA];   /* A(Pnnnn) cells wanted */
 static char used_cb[MAXBLOCK];  /* A(Bnnnn) cells wanted after returning */
 #define MAXSV 16384
 static unsigned char used_sv[MAXSV]; /* SVnnnn: a PERFORM site's saved exit cell */
+
+/* The inline address constants and save cells each occupy one fullword.
+ * Include their worst-case alignment when deciding where a code block ends. */
+static void emit_local_fullword(const char *label, const char *op, const char *value,
+                                const char *comment)
+{
+    long before = est_pc;
+    asm_line(label, op, value, comment);
+    est_pc = before + 7;
+}
 
 /* A PERFORM (or a call of a USE range): the range's exit cell gets this
  * site's return address, and what it held before is kept in a cell of the
@@ -11456,7 +11467,14 @@ static void perform_enter(const char *x, int r)
 {
     char b[48];
     if (r < 0 || r >= MAXSV) limit("too many PERFORM sites");
-    used_sv[r] = 1;
+    if (local_procedure_cells && cur_block >= 0) {
+        char cell[16], resume[16];
+        snprintf(cell, sizeof cell, "SV%04d", r);
+        snprintf(resume, sizeof resume, "QS%04d", r);
+        asm_line("", "B", resume, "skip the PERFORM site's exit cell");
+        emit_local_fullword(cell, "DS", "F", "the PERFORM site's saved exit");
+        asm_line(resume, "DS", "0H", "");
+    } else used_sv[r] = 1;
     snprintf(b, sizeof b, "14,%s", x);      asm_line("", "L", b, "what the exit cell holds");
     snprintf(b, sizeof b, "14,SV%04d", r);  asm_line("", "ST", b, "kept for the return");
     snprintf(b, sizeof b, "15,R%04d", r);   asm_line("", "LA", b, "return here");
@@ -11494,9 +11512,31 @@ static void reload_block(void)
 {
     char b[32];
     if (cur_block < 0) return;
-    used_cb[cur_block] = 1;
-    snprintf(b, sizeof b, "12,CB%04d", cur_block);
-    asm_line("", "L", b, "this block's base again");
+    if (local_procedure_cells) {
+        char local[16], cell[16], resume[16], value[24];
+        int id = ++genlabel;
+        snprintf(local, sizeof local, "QB%04d", id);
+        snprintf(cell, sizeof cell, "QC%04d", id);
+        snprintf(resume, sizeof resume, "QR%04d", id);
+        /* The callee can leave an unrelated R12. First address the nearby
+         * locator, then restore the original block base without changing CC. */
+        asm_line("", "BALR", "12,0", "addressing the local block locator");
+        asm_line(local, "EQU", "*", "");
+        snprintf(b, sizeof b, "%s,12", local);
+        asm_line("", "USING", b, "");
+        snprintf(b, sizeof b, "12,%s", cell);
+        asm_line("", "L", b, "this block's base again");
+        snprintf(b, sizeof b, "B%04d,12", cur_block);
+        asm_line("", "USING", b, "");
+        asm_line("", "B", resume, "skip the local block locator");
+        snprintf(value, sizeof value, "A(B%04d)", cur_block);
+        emit_local_fullword(cell, "DC", value, "local block locator");
+        asm_line(resume, "DS", "0H", "");
+    } else {
+        used_cb[cur_block] = 1;
+        snprintf(b, sizeof b, "12,CB%04d", cur_block);
+        asm_line("", "L", b, "this block's base again");
+    }
 }
 
 /* A branch to a paragraph: direct when it is already behind us in this
@@ -11510,6 +11550,17 @@ static void branch_para(int p, const char *cmt)
          * below the base, out of the USING's reach. */
         snprintf(b, sizeof b, "B%04d", para_block[p]);
         asm_line("", "B", b, cmt);
+        return;
+    }
+    if (local_procedure_cells && cur_block >= 0) {
+        char cell[16], addr[24];
+        snprintf(cell, sizeof cell, "QP%04d", ++genlabel);
+        snprintf(b, sizeof b, "15,%s", cell);
+        asm_line("", "L", b, cmt);
+        asm_line("", "BR", "15", "");
+        /* The unconditional branch skips the address placed after it. */
+        snprintf(addr, sizeof addr, "A(P%04d)", p);
+        emit_local_fullword(cell, "DC", addr, "local paragraph address");
         return;
     }
     used_pa[p] = 1;
@@ -12942,8 +12993,10 @@ static void generate(void)
     char b[200], lab[24];
     int has_display = 0;
     long call_cells = 0;
+    int procedure_steps = 0;
     resolve_file_use();
     for (int i = 0; i < nstmt; i++) {
+        if (stmts[i].op != ST_PARA && stmts[i].op != ST_LABEL) procedure_steps++;
         if (stmts[i].op == ST_DISPLAY_LIT || stmts[i].op == ST_DISPLAY_ID || stmts[i].tod_refresh
             || stmts[i].op == ST_EXHIBIT || stmts[i].op == ST_TRACE)
             has_display = 1;            /* TIME-OF-DAY needs the runtime's COBADT */
@@ -12955,6 +13008,9 @@ static void generate(void)
     /* A program with at least one full page of CALL-specific cells can keep
      * them near their callers, freeing the shared constants bases. */
     int inline_call_cells = call_cells >= CHUNK;
+    /* At one potential fullword per statement, a large procedure could
+     * spend two constants windows on branches and saved addresses. */
+    local_procedure_cells = procedure_steps >= 2 * CHUNK / 4;
 
     asm_comment("---------------------------------------------------------------");
     {
@@ -17034,7 +17090,7 @@ static void generate(void)
         if (used_sv[k]) all_locators += 4;
     /* Only reload_block emits references to CB cells. When the complete
      * table would exhaust the region, keep just those referenced cells. */
-    int sparse_cb = inline_call_cells || npara >= CHUNK / 4
+    int sparse_cb = inline_call_cells || local_procedure_cells || npara >= CHUNK / 4
                  || constants_size(est_con + all_locators) > con_limit;
     asm_line("", "DS", "0F", "");
     for (int k = 0; k < nblock; k++) {

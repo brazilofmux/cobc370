@@ -212,6 +212,16 @@ test: cobc370
 	 grep -q '^CB0000 *DC' "$$d/conplace.asm" && \
 	 grep -q '12,CB0000' "$$d/conplace.asm" && \
 	 test "$$(grep -c '^CB[0-9]* *DC' "$$d/conplace.asm")" -eq 1
+	@echo "--- large procedures keep nested PERFORM save cells and branch addresses near their code ---"
+	@d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
+	 cat $(T)/localcells.cbl > "$$d/cellctrl.cbl" && \
+	 awk 'BEGIN { print "       UNUSED-PARAGRAPH."; \
+	              for (i = 0; i < 2048; i++) print "           MOVE 0 TO CALL-COUNT." }' >> "$$d/cellctrl.cbl" && \
+	 ./cobc370 "$$d/cellctrl.cbl" -o "$$d/cellctrl.asm" && \
+	 grep -q 'local paragraph address' "$$d/cellctrl.asm" && \
+	 grep -q 'local block locator' "$$d/cellctrl.asm" && \
+	 grep -q 'skip the PERFORM site' "$$d/cellctrl.asm" && \
+	 ! grep -q '^CB[0-9]* *DC' "$$d/cellctrl.asm"
 	@if command -v python3 >/dev/null 2>&1; then python3 -I ../bin/cobc-manual check; \
 	 else echo "  manual: no python3 here, so its examples are not checked"; fi
 
