@@ -222,6 +222,16 @@ test: cobc370
 	 grep -q 'local block locator' "$$d/cellctrl.asm" && \
 	 grep -q 'skip the PERFORM site' "$$d/cellctrl.asm" && \
 	 ! grep -q '^CB[0-9]* *DC' "$$d/cellctrl.asm"
+	@echo "--- distinct table strides use the bounded halfword constant pool ---"
+	@d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
+	 for count in 64 65 256; do \
+	   awk -v count=$$count -f $(T)/halfwordpool.awk > "$$d/pool.cbl" && \
+	   ./cobc370 "$$d/pool.cbl" -o "$$d/pool.asm" && \
+	   test "$$(grep -c '^H[0-9]* *DC' "$$d/pool.asm")" -eq "$$count" || exit 1; \
+	 done; \
+	 awk -v count=257 -f $(T)/halfwordpool.awk > "$$d/pool.cbl" || exit 1; \
+	 ./cobc370 "$$d/pool.cbl" -o "$$d/pool.asm" 2>"$$d/error"; rc=$$?; \
+	 test $$rc -eq 16 && grep -q 'too many halfword constants' "$$d/error"
 	@if command -v python3 >/dev/null 2>&1; then python3 -I ../bin/cobc-manual check; \
 	 else echo "  manual: no python3 here, so its examples are not checked"; fi
 
