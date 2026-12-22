@@ -73,7 +73,7 @@ the next line.
 
 | What | Limit |
 |---|---|
-| Paragraphs and sections | 1024 |
+| Paragraphs and sections | 4096, subject to statement and code limits |
 | Statements | 4096 |
 | Conditions | 4096 |
 | `PERFORM` statements | 16384 |
@@ -107,7 +107,7 @@ the next line.
 | Pairs in one `REPLACING` | 16 |
 | Numeric constants; nonnumeric constants | 2048 of each |
 | Fullword constants; halfword constants; edit patterns | 1024; 64; 64 |
-| Code blocks of 4096 bytes | 4096 |
+| Code blocks of 4096 bytes | 8192 |
 | Errors reported before the compile stops | 30 |
 
 ## Sizes not implemented {-}

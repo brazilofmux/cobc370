@@ -197,6 +197,14 @@ test: cobc370
 	 test "$$(grep -c '^CLX[0-9]* *DS' "$$d/manycall.asm")" -eq 890 && \
 	 grep -q '12,CB' "$$d/manycall.asm" && \
 	 grep -q '^CB[0-9]* *DC' "$$d/manycall.asm"
+	@echo "--- paragraph ledgers span more than 1,024 labels ---"
+	@d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
+	 for count in 1024 1025 2982 4090; do \
+	   awk -v count=$$count -f $(T)/manyparas.awk > "$$d/large.cbl" && \
+	   ./cobc370 "$$d/large.cbl" -o "$$d/large.asm" && \
+	   grep -Fqx "* P$$(printf '%04d' $$count)." "$$d/large.asm" && \
+	   test "$$(grep -c '^CB[0-9]* *DC' "$$d/large.asm")" -eq 1 || exit 1; \
+	 done
 	@if command -v python3 >/dev/null 2>&1; then python3 -I ../bin/cobc-manual check; \
 	 else echo "  manual: no python3 here, so its examples are not checked"; fi
 

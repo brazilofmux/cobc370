@@ -1443,7 +1443,7 @@ typedef struct {
 static Decl decls[MAXDECL];
 static int ndecl;
 static int decl_end_para = -1;   /* first procedure after END DECLARATIVES */
-#define MAXPARA 1024
+#define MAXPARA 4096
 static Para paras[MAXPARA];
 static int npara;
 
@@ -11429,7 +11429,7 @@ static void emit_runtime(void)
  * cell, branch to its first paragraph, and put the fall-through back
  * afterwards so the range still runs straight through when nobody performed
  * it. */
-#define MAXBLOCK 4096
+#define MAXBLOCK 8192
 static int  cur_block = -1;     /* the block being emitted; -1 outside the code */
 static int  nblock;
 static long blk_start;          /* est_pc where it began */
@@ -17023,7 +17023,9 @@ static void generate(void)
      * go through. Last, because the report renderers above ask for some. */
     asm_line("", "DS", "0F", "");
     for (int k = 0; k < nblock; k++) {
-        if (inline_call_cells && !used_cb[k]) continue;
+        /* A large paragraph table can exhaust the constants region with
+         * unused block locators even when the paragraphs themselves fit. */
+        if ((inline_call_cells || npara >= CHUNK / 4) && !used_cb[k]) continue;
         char cl[16], a[24];
         snprintf(cl, sizeof cl, "CB%04d", k); snprintf(a, sizeof a, "A(B%04d)", k);
         asm_line(cl, "DC", a, "a code block's base");
