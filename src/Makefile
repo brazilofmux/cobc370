@@ -112,6 +112,11 @@ test: cobc370
 	 test "$$(grep -c 'MVC *0(4,1),.*copy only the literal bytes' "$$f")" -eq 2 && \
 	 grep -q '1(252,1),0(1).*fill the last piece' "$$f" && \
 	 grep -q '15,16.*number of 256-byte pieces' "$$f"
+	@echo "--- a field MOVE pads across a base window ---"
+	@f=$$(mktemp); trap 'rm -f "$$f"' EXIT; \
+	 ./cobc370 $(T)/padbase.cbl -o "$$f" && \
+	 test "$$(grep -c 'MVI .*seed the space fill' "$$f")" -eq 2 && \
+	 test "$$(grep -c 'MVI .*space fill the remainder' "$$f")" -eq 1
 	@echo "--- bad input must be rejected, not silently accepted ---"
 	@# Assert a nonzero exit rather than matching wording, and use fixtures
 	@# that cannot become valid as coverage grows: an undeclared name and a

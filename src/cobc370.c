@@ -9806,7 +9806,11 @@ static void gen_move_alpha(const Sym *d, Node *dsub, const Sym *sv, Node *ssub)
     asm_line("", "MVC", b, "alphanumeric move");
     if (dn > n) {
         int rest = dn - n;
-        if (rest > 257) {
+        /* The MVI starts at n and the MVC receiver, if any, at n + 1.
+         * A direct operand starting in the next base window needs a pointer. */
+        int last_start = n + (rest > 1);
+        int crosses_window = !dsub && d->offset % CHUNK + last_start >= CHUNK;
+        if (rest > 257 || crosses_window) {
             if (dsub) snprintf(b, sizeof b, "1,%d(,6)", n);
             else      snprintf(b, sizeof b, "1,%s", d->label);
             asm_line("", "LA", b, "address for long space fill");
