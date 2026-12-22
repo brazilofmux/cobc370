@@ -9783,7 +9783,30 @@ static void gen_move_alpha(const Sym *d, Node *dsub, const Sym *sv, Node *ssub)
     asm_line("", "MVC", b, "alphanumeric move");
     if (dn > n) {
         int rest = dn - n;
-        if (rest - 1 > 256) die("space fill longer than 256 bytes is not implemented yet");
+        if (rest > 257) {
+            /* Seed a space, then propagate it with bounded MVCs. Use a moving
+             * address so the padding can extend beyond a 4K displacement. */
+            if (dsub) snprintf(b, sizeof b, "1,%d(,6)", n);
+            else      snprintf(b, sizeof b, "1,%s", d->label);
+            asm_line("", "LA", b, "address for long space fill");
+            if (!dsub) {
+                snprintf(b, sizeof b, "1,%d(,1)", n);
+                asm_line("", "LA", b, "skip the copied bytes");
+            }
+            asm_line("", "MVI", "0(1),C' '", "seed the space fill");
+            load_int(15, (rest - 1) / 256, "number of 256-byte pieces");
+            char loop[16];
+            snprintf(loop, sizeof loop, "L%04d", ++genlabel);
+            asm_line(loop, "MVC", "1(256,1),0(1)", "propagate the space");
+            asm_line("", "LA", "1,256(,1)", "next piece");
+            snprintf(b, sizeof b, "15,%s", loop);
+            asm_line("", "BCT", b, "");
+            if ((rest - 1) % 256) {
+                snprintf(b, sizeof b, "1(%d,1),0(1)", (rest - 1) % 256);
+                asm_line("", "MVC", b, "fill the last piece");
+            }
+            return;
+        }
         if (dsub) snprintf(b, sizeof b, "%d(6),C' '", n);
         else      snprintf(b, sizeof b, "%s+%d,C' '", d->label, n);
         asm_line("", "MVI", b, "space fill the remainder");

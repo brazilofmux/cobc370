@@ -100,6 +100,12 @@ test: cobc370
 	 awk '/MVC +D0000\+2\(6\),0\(7\)/ { wider = prev ~ /USING WSC0000,/ } \
 	      /MVC +0\(6,6\),D0001\+2/ { narrower = prev ~ /USING WSC0000,/ } \
 	      { prev = $$0 } END { exit !(wider && narrower) }' "$$f"
+	@echo "--- a MOVE pads past one MVC and past one displacement ---"
+	@f=$$(mktemp); trap 'rm -f "$$f"' EXIT; \
+	 ./cobc370 $(T)/movepad.cbl -o "$$f" && \
+	 grep -q '15,16.*number of 256-byte pieces' "$$f" && \
+	 grep -q '1(256,1),0(1).*propagate the space' "$$f" && \
+	 grep -q '1(1,1),0(1).*fill the last piece' "$$f"
 	@echo "--- bad input must be rejected, not silently accepted ---"
 	@# Assert a nonzero exit rather than matching wording, and use fixtures
 	@# that cannot become valid as coverage grows: an undeclared name and a
