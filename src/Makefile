@@ -105,6 +105,14 @@ test: cobc370
 	 if [ "$$n" -ne 3 ]; then echo "  bad-multi: expected 3 messages, got $$n"; \
 	   ./cobc370 $(T)/bad-multi.cbl -o /dev/null; exit 1; \
 	 else echo "  bad-multi: 3 messages, then a stop"; fi
+	@echo "--- two-operand instructions keep both operands addressable ---"
+	@f=$$(mktemp); trap 'rm -f "$$f"' EXIT; \
+	 ./cobc370 $(T)/movebase.cbl -o "$$f" && \
+	 awk '/MVC +0\(1,6\),D0000/ { valid = prev ~ /USING WSC0000,/ } \
+	      { prev = $$0 } END { exit !valid }' "$$f" && \
+	 ./cobc370 $(T)/condbase.cbl -o "$$f" && \
+	 awk '/CLC +D0001\(8\),D0003/ { valid = prev ~ /USING WSC0000,/ } \
+	      { prev = $$0 } END { exit !valid }' "$$f"
 	@echo "--- -MMD names the copybooks a compile opened ---"
 	@f=$$(mktemp); ./cobc370 $(T)/copytest.cbl -I $(T) -o /dev/null -MMD -MF $$f -MT copytest.asm; \
 	 d=$$(cat $$f); rm -f $$f; \

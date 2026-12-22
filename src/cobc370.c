@@ -9750,6 +9750,10 @@ static void gen_move_alpha(const Sym *d, Node *dsub, const Sym *sv, Node *ssub)
     }
     field_ref_m(sv, ssub, FR_SS_NOLEN, n, 7, fs, sizeof fs);
     field_ref(d, dsub, n, 6, fd, sizeof fd);
+    /* Computing the receiver can replace the sender's USING. An indexed
+     * operand has its own address register, so only a direct sender needs
+     * its base restored before the MVC. */
+    if (!ssub) need_sym_base(sv);
     snprintf(b, sizeof b, "%s,%s", fd, fs);
     asm_line("", "MVC", b, "alphanumeric move");
     if (dn > n) {
@@ -11740,6 +11744,7 @@ static void gen_cond(Cond *c, int label, int jump_if_true)
                         "not implemented yet");
                 field_ref_m(rs, R->sub, FR_SS_NOLEN, n, 7, fr, sizeof fr);
                 field_ref(ls, L->sub, n, 6, fl, sizeof fl);
+                if (!R->sub) need_sym_base(rs);
                 snprintf(b, sizeof b, "%s,%s", fl, fr);
             } else die("mixed alphanumeric and numeric comparison is not implemented yet");
             if (n > 256) die("CLC is limited to 256 bytes");
@@ -11756,6 +11761,7 @@ static void gen_cond(Cond *c, int label, int jump_if_true)
                 const Sym *rs = &syms[c->r->sym];
                 need_sym_base(rs);
                 field_ref_m(rs, c->r->sub, FR_SS_LEN, c->r->sub ? rs->elem : rs->bytes, 7, fr, sizeof fr);
+                if (!c->l->sub) need_sym_base(ls);
             } else packed_lit_operand(c->r->lit, c->r->litscale, ls->scale, fr, sizeof fr);
             snprintf(b, sizeof b, "%s,%s", fl, fr);
             asm_line("", "CP", b, "packed compare, in place");
@@ -11776,6 +11782,7 @@ static void gen_cond(Cond *c, int label, int jump_if_true)
             char fl[64], fr[64];
             field_ref(ls, c->l->sub, ls->bytes, 6, fl, sizeof fl);
             field_ref_m(rs, c->r->sub, FR_SS_NOLEN, rs->bytes, 7, fr, sizeof fr);
+            if (!c->l->sub) need_sym_base(ls);
             snprintf(b, sizeof b, "%s,%s", fl, fr);
             asm_line("", "CLC", b, "unsigned zoned: a byte compare is exact");
         } else {
