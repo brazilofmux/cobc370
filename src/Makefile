@@ -66,6 +66,11 @@ test: cobc370
 	 ./cobc370 $(T)/zonecross.cbl -o "$$f" && \
 	 grep -q "OI *7(6),X'F0'" "$$f" && \
 	 grep -q "OI *3(6),X'0F'" "$$f"
+	@echo "--- unsigned DISPLAY integers compare to text as character data ---"
+	@f=$$(mktemp); trap 'rm -f "$$f"' EXIT; \
+	 ./cobc370 $(T)/mixedcmp.cbl -o "$$f" && \
+	 grep -q "CL2'3 '" "$$f" && \
+	 grep -q 'CLC .*spaces against the literal' "$$f"
 	@echo "--- a D in column 7 is a comment ---"
 	@! grep -q "DEBUG" $(T)/dline.asm || (echo "DLINE compiled a debugging line"; exit 1)
 	@echo "--- LINKAGE references select their parameter and 4K window ---"
@@ -148,6 +153,7 @@ test: cobc370
 	@for t in bad-undeclared bad-verb bad-duplicate bad-ambiguous bad-vspace \
 	         bad-valoccurs bad-occurs01 bad-addlit \
 	         bad-mergein bad-merge1 bad-mergerel bad-mergekey bad-text-fraction \
+	         bad-mergein bad-merge1 bad-mergerel bad-mergekey bad-mixfrac \
 	         bad-seglimit bad-onident bad-transform bad-segalter bad-reserved bad-longlit; do \
 	   if ./cobc370 $(T)/$$t.cbl -o /dev/null >/dev/null 2>&1; then \
 	     echo "  $$t ACCEPTED -- it should have been rejected"; exit 1; \

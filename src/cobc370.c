@@ -11602,6 +11602,17 @@ static void gen_long_char_compare(int left_length, int right_length, int repeat_
     asm_line("", "CLCL", "2,4", "long alphanumeric compare");
 }
 
+/* ANSI-74 II-42 compares an integer with a text literal as if the integer
+ * had been moved to a same-width alphanumeric field. A plain unsigned
+ * DISPLAY integer already has those bytes. Other numeric representations
+ * need a conversion before they can use this path. */
+static int string_compare_field(const Node *field, const Node *other)
+{
+    return field->kind == N_SYM &&
+        (node_alpha(field) || (other->kind == N_STR && clc_operand(field)
+                              && syms[field->sym].scale == 0));
+}
+
 static void gen_cond(Cond *c, int label, int jump_if_true)
 {
     char b[128], l[16];
@@ -11742,9 +11753,9 @@ static void gen_cond(Cond *c, int label, int jump_if_true)
              * of < or > is now on the right, so the relation turns round
              * with it (#33): 'M' < X is X > 'M'. */
             static const int mirror[] = { REL_EQ, REL_GT, REL_LT, REL_NE, REL_NLT, REL_NGT };
-            if (L->kind != N_SYM || node_alpha(L) == 0)
+            if (!string_compare_field(L, R))
                 { const Node *t = L; L = R; R = t; rop = mirror[c->op]; }
-            if (L->kind != N_SYM || !node_alpha(L))
+            if (!string_compare_field(L, R))
                 die("alphanumeric comparison needs an identifier on one side");
             const Sym *ls = &syms[L->sym];
             int n = L->sub ? ls->elem : ls->bytes;
