@@ -190,6 +190,13 @@ test: cobc370
 	 for c in cpyws cpyrec cpyproc; do \
 	   echo "$$d" | grep -qi "/$$c\.cpy" || { echo "  -MMD: $$c missing from:"; echo "$$d"; exit 1; }; \
 	 done; echo "  -MMD: copytest.asm depends on its three copybooks"
+	@echo "--- many CALL sites keep private parameter lists within reach ---"
+	@d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
+	 awk -v count=888 -f $(T)/manycalls.awk > "$$d/manycall.cbl" && \
+	 ./cobc370 "$$d/manycall.cbl" -o "$$d/manycall.asm" && \
+	 test "$$(grep -c '^CLX[0-9]* *DS' "$$d/manycall.asm")" -eq 890 && \
+	 grep -q '12,CB' "$$d/manycall.asm" && \
+	 grep -q '^CB[0-9]* *DC' "$$d/manycall.asm"
 	@if command -v python3 >/dev/null 2>&1; then python3 -I ../bin/cobc-manual check; \
 	 else echo "  manual: no python3 here, so its examples are not checked"; fi
 

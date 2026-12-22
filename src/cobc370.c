@@ -11435,6 +11435,7 @@ static int  nblock;
 static long blk_start;          /* est_pc where it began */
 static int  para_block[MAXPARA];/* the block a paragraph starts, -1 not yet */
 static char used_pa[MAXPARA];   /* A(Pnnnn) cells wanted */
+static char used_cb[MAXBLOCK];  /* A(Bnnnn) cells wanted after returning */
 #define MAXSV 16384
 static unsigned char used_sv[MAXSV]; /* SVnnnn: a PERFORM site's saved exit cell */
 
@@ -11487,6 +11488,7 @@ static void reload_block(void)
 {
     char b[32];
     if (cur_block < 0) return;
+    used_cb[cur_block] = 1;
     snprintf(b, sizeof b, "12,CB%04d", cur_block);
     asm_line("", "L", b, "this block's base again");
 }
@@ -12933,11 +12935,20 @@ static void generate(void)
 {
     char b[200], lab[24];
     int has_display = 0;
+    long call_cells = 0;
     resolve_file_use();
-    for (int i = 0; i < nstmt; i++)
+    for (int i = 0; i < nstmt; i++) {
         if (stmts[i].op == ST_DISPLAY_LIT || stmts[i].op == ST_DISPLAY_ID || stmts[i].tod_refresh
             || stmts[i].op == ST_EXHIBIT || stmts[i].op == ST_TRACE)
             has_display = 1;            /* TIME-OF-DAY needs the runtime's COBADT */
+        if (stmts[i].op == ST_CALL) {
+            call_cells += 4 * (stmts[i].ndop ? stmts[i].ndop : 1);
+            if (stmts[i].src < 0) call_cells += 4;
+        }
+    }
+    /* A program with at least one full page of CALL-specific cells can keep
+     * them near their callers, freeing the shared constants bases. */
+    int inline_call_cells = call_cells >= CHUNK;
 
     asm_comment("---------------------------------------------------------------");
     {
@@ -12968,6 +12979,7 @@ static void generate(void)
     cur_block = 0; nblock = 1; est_pc = 0; blk_start = 0; in_code = 1;
     for (int k = 0; k < MAXPARA; k++) para_block[k] = -1;
     memset(used_pa, 0, sizeof used_pa); memset(used_sv, 0, sizeof used_sv);
+    memset(used_cb, 0, sizeof used_cb);
     /* The constants region, after all the code, on R11 and R10 for good. */
     asm_line("", "B", "PRO001", "");
     asm_line("PROCON", "DC", "A(COBCON)", "");
@@ -15204,6 +15216,22 @@ static void generate(void)
             snprintf(vc, sizeof vc, "VC%03d", i);
             snprintf(b, sizeof b, " CALL '%s'", st->para);
             asm_comment(b);
+            if (inline_call_cells) {
+                char resume[16];
+                int nwords = st->ndop ? st->ndop : 1;
+                snprintf(resume, sizeof resume, "CLX%04d", i);
+                asm_line("", "B", resume, "skip this CALL's private cells");
+                long before_cells = est_pc;
+                snprintf(b, sizeof b, "%dF", nwords);
+                asm_line(pl, "DS", b, "CALL parameter list");
+                if (st->src < 0) {
+                    snprintf(b, sizeof b, "V(%s)", st->para);
+                    asm_line(vc, "DC", b, "static entry address");
+                    nwords++;
+                }
+                est_pc = before_cells + nwords * 4 + 3;  /* fullword alignment */
+                asm_line(resume, "DS", "0H", "");
+            }
             for (int k = 0; k < st->ndop; k++) {
                 const Sym *a = &syms[st->dop[k].sym];
                 char fa[64];
@@ -15724,6 +15752,14 @@ static void generate(void)
                 unsigned long w32 = (unsigned long)(m & 0xFFFFFFFFULL);
                 if (neg && d->is_signed) w32 = (unsigned long)((0x100000000ULL - w32) & 0xFFFFFFFFULL);
                 long v = (w32 & 0x80000000UL) ? -(long)(0xFFFFFFFFUL - w32) - 1 : (long)w32;
+                if (inline_call_cells && !st->dsub && d->bytes == d->elem
+                    && v >= 0 && v < 16L * 1024 * 1024) {
+                    /* In a large CALL-heavy program, line numbers and other
+                     * small binary literals need no shared constant entry. */
+                    load_int(2, v, "binary MOVE literal");
+                    gen_comp_store_r(d, st->dsub, 2);
+                    break;
+                }
                 const char *kc = intern_full(v);
                 char fd[64], ks[32];
                 need_sym_base(d);
@@ -16860,7 +16896,7 @@ static void generate(void)
             asm_line(lab, "DC", b, "");
         }
     }
-    {
+    if (!inline_call_cells) {
         int any = 0;
         for (int i = 0; i < nstmt; i++) {
             if (stmts[i].op != ST_CALL) continue;
@@ -16987,6 +17023,7 @@ static void generate(void)
      * go through. Last, because the report renderers above ask for some. */
     asm_line("", "DS", "0F", "");
     for (int k = 0; k < nblock; k++) {
+        if (inline_call_cells && !used_cb[k]) continue;
         char cl[16], a[24];
         snprintf(cl, sizeof cl, "CB%04d", k); snprintf(a, sizeof a, "A(B%04d)", k);
         asm_line(cl, "DC", a, "a code block's base");
