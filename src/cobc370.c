@@ -11908,6 +11908,9 @@ static void emit_move(const Sym *d, Node *dsub, const Sym *sv, Node *ssub)
         if (dn == sn) {
             field_ref_m(sv, ssub, FR_SS_NOLEN, sn, 7, fs, sizeof fs);
             field_ref(d, dsub, dn, 6, fd, sizeof fd);
+            /* Resolving an indexed receiver can evict the base of a direct
+             * sender; an indexed sender already has its address in R7. */
+            if (!ssub) need_sym_base(sv);
             snprintf(bb, sizeof bb, "%s,%s", fd, fs);
             asm_line("", "MVC", bb, "zoned to zoned, same picture");
         } else if (dn > sn) {

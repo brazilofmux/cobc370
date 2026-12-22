@@ -75,6 +75,11 @@ test: cobc370
 	 grep -q 'MVC *0(6,1),D[0-9][0-9]*+2 .*alphanumeric into a numeric item' "$$f" && \
 	 test "$$(grep -c 'MVC *0(6,1),2(7) .*alphanumeric into a numeric item' "$$f")" -eq 2 && \
 	 grep -q 'MVC *0(6,1),3(7) .*alphanumeric into a numeric item' "$$f"
+	@echo "--- an indexed zoned MOVE keeps its direct sender addressable ---"
+	@f=$$(mktemp); trap 'rm -f "$$f"' EXIT; \
+	 ./cobc370 $(T)/zonedmvc.cbl -o "$$f" && \
+	 awk '/MVC +0\(1,6\),D0000/ { valid = prev ~ /USING WSC0000,/ } \
+	      { prev = $$0 } END { exit !valid }' "$$f"
 	@echo "--- bad input must be rejected, not silently accepted ---"
 	@# Assert a nonzero exit rather than matching wording, and use fixtures
 	@# that cannot become valid as coverage grows: an undeclared name and a
