@@ -76,6 +76,7 @@ the next line.
 | Paragraphs and sections | 4096, subject to statement and code limits |
 | Statements | 4096 |
 | Conditions across the program | 32768, subject to compiler storage |
+| Expression nodes across the program | 32768, subject to compiler storage |
 | `PERFORM` statements | 16384 |
 | Declarative sections; files named in one `USE` | 16; 8 |
 | Levels of qualification, `A OF B OF C` | 4 |

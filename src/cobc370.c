@@ -1157,14 +1157,22 @@ static Cond *cnode(int kind)
     return c;
 }
 
-#define MAXNODE 4096
-static Node nodes[MAXNODE];
+#define MAXNODE 32768
+#define NODES_PER_BLOCK 128
+static Node *node_blocks[MAXNODE / NODES_PER_BLOCK];
 static int nnode;
 
 static Node *node(int kind)
 {
-    if (nnode >= MAXNODE) die("expression too complex");
-    Node *n = &nodes[nnode++];
+    if (nnode >= MAXNODE) limit("too many expression nodes in the program");
+    /* Parents and operands retain pointers while a new node is allocated. */
+    int block = nnode / NODES_PER_BLOCK;
+    if (!node_blocks[block]) {
+        node_blocks[block] = calloc(NODES_PER_BLOCK, sizeof *node_blocks[block]);
+        if (!node_blocks[block]) limit("not enough storage for expression nodes");
+    }
+    Node *n = &node_blocks[block][nnode % NODES_PER_BLOCK];
+    nnode++;
     memset(n, 0, sizeof *n);
     n->kind = kind;
     return n;
