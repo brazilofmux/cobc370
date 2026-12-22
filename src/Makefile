@@ -205,6 +205,13 @@ test: cobc370
 	   grep -Fqx "* P$$(printf '%04d' $$count)." "$$d/large.asm" && \
 	   test "$$(grep -c '^CB[0-9]* *DC' "$$d/large.asm")" -eq 1 || exit 1; \
 	 done
+	@echo "--- constants pressure drops unused code block locators ---"
+	@d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
+	 awk -v count=800 -v pressure=1 -f $(T)/manyparas.awk > "$$d/conplace.cbl" && \
+	 ./cobc370 "$$d/conplace.cbl" -o "$$d/conplace.asm" && \
+	 grep -q '^CB0000 *DC' "$$d/conplace.asm" && \
+	 grep -q '12,CB0000' "$$d/conplace.asm" && \
+	 test "$$(grep -c '^CB[0-9]* *DC' "$$d/conplace.asm")" -eq 1
 	@if command -v python3 >/dev/null 2>&1; then python3 -I ../bin/cobc-manual check; \
 	 else echo "  manual: no python3 here, so its examples are not checked"; fi
 

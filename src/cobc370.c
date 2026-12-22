@@ -858,6 +858,12 @@ static long dcds_len(const char *o)
 static int  in_con;             /* estimating: inside the constants region */
 static long est_con;            /* its bytes so far */
 
+/* Leave room for alignment, which the individual estimates omit. */
+static long constants_size(long bytes)
+{
+    return bytes + bytes / 20 + 256;
+}
+
 static void asm_line(const char *name, const char *op, const char *operand,
                      const char *comment)
 {
@@ -17021,11 +17027,18 @@ static void generate(void)
 
     /* The code blocks' bases and the paragraph addresses cross-block branches
      * go through. Last, because the report renderers above ask for some. */
+    long all_locators = (long)nblock * 4;
+    for (int k = 0; k < npara; k++)
+        if (used_pa[k]) all_locators += 4;
+    for (int k = 0; k < MAXSV; k++)
+        if (used_sv[k]) all_locators += 4;
+    /* Only reload_block emits references to CB cells. When the complete
+     * table would exhaust the region, keep just those referenced cells. */
+    int sparse_cb = inline_call_cells || npara >= CHUNK / 4
+                 || constants_size(est_con + all_locators) > con_limit;
     asm_line("", "DS", "0F", "");
     for (int k = 0; k < nblock; k++) {
-        /* A large paragraph table can exhaust the constants region with
-         * unused block locators even when the paragraphs themselves fit. */
-        if ((inline_call_cells || npara >= CHUNK / 4) && !used_cb[k]) continue;
+        if (sparse_cb && !used_cb[k]) continue;
         char cl[16], a[24];
         snprintf(cl, sizeof cl, "CB%04d", k); snprintf(a, sizeof a, "A(B%04d)", k);
         asm_line(cl, "DC", a, "a code block's base");
@@ -17050,7 +17063,7 @@ static void generate(void)
      * 8K, or 12K. Past that the assembler fails on every later reference
      * with no hint why; say so here instead, with the size (#36). The
      * estimate ignores alignment, hence the allowance. */
-    if (est_con + est_con / 20 + 256 > con_limit) {
+    if (constants_size(est_con) > con_limit) {
         char m[200];
         snprintf(m, sizeof m, "the program's constants and work areas come to about %ld bytes; "
                  "%ld is what the base registers reach. Fewer or shorter literals, "
