@@ -8699,6 +8699,22 @@ static void gen_blank_when_zero(const Sym *sy, Node *sub, const char *op)
     asm_line(lz, "DS", "0H", "");
 }
 
+/* The store can cross a data-base window, since its displacement names
+ * the first byte. For a separate sign fixup, use that same start address. */
+static void gen_unsigned_sign(const Sym *sy, Node *sub, const char *mask, const char *why)
+{
+    char b[96];
+    int last = sy->elem - 1;
+    int crosses_base = !sub && sy->offset % CHUNK + last >= CHUNK;
+    if (crosses_base) {
+        snprintf(b, sizeof b, "6,%s", sy->label);
+        asm_line("", "LA", b, "start of the field crossing a base window");
+    }
+    if (sub || crosses_base) snprintf(b, sizeof b, "%d(6),%s", last, mask);
+    else                     snprintf(b, sizeof b, "%s+%d,%s", sy->label, last, mask);
+    asm_line("", "OI", b, why);
+}
+
 /* Store from any packed operand -- the tail of a work area, sized to the
  * value, as the expression code leaves it. The editing, wide and SIGN-clause
  * stores read a whole 16-byte area, so they get one. */
@@ -8738,9 +8754,7 @@ static void gen_store_op(const Sym *sy, Node *sub, const char *op)
             snprintf(b, sizeof b, "%s,%s", f, op);
             asm_line("", "UNPK", b, "packed -> zoned");
             if (!sy->is_signed) {
-                if (sub) snprintf(b, sizeof b, "%d(6),X'F0'", sy->elem - 1);
-                else     snprintf(b, sizeof b, "%s+%d,X'F0'", sy->label, sy->elem - 1);
-                asm_line("", "OI", b, "unsigned: force an F zone");
+                gen_unsigned_sign(sy, sub, "X'F0'", "unsigned: force an F zone");
             }
             break;
         case U_COMP3:
@@ -8760,9 +8774,7 @@ static void gen_store_op(const Sym *sy, Node *sub, const char *op)
         snprintf(b, sizeof b, "%s,%s", f, op);
         asm_line("", "UNPK", b, "packed -> zoned");
         if (!sy->is_signed) {
-            if (sub) snprintf(b, sizeof b, "%d(6),X'F0'", sy->elem - 1);
-            else     snprintf(b, sizeof b, "%s+%d,X'F0'", sy->label, sy->elem - 1);
-            asm_line("", "OI", b, "unsigned: force an F zone");
+            gen_unsigned_sign(sy, sub, "X'F0'", "unsigned: force an F zone");
         }
         break;
     case U_COMP3:
@@ -8773,9 +8785,7 @@ static void gen_store_op(const Sym *sy, Node *sub, const char *op)
             /* ZAP leaves a C sign; an unsigned packed item carries F, which
                matters the moment the field is compared byte-wise -- an ISAM
                key, for instance. */
-            if (sub) snprintf(b, sizeof b, "%d(6),X'0F'", sy->elem - 1);
-            else     snprintf(b, sizeof b, "%s+%d,X'0F'", sy->label, sy->elem - 1);
-            asm_line("", "OI", b, "unsigned: force an F sign");
+            gen_unsigned_sign(sy, sub, "X'0F'", "unsigned: force an F sign");
         }
         break;
     case U_COMP:

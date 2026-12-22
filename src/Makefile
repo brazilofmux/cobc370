@@ -57,6 +57,11 @@ test: cobc370
 	@grep -q 'not on its boundary' $(T)/ucomp.asm || (echo "UCOMP still uses LH on an odd offset"; exit 1)
 	@echo "--- BLANK WHEN ZERO skips the UNPK when the value is zero ---"
 	@grep -q 'then spaces' $(T)/bwzdisp.asm || (echo "BWZDISP missing space fill"; exit 1)
+	@echo "--- unsigned sign fixups reach the low byte across a base window ---"
+	@f=$$(mktemp); trap 'rm -f "$$f"' EXIT; \
+	 ./cobc370 $(T)/zonecross.cbl -o "$$f" && \
+	 grep -q "OI *7(6),X'F0'" "$$f" && \
+	 grep -q "OI *3(6),X'0F'" "$$f"
 	@echo "--- a D in column 7 is a comment ---"
 	@! grep -q "DEBUG" $(T)/dline.asm || (echo "DLINE compiled a debugging line"; exit 1)
 	@echo "--- a 40-character MOVE literal is stored whole ---"
