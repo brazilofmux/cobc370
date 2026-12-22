@@ -184,6 +184,12 @@ test: cobc370
 	 ./cobc370 $(T)/condbase.cbl -o "$$f" && \
 	 awk '/CLC +D0001\(8\),D0003/ { valid = prev ~ /USING WSC0000,/ } \
 	      { prev = $$0 } END { exit !valid }' "$$f"
+	@echo "--- shallow IFs can fill multiple condition blocks ---"
+	@d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
+	 for count in 128 129 4096 4097; do \
+	   awk -v count=$$count -f $(T)/manyconds.awk > "$$d/manycond.cbl" && \
+	   ./cobc370 "$$d/manycond.cbl" -o "$$d/manycond.asm" || exit 1; \
+	 done
 	@echo "--- -MMD names the copybooks a compile opened ---"
 	@f=$$(mktemp); ./cobc370 $(T)/copytest.cbl -I $(T) -o /dev/null -MMD -MF $$f -MT copytest.asm; \
 	 d=$$(cat $$f); rm -f $$f; \

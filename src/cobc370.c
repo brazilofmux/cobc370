@@ -1136,14 +1136,22 @@ typedef struct Cond {
     int  sw_bit, sw_on; /* C_SWITCH: which UPSI bit, and which way round */
 } Cond;
 
-#define MAXCOND 4096                 /* for the whole program, like MAXSTMT */
-static Cond conds[MAXCOND];
+#define MAXCOND 32768                /* for the whole program, like MAXSTMT */
+#define CONDS_PER_BLOCK 128
+static Cond *cond_blocks[MAXCOND / CONDS_PER_BLOCK];
 static int ncond;
 
 static Cond *cnode(int kind)
 {
     if (ncond >= MAXCOND) limit("too many conditions in the program");
-    Cond *c = &conds[ncond++];
+    /* Condition trees keep their child pointers while new nodes are parsed. */
+    int block = ncond / CONDS_PER_BLOCK;
+    if (!cond_blocks[block]) {
+        cond_blocks[block] = calloc(CONDS_PER_BLOCK, sizeof *cond_blocks[block]);
+        if (!cond_blocks[block]) limit("not enough storage for conditions");
+    }
+    Cond *c = &cond_blocks[block][ncond % CONDS_PER_BLOCK];
+    ncond++;
     memset(c, 0, sizeof *c);
     c->kind = kind;
     return c;
