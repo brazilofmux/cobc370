@@ -9682,6 +9682,29 @@ static int packed_lit_operand(const char *digits, int litscale, int scale, char 
     return 1;
 }
 
+/* Fill a positive number of bytes at R1. The moving pointer lets the MVCs
+ * propagate a seeded space across a receiver larger than one displacement. */
+static void gen_space_fill_r1(int bytes)
+{
+    char b[64];
+    int remaining = bytes - 1;
+    asm_line("", "MVI", "0(1),C' '", "seed the space fill");
+    if (remaining >= 256) {
+        load_int(15, remaining / 256, "number of 256-byte pieces");
+        char loop[16];
+        snprintf(loop, sizeof loop, "L%04d", ++genlabel);
+        asm_line(loop, "MVC", "1(256,1),0(1)", "propagate the space");
+        asm_line("", "LA", "1,256(,1)", "next piece");
+        snprintf(b, sizeof b, "15,%s", loop);
+        asm_line("", "BCT", b, "");
+        remaining %= 256;
+    }
+    if (remaining) {
+        snprintf(b, sizeof b, "1(%d,1),0(1)", remaining);
+        asm_line("", "MVC", b, "fill the last piece");
+    }
+}
+
 /* Alphanumeric move: left justified, space filled, truncated on the right.
  * Groups move as bytes, which is why a group MOVE is alphanumeric whatever
  * its subordinates are. */
@@ -9784,8 +9807,6 @@ static void gen_move_alpha(const Sym *d, Node *dsub, const Sym *sv, Node *ssub)
     if (dn > n) {
         int rest = dn - n;
         if (rest > 257) {
-            /* Seed a space, then propagate it with bounded MVCs. Use a moving
-             * address so the padding can extend beyond a 4K displacement. */
             if (dsub) snprintf(b, sizeof b, "1,%d(,6)", n);
             else      snprintf(b, sizeof b, "1,%s", d->label);
             asm_line("", "LA", b, "address for long space fill");
@@ -9793,18 +9814,7 @@ static void gen_move_alpha(const Sym *d, Node *dsub, const Sym *sv, Node *ssub)
                 snprintf(b, sizeof b, "1,%d(,1)", n);
                 asm_line("", "LA", b, "skip the copied bytes");
             }
-            asm_line("", "MVI", "0(1),C' '", "seed the space fill");
-            load_int(15, (rest - 1) / 256, "number of 256-byte pieces");
-            char loop[16];
-            snprintf(loop, sizeof loop, "L%04d", ++genlabel);
-            asm_line(loop, "MVC", "1(256,1),0(1)", "propagate the space");
-            asm_line("", "LA", "1,256(,1)", "next piece");
-            snprintf(b, sizeof b, "15,%s", loop);
-            asm_line("", "BCT", b, "");
-            if ((rest - 1) % 256) {
-                snprintf(b, sizeof b, "1(%d,1),0(1)", (rest - 1) % 256);
-                asm_line("", "MVC", b, "fill the last piece");
-            }
+            gen_space_fill_r1(rest);
             return;
         }
         if (dsub) snprintf(b, sizeof b, "%d(6),C' '", n);
@@ -15711,6 +15721,23 @@ static void generate(void)
                 }
                 if (st->imm == 2) {
                     int dn = st->dsub ? d->elem : d->bytes;
+                    if (dn > 256 && !d->edited && !d->just && (st->dsub || !var_len(d))) {
+                        /* The literal itself fits one MVC. Keep just those
+                         * bytes in the constant pool and fill the tail. */
+                        char fd[64];
+                        field_ref(d, st->dsub, 0, 6, fd, sizeof fd);
+                        snprintf(b, sizeof b, "1,%s", fd);
+                        asm_line("", "LA", b, "long literal MOVE destination");
+                        if (st->litlen) {
+                            const char *sl = intern_str(st->lit, st->litlen, st->litlen);
+                            snprintf(b, sizeof b, "0(%d,1),%s", st->litlen, sl);
+                            asm_line("", "MVC", b, "copy only the literal bytes");
+                            snprintf(b, sizeof b, "1,%d(,1)", st->litlen);
+                            asm_line("", "LA", b, "skip the copied bytes");
+                        }
+                        gen_space_fill_r1(dn - st->litlen);
+                        break;
+                    }
                     if (dn > 256) die("MVC is limited to 256 bytes");
                     const char *sl;
                     if (d->edited && d->is_alpha) {
