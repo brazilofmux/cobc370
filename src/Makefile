@@ -64,6 +64,12 @@ test: cobc370
 	 grep -q "OI *3(6),X'0F'" "$$f"
 	@echo "--- a D in column 7 is a comment ---"
 	@! grep -q "DEBUG" $(T)/dline.asm || (echo "DLINE compiled a debugging line"; exit 1)
+	@echo "--- LINKAGE references select their parameter and 4K window ---"
+	@f=$$(mktemp); trap 'rm -f "$$f"' EXIT; \
+	 ./cobc370 $(T)/linkwindow.cbl -o "$$f" && \
+	 grep -q 'USING LS0000+4096,' "$$f" && \
+	 grep -q 'USING LS0000+8192,' "$$f" && \
+	 grep -q 'USING LS0001+4096,' "$$f"
 	@echo "--- a 40-character MOVE literal is stored whole ---"
 	@grep -q "CL40'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB'" $(T)/movelit.asm \
 	    || (echo "MOVELIT constant truncated"; exit 1)

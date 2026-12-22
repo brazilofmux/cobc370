@@ -7596,6 +7596,7 @@ static const char *ds_len(char *buf, size_t n, char type, int len)
 #define NBASE 2
 static const int base_reg[NBASE] = { 8, 9 };
 static int base_chunk[NBASE] = { -9999, -9999 };
+static int base_displacement[NBASE];
 static int base_next;
 /* How many of them are in use. WORKING-STORAGE that fits one chunk, with no
  * LINKAGE SECTION, needs one base -- which is nearly every program -- and
@@ -7619,13 +7620,14 @@ static void reset_bases(void)
 
 /* Areas are numbered: 0.. are WORKING-STORAGE chunks, and -(n+1) is LINKAGE
  * area n, whose base cell holds an address the caller supplied rather than one
- * of our own. Same mechanism either way -- load a cell, USING, DROP on reset. */
+ * of our own. The displacement identifies a 4K window inside that parameter. */
 #define LINK_AREA(n) (-((n) + 1))
 
-static void need_base(int area)
+static void need_base(int area, int displacement)
 {
     char b[64];
-    for (int i = 0; i < nbase_live; i++) if (base_chunk[i] == area) return;
+    for (int i = 0; i < nbase_live; i++)
+        if (base_chunk[i] == area && base_displacement[i] == displacement) return;
     int slot = base_next % nbase_live;
     base_next++;
     if (base_chunk[slot] != -9999) {
@@ -7636,7 +7638,18 @@ static void need_base(int area)
         int a = -area - 1;
         snprintf(b, sizeof b, "%d,PBL%04d", base_reg[slot], a);
         asm_line("", "L", b, "parameter address");
-        snprintf(b, sizeof b, "LS%04d,%d", a, base_reg[slot]);
+        /* Advance from the caller's pointer without another scratch register
+         * or changing the condition code. An LA displacement is at most 4095. */
+        for (int remaining = displacement; remaining > 0; ) {
+            int step = remaining < CHUNK ? remaining : CHUNK - 1;
+            snprintf(b, sizeof b, "%d,%d(,%d)", base_reg[slot], step, base_reg[slot]);
+            asm_line("", "LA", b, "advance within caller's storage");
+            remaining -= step;
+        }
+        if (displacement)
+            snprintf(b, sizeof b, "LS%04d+%d,%d", a, displacement, base_reg[slot]);
+        else
+            snprintf(b, sizeof b, "LS%04d,%d", a, base_reg[slot]);
         asm_line("", "USING", b, "");
     } else {
         snprintf(b, sizeof b, "%d,BL%04d", base_reg[slot], area);
@@ -7645,12 +7658,13 @@ static void need_base(int area)
         asm_line("", "USING", b, "");
     }
     base_chunk[slot] = area;
+    base_displacement[slot] = displacement;
 }
 
 static void need_sym_base(const Sym *sy)
 {
-    if (sy->linkage) need_base(LINK_AREA(sy->link_area));
-    else             need_base(sy->offset / CHUNK);
+    if (sy->linkage) need_base(LINK_AREA(sy->link_area), sy->offset / CHUNK * CHUNK);
+    else             need_base(sy->offset / CHUNK, 0);
 }
 
 /* ED patterns, emitted as hex constants. */
