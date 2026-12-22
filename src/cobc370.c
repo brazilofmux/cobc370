@@ -1108,6 +1108,7 @@ typedef struct Node {
     int litscale;
     int litlen;         /* N_STR */
     int fig;            /* N_STR: a figurative constant; for FIG_ALL, lit is the unit */
+    int literal_signed; /* N_LIT had an explicit sign, before scaling */
     struct Node *sub;   /* subscript list on an N_SYM reference */
     struct Node *next;  /* the next subscript of a multi-dimensional reference */
     struct Node *l, *r;
@@ -4510,6 +4511,7 @@ static Node *parse_primary(void)
         Node *n = node(N_LIT);
         const char *dot = strchr(tok.text, '.');
         n->litscale = dot ? (int)strlen(dot + 1) : 0;
+        n->literal_signed = tok.text[0] == '+' || tok.text[0] == '-';
         scale_literal(tok.text, n->litscale, n->lit, sizeof n->lit);
         next();
         return n;
@@ -4532,7 +4534,12 @@ static Node *parse_primary(void)
 static Node *parse_unary(void)
 {
     if (is("-")) { next(); Node *n = node(N_NEG); n->l = parse_unary(); return n; }
-    if (is("+")) { next(); return parse_unary(); }
+    if (is("+")) {
+        next();
+        Node *n = parse_unary();
+        if (n->kind == N_LIT) n->literal_signed = 1;
+        return n;
+    }
     return parse_primary();
 }
 
@@ -11742,12 +11749,20 @@ static void gen_cond(Cond *c, int label, int jump_if_true)
             const Sym *ls = &syms[L->sym];
             int n = L->sub ? ls->elem : ls->bytes;
             char fl[64], fr[64];
-            Node zero;
+            Node text;
             if (R->kind == N_LIT && R->fig == FIG_ZERO) {
                 /* IF X = ZERO on an alphanumeric item: ALL '0' (II-42). */
-                memset(&zero, 0, sizeof zero);
-                zero.kind = N_STR; zero.fig = FIG_ALL; strcpy(zero.lit, "0"); zero.litlen = 1;
-                R = &zero;
+                text = *R;
+                text.kind = N_STR; text.fig = FIG_ALL; text.litlen = 1;
+                R = &text;
+            } else if (R->kind == N_LIT && R->fig == FIG_NONE && R->litscale == 0
+                       && !R->literal_signed && R->lit[0] != '-') {
+                /* An unsigned integer literal compared with text (II-42)
+                 * contributes its displayed digits, including leading zeros.
+                 * A bare 0 is one digit; only figurative ZERO repeats. */
+                text = *R;
+                text.kind = N_STR; text.litlen = (int)strlen(text.lit);
+                R = &text;
             }
             if (R->kind == N_STR && !R->fig && R->litlen > n) {
                 /* A literal longer than the item: the item is space-padded to
