@@ -55,6 +55,10 @@ test: cobc370
 	@grep -q 'COMP-3' $(T)/gusage.asm || (echo "GUSAGE not packed"; exit 1)
 	@echo "--- unaligned COMP goes through DWK, not LH on the field ---"
 	@grep -q 'not on its boundary' $(T)/ucomp.asm || (echo "UCOMP still uses LH on an odd offset"; exit 1)
+	@f=$$(mktemp); trap 'rm -f "$$f"' EXIT; \
+	 ./cobc370 $(T)/unesub.cbl -o "$$f" && \
+	 grep -q 'LH .*6,DWK.*subscript' "$$f" && \
+	 grep -q 'L .*6,DWK.*subscript' "$$f"
 	@echo "--- BLANK WHEN ZERO skips the UNPK when the value is zero ---"
 	@grep -q 'then spaces' $(T)/bwzdisp.asm || (echo "BWZDISP missing space fill"; exit 1)
 	@echo "--- unsigned sign fixups reach the low byte across a base window ---"

@@ -7742,6 +7742,8 @@ static int binary_lit_value(const char *digits, int litscale, int scale, long *o
     return 1;
 }
 
+static void gen_comp_load_r(const Sym *sy, Node *sub, int reg, const char *comment);
+
 /* Leave (subscript - 1) in reg, as a binary integer. */
 static void gen_subscript(Node *sub, int reg)
 {
@@ -7790,8 +7792,7 @@ static void gen_subscript(Node *sub, int reg)
     need_sym_base(sy);
     switch (sy->usage) {
     case U_COMP:
-        snprintf(b, sizeof b, "%d,%s", reg, sy->label);
-        asm_line("", sy->bytes == 2 ? "LH" : "L", b, "subscript");
+        gen_comp_load_r(sy, NULL, reg, "subscript");
         break;
     case U_DISPLAY:
         snprintf(b, sizeof b, "DWK(8),%s(%d)", sy->label, sy->bytes);
@@ -8075,19 +8076,19 @@ static int comp_rx_aligned(const Sym *sy)
     return sy->elem > 0 && sy->offset % sy->elem == 0;
 }
 
-static void gen_comp_load_r(const Sym *sy, Node *sub, int reg)
+static void gen_comp_load_r(const Sym *sy, Node *sub, int reg, const char *comment)
 {
     char b[96], f[64];
     if (comp_rx_aligned(sy)) {
         field_ref(sy, sub, 0, 7, f, sizeof f);
         snprintf(b, sizeof b, "%d,%s", reg, f);
-        asm_line("", sy->elem == 2 ? "LH" : "L", b, "");
+        asm_line("", sy->elem == 2 ? "LH" : "L", b, comment);
     } else {
         field_ref_m(sy, sub, FR_SS_NOLEN, sy->elem, 7, f, sizeof f);
         snprintf(b, sizeof b, "DWK(%d),%s", sy->elem, f);
         asm_line("", "MVC", b, "COMP, not on its boundary");
         snprintf(b, sizeof b, "%d,DWK", reg);
-        asm_line("", sy->elem == 2 ? "LH" : "L", b, "");
+        asm_line("", sy->elem == 2 ? "LH" : "L", b, comment);
     }
 }
 
@@ -8131,7 +8132,7 @@ static void gen_load(const Sym *sy, Node *sub, const char *wk)
         asm_line("", "ZAP", b, "");
         break;
     case U_COMP:
-        gen_comp_load_r(sy, sub, 2);
+        gen_comp_load_r(sy, sub, 2, "");
         asm_line("", "CVD", "2,DWK", "binary -> packed");
         snprintf(b, sizeof b, "%s(16),DWK(8)", wk);
         asm_line("", "ZAP", b, "");
@@ -9169,7 +9170,7 @@ static void gen_load_t(const Sym *sy, Node *sub, const char *wk, int len)
         asm_line("", "ZAP", b, "");
         break;
     case U_COMP:
-        gen_comp_load_r(sy, sub, 2);
+        gen_comp_load_r(sy, sub, 2, "");
         asm_line("", "CVD", "2,DWK", "binary -> packed");
         snprintf(b, sizeof b, "%s,DWK(8)", t);
         asm_line("", "ZAP", b, "");
@@ -11972,7 +11973,7 @@ static void emit_move(const Sym *d, Node *dsub, const Sym *sv, Node *ssub)
          * through decimal and truncates to the receiving PICTURE (12340 into
          * a S9(3) COMP is 340, measured), so that case takes the general
          * path. */
-        gen_comp_load_r(sv, ssub, 2);
+        gen_comp_load_r(sv, ssub, 2, "");
         gen_comp_store_r(d, dsub, 2);
         return;
     }
@@ -15842,7 +15843,7 @@ static void generate(void)
                     if (!st->imm && syms[st->src].usage == U_COMP && syms[st->src].scale == d->scale) {
                         const Sym *sv = &syms[st->src];
                         need_sym_base(d); need_sym_base(sv);
-                        gen_comp_load_r(d, st->dsub, 2);
+                        gen_comp_load_r(d, st->dsub, 2, "");
                         if (comp_rx_aligned(sv)) {
                             field_ref(sv, st->ssub, 0, 7, fop, sizeof fop);
                             snprintf(b, sizeof b, "2,%s", fop);
@@ -15850,7 +15851,7 @@ static void generate(void)
                                                        : (st->op == ST_ADD ? "A"  : "S"),
                                      b, "binary, same scale: in the register");
                         } else {
-                            gen_comp_load_r(sv, st->ssub, 3);
+                            gen_comp_load_r(sv, st->ssub, 3, "");
                             asm_line("", st->op == ST_ADD ? "AR" : "SR", "2,3",
                                      "binary, same scale: in the register");
                         }
@@ -15867,7 +15868,7 @@ static void generate(void)
                     }
                     if (op) {
                         need_sym_base(d);
-                        gen_comp_load_r(d, st->dsub, 2);
+                        gen_comp_load_r(d, st->dsub, 2, "");
                         snprintf(b, sizeof b, "2,%s", fop);
                         asm_line("", op, b, "binary, same scale: in the register");
                         gen_comp_store_r(d, st->dsub, 2);
