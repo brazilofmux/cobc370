@@ -11517,6 +11517,8 @@ static void gen_cond(Cond *c, int label, int jump_if_true)
     case C_NOT:
         gen_cond(c->cl, label, !jump_if_true);
         return;
+    /* A short-circuit edge can skip the right operand's base loads. At the
+     * join neither predecessor's data bases can be assumed to be live. */
     case C_AND:
         if (!jump_if_true) { gen_cond(c->cl, label, 0); gen_cond(c->cr, label, 0); }
         else {
@@ -11524,6 +11526,7 @@ static void gen_cond(Cond *c, int label, int jump_if_true)
             gen_cond(c->cl, skip, 0);
             gen_cond(c->cr, label, 1);
             snprintf(l, sizeof l, "L%04d", skip); asm_line(l, "DS", "0H", "");
+            reset_bases();
         }
         return;
     case C_OR:
@@ -11533,6 +11536,7 @@ static void gen_cond(Cond *c, int label, int jump_if_true)
             gen_cond(c->cl, skip, 1);
             gen_cond(c->cr, label, 0);
             snprintf(l, sizeof l, "L%04d", skip); asm_line(l, "DS", "0H", "");
+            reset_bases();
         }
         return;
     case C_SWITCH: {

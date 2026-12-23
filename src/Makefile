@@ -59,6 +59,13 @@ test: cobc370
 	@echo "--- a 40-character MOVE literal is stored whole ---"
 	@grep -q "CL40'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB'" $(T)/movelit.asm \
 	    || (echo "MOVELIT constant truncated"; exit 1)
+	@echo "--- both short-circuit joins reload the data bases before comparing ---"
+	@f=$$(mktemp); trap 'rm -f "$$f"' EXIT; \
+	 ./cobc370 $(T)/basejoin.cbl -o "$$f" && \
+	 awk '/^L[0-9]+[[:space:]]+DS[[:space:]]+0H/ { loads = 0 } \
+	      /^[[:space:]]+L[[:space:]]+[89],BL/ { ++loads } \
+	      /CLC .*unsigned zoned/ { if (loads != 2) exit 1; ++joins } \
+	      END { if (joins != 2) exit 1 }' "$$f"
 	@echo "--- bad input must be rejected, not silently accepted ---"
 	@# Assert a nonzero exit rather than matching wording, and use fixtures
 	@# that cannot become valid as coverage grows: an undeclared name and a
