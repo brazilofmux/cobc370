@@ -15699,8 +15699,15 @@ static void generate(void)
                         int dn = st->dsub ? d->elem : d->bytes;
                         int sn = st->ssub ? sv->elem : sv->bytes;
                         int cp = dn < sn ? dn : sn;
+                        int skip = 0;
                         char fs2[64], fdr[64];
                         if (dn > 256 || cp > 256) die("that move needs a loop");
+                        /* Truncate the leading characters of an elementary
+                         * alphanumeric sender. Preserve the group and edited
+                         * sending forms handled by this older path. */
+                        if (!sv->is_group && !sv->is_alphabetic && !sv->edited
+                            && (st->ssub || !var_len(sv)))
+                            skip = sn - cp;
                         need_sym_base(d); need_sym_base(sv);
                         /* Address the receiver through R1 so the offsets below
                          * are plain displacements. Doing the arithmetic on the
@@ -15717,6 +15724,23 @@ static void generate(void)
                             }
                         }
                         field_ref_m(sv, st->ssub, FR_SS_NOLEN, cp, 7, fs2, sizeof fs2);
+                        if (skip && !st->ssub && skip < CHUNK - sv->offset % CHUNK) {
+                            snprintf(fs2, sizeof fs2, "%s+%d", sv->label, skip);
+                        } else if (skip) {
+                            /* An indexed sender already has its address in R7.
+                             * Take the address for a direct sender that crosses
+                             * its base window before forming the MVC operand. */
+                            if (!st->ssub) {
+                                snprintf(b, sizeof b, "7,%s", fs2);
+                                asm_line("", "LA", b, "address of the sending item");
+                            }
+                            while (skip >= CHUNK) {
+                                snprintf(b, sizeof b, "7,%d(,7)", CHUNK - 1);
+                                asm_line("", "LA", b, "skip leading digits");
+                                skip -= CHUNK - 1;
+                            }
+                            snprintf(fs2, sizeof fs2, "%d(7)", skip);
+                        }
                         snprintf(b, sizeof b, "%d(%d,1),%s", dn - cp, cp, fs2);
                         asm_line("", "MVC", b, "alphanumeric into a numeric item");
                         break;
