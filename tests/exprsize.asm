@@ -1124,7 +1124,7 @@ SPIELOOP LTR   4,4
          BZ    SPIEFND
          L     6,0(,3)             this statement's offset
          CR    6,2
-         BH    SPIEFND             past it: the previous one is the ans
+         BNL   SPIEFND             not before it: the previous one
          LH    5,4(,3)
          LA    3,8(,3)
          BCTR  4,0

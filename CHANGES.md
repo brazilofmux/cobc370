@@ -7,6 +7,21 @@ names the cobc370 commit it was built from, so `git log` between two
 entries has the detail. Tests: how many compile on the guest byte-identical
 to the host compiler, which is what the port sweep checks.
 
+## Unreleased
+
+- **Larger programs**, from Brian Holman's port of the Federal Service
+  Directory: 16,384 data items (was 1,024), 24,576 statements or 49,152
+  with `-s` (4,096), 4,096 paragraphs (1,024), 32,768 conditions and
+  32,768 expression operands and operators (4,096 of each), 256 halfword
+  constants (64). The big tables are now allocated as they fill.
+- The constants region holds more: in a program with many CALLs, their
+  parameter lists are kept beside the code; in one of 2,048 statements or
+  more, so are the cells PERFORM and GO TO use; and addresses nothing
+  refers to are left out. Also by Brian Holman.
+- A program check in the last instruction of a statement is reported with
+  that statement's line; the next one's was given. So is one past source
+  line 32,767.
+
 ## 2026-12-24 -- silent storage faults, and fixes from the FSD port
 
 `f52b918`, SHA256 `2ab5384b58f591df…`, 673,200 bytes, 211 tests.

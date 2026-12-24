@@ -247,6 +247,26 @@ test: cobc370
 	 awk -v count=257 -f $(T)/halfwordpool.awk > "$$d/pool.cbl" || exit 1; \
 	 ./cobc370 "$$d/pool.cbl" -o "$$d/pool.asm" 2>"$$d/error"; rc=$$?; \
 	 test $$rc -eq 16 && grep -q 'too many halfword constants' "$$d/error"
+	@echo "--- the statement table: up to 24,576 with line numbers, 49,152 with -s ---"
+	@d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
+	 for count in 127 128 129 4097 24576 24577 49152 49153; do \
+	   awk -v count=$$count -f $(T)/manystmts.awk > "$$d/m.cbl"; \
+	   ./cobc370 "$$d/m.cbl" -o /dev/null 2> "$$d/e1"; r1=$$?; \
+	   ./cobc370 "$$d/m.cbl" -s -o /dev/null 2> "$$d/e2"; r2=$$?; \
+	   w1=0; w2=0; \
+	   if [ $$count -gt 24576 ]; then w1=16; grep -q 'compile with -s\|too many statements' "$$d/e1" || exit 1; fi; \
+	   if [ $$count -gt 49152 ]; then w2=16; grep -q 'too many statements' "$$d/e2" || exit 1; fi; \
+	   [ $$r1 -eq $$w1 ] && [ $$r2 -eq $$w2 ] || { echo "  $$count statements: rc $$r1 and $$r2"; exit 1; }; \
+	 done
+	@echo "--- the data-item table: up to 16,384 ---"
+	@d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
+	 for count in 124 125 1022 1023 16378; do \
+	   awk -v count=$$count -f $(T)/manysyms.awk > "$$d/m.cbl" && \
+	   ./cobc370 "$$d/m.cbl" -o "$$d/m.asm" && grep -q 'RETURN-CODE PIC' "$$d/m.asm" || exit 1; \
+	 done; \
+	 awk -v count=16379 -f $(T)/manysyms.awk > "$$d/m.cbl"; \
+	 ./cobc370 "$$d/m.cbl" -o /dev/null 2> "$$d/e"; \
+	 rc=$$?; test $$rc -eq 16 && grep -q 'too many data items' "$$d/e"
 	@if command -v python3 >/dev/null 2>&1; then python3 -I ../bin/cobc-manual check; \
 	 else echo "  manual: no python3 here, so its examples are not checked"; fi
 

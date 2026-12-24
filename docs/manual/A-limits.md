@@ -61,7 +61,7 @@ the next line.
 
 | What | Limit |
 |---|---|
-| Data description entries, 88s and indexes included | 1024 |
+| Data description entries, 88s, indexes and the compiler's own included | 16384 |
 | Levels of groups within a record | 32 |
 | Files | 16 |
 | Items in the LINKAGE SECTION; names in `PROCEDURE DIVISION USING` | 64 |
@@ -73,10 +73,9 @@ the next line.
 
 | What | Limit |
 |---|---|
-| Paragraphs and sections | 4096, subject to statement and code limits |
-| Statements | 4096 |
-| Conditions across the program | 32768, subject to compiler storage |
-| Expression nodes across the program | 32768, subject to compiler storage |
+| Paragraphs and sections | 4096 |
+| Statements, paragraph-names and the compiler's own included | 24576; 49152 with `-s` |
+| Conditions; operands and operators in expressions | 32768 of each |
 | `PERFORM` statements | 16384 |
 | Declarative sections; files named in one `USE` | 16; 8 |
 | Levels of qualification, `A OF B OF C` | 4 |
@@ -107,7 +106,7 @@ the next line.
 | Nesting of `COPY` | 4 |
 | Pairs in one `REPLACING` | 16 |
 | Numeric constants; nonnumeric constants | 2048 of each |
-| Fullword constants; halfword constants; edit patterns | 1024; 64; 64 |
+| Fullword constants; halfword constants; edit patterns | 1024; 256; 64 |
 | Code blocks of 4096 bytes | 8192 |
 | Errors reported before the compile stops | 30 |
 
