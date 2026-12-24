@@ -73,11 +73,15 @@ def awswrap(src, dst):
 def main():
     os.makedirs(f'{WORK}/src', exist_ok=True)
     os.makedirs(f'{WORK}/ref', exist_ok=True)
-    members = []
+    members = []; long = 0
     for f in sorted(glob.glob(f'{REPO}/tests/*.cbl')):
         b = os.path.basename(f)[:-4]
         if b.startswith('bad-'): continue
         m = b.upper()
+        if len(m) > 8:          # a member name: ZONEDWIDTH is ZONEDW01
+            long += 1
+            m = f'{m[:6]}{long:02d}'
+        if m in members: sys.exit(f'two tests would be member {m}')
         members.append(m)
         open(f'{WORK}/src/{m}', 'w').write(open(f).read())
         sh(f'{REPO}/src/cobc370', f, '-I', f'{REPO}/tests', '-o', f'{WORK}/ref/{m}.asm')

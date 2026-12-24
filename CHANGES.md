@@ -7,7 +7,17 @@ names the cobc370 commit it was built from, so `git log` between two
 entries has the detail. Tests: how many compile on the guest byte-identical
 to the host compiler, which is what the port sweep checks.
 
-## Unreleased
+## 2026-12-24 -- silent storage faults, and fixes from the FSD port
+
+`f52b918`, SHA256 `2ab5384b58f591df…`, 673,200 bytes, 211 tests.
+COBC370.aws SHA256 `3436d9305a67c446…`, 673,375 bytes.
+
+Worth taking if you use tables: several faults that wrote or compared the
+wrong storage without a message are fixed. Look for an OCCURS on an
+elementary item that is edited, `COMP`, signed with a SIGN clause, or
+signed and over 16 digits; and for `AND`/`OR` conditions in programs with
+more than 4K of data. Brian Holman's port of the Federal Service
+Directory found the first of them and brought most of the fixes.
 
 - Report VALUE ZERO in a numeric or numeric-edited field is the number,
   moved and edited as IKFCBL00 does it: `PIC ZZ9 VALUE ZERO` prints `  0`,
