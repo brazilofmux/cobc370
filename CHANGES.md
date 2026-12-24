@@ -14,7 +14,18 @@ to the host compiler, which is what the port sweep checks.
   where it printed `000`. VALUE SPACE there is a caution, and zero.
 - The manual's PDF, `cobc370-manual.pdf`, is in cobc370-mvs.zip (it was
   added to the 2026-12-13 zip after release), and `make mvs` puts it there.
-- Four fixes by Brian Holman, from porting the Federal Service Directory:
+- **Storing into an item that itself has OCCURS could overwrite its
+  neighbours, silently.** A number stored in an edited item
+  (`05 E PIC ZZ,ZZ9 OCCURS 2`) by MOVE or arithmetic wrote the whole
+  table's length; larger tables were refused. A literal or ZERO moved to
+  `PIC S9(4) COMP OCCURS 2` wrote a fullword, so the element got zero and
+  the next item the value. An OCCURS on a group above was always right.
+- Zero in an asterisk picture with no 9 keeps its decimal point, as
+  IKFCBL00 prints it: `**,***.**` is `******.**`, where it was all
+  asterisks.
+- ADD and SUBTRACT of packed items at one scale assemble when the sender,
+  the table and the subscript are in three different 4K windows.
+- Fixes by Brian Holman, from porting the Federal Service Directory:
   - A compound condition with a skipped operand (`A AND (B OR C) AND D`)
     could compare the wrong storage, silently, when its items were more
     than 4K apart. The data bases are now reloaded where the paths rejoin.
@@ -26,6 +37,14 @@ to the host compiler, which is what the port sweep checks.
     to assemble.
   - A long literal in a MOVE no longer runs the generated comment into
     column 72, where the assembler dropped the next instruction.
+  - Unsigned DISPLAY MOVEs between a table and a plain item, and unsigned
+    results stored in an item that crosses a 4K boundary, assemble.
+  - LINKAGE items past the first 4K of their parameter can be used.
+  - A MOVE that space-fills more than 256 bytes, from an item or a
+    literal, is compiled; it was refused. A fill crossing a 4K boundary
+    assembles.
+  - A COMP subscript off its boundary is moved to aligned storage first,
+    as other COMP references are.
 
 ## 2026-12-13 -- the reference manual
 

@@ -347,37 +347,22 @@ L0016    DS    0H
          BALR  14,15
 T0033    DS    0H
 * MOVE 11 -> T-H
-         ZAP   PWK1(16),K0009+14(2)  literal
-         ZAP   DWK(8),PWK1(16)
-         SRP   DWK(8),11,0         drop the digits past the picture
-         SRP   DWK(8),53,0
-         CVB   2,DWK               packed -> binary
          LA    6,0                 subscript-1
          MH    6,H0001             times element size
          LA    6,D0011(6)          element address
-         STH   2,0(,6)
+         MVC   0(2,6),FC008+2      a binary constant
 T0034    DS    0H
 * MOVE -22 -> T-H
-         ZAP   PWK1(16),K0010+14(2)  literal
-         ZAP   DWK(8),PWK1(16)
-         SRP   DWK(8),11,0         drop the digits past the picture
-         SRP   DWK(8),53,0
-         CVB   2,DWK               packed -> binary
          LA    6,1                 subscript-1
          MH    6,H0001             times element size
          LA    6,D0011(6)          element address
-         STH   2,0(,6)
+         MVC   0(2,6),FC009+2      a binary constant
 T0035    DS    0H
 * MOVE 33 -> T-H
-         ZAP   PWK1(16),K0011+14(2)  literal
-         ZAP   DWK(8),PWK1(16)
-         SRP   DWK(8),11,0         drop the digits past the picture
-         SRP   DWK(8),53,0
-         CVB   2,DWK               packed -> binary
          LA    6,2                 subscript-1
          MH    6,H0001             times element size
          LA    6,D0011(6)          element address
-         STH   2,0(,6)
+         MVC   0(2,6),FC010+2      a binary constant
 T0036    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(7),S0020
@@ -526,12 +511,6 @@ K0007    EQU   *-6
          DC    PL10'-123456789012345678'
 K0008    EQU   *-15
          DC    PL1'1'
-K0009    EQU   *-14
-         DC    PL2'11'
-K0010    EQU   *-14
-         DC    PL2'-22'
-K0011    EQU   *-14
-         DC    PL2'33'
 H0001    DC    H'2'                element sizes
 FC001    DC    F'12'               binary literals
 FC002    DC    F'-12'
@@ -540,6 +519,9 @@ FC004    DC    F'1234'
 FC005    DC    F'-123456789'
 FC006    DC    F'987654321'
 FC007    DC    F'-1234'
+FC008    DC    F'11'
+FC009    DC    F'-22'
+FC010    DC    F'33'
 S0001    DC    CL10'H-S4 POS ['    nonnumeric constants
 S0002    DC    CL1']'
 S0003    DC    CL10'H-S4 NEG ['

@@ -8572,10 +8572,12 @@ static void gen_vsam_status(const File *f, const char *rpl, const VsFbk *tab)
 static void gen_store_edited(const Sym *sy, Node *sub, const char *wk)
 {
     char b[160], f[64];
+    /* One element: bytes is the whole table when the item itself OCCURS. */
+    int width = sy->elem ? sy->elem : sy->bytes;
     int n = sy->digits / 2 + 1;
     int spare = (2 * n - 1) - sy->digits;          /* 0 or 1 from parity */
     if (sy->need_lead_start && spare == 0) { n++; spare = (2 * n - 1) - sy->digits; }
-    int patlen = 1 + spare + sy->bytes;
+    int patlen = 1 + spare + width;
     if (patlen > PIC_MAXMASK) die("edited field too wide for the ED work area");
 
     unsigned char pat[PIC_MAXMASK];
@@ -8584,7 +8586,7 @@ static void gen_store_edited(const Sym *sy, Node *sub, const char *wk)
     /* The last spare selector turns significance on when the field's own first
        digit position must always print. */
     if (sy->need_lead_start) pat[spare] = 0x21;
-    memcpy(pat + 1 + spare, sy->mask + 1, (size_t)sy->bytes);
+    memcpy(pat + 1 + spare, sy->mask + 1, (size_t)width);
 
     snprintf(b, sizeof b, "EDSRC(%d),%s(16)", n, wk);
     asm_line("", "ZAP", b, "source, sized to the selector count");
@@ -8676,18 +8678,22 @@ static void gen_store_edited(const Sym *sy, Node *sub, const char *wk)
         asm_line(lz, "DS", "0H", "zero: all fill");
         if (sy->fillch == '*') {
             char stars[PIC_MAXMASK];
-            memset(stars, '*', (size_t)sy->bytes); stars[sy->bytes] = 0;
-            snprintf(b, sizeof b, "EDWK+%d(%d),%s", 1 + spare, sy->bytes, intern_str(stars, sy->bytes, sy->bytes));
+            memset(stars, '*', (size_t)width); stars[width] = 0;
+            /* The decimal point is not fill: IKFCBL00 prints **.** for zero. */
+            unsigned char point = host_ebcdic(decimal_is_comma ? ',' : '.');
+            for (int i = 0; i < width; i++)
+                if (sy->mask[1 + i] == point) stars[i] = decimal_is_comma ? ',' : '.';
+            snprintf(b, sizeof b, "EDWK+%d(%d),%s", 1 + spare, width, intern_str(stars, width, width));
             asm_line("", "MVC", b, "asterisks throughout");
         } else {
             use_spcs = 1;
-            snprintf(b, sizeof b, "EDWK+%d(%d),SPCS", 1 + spare, sy->bytes);
+            snprintf(b, sizeof b, "EDWK+%d(%d),SPCS", 1 + spare, width);
             asm_line("", "MVC", b, "");
         }
         asm_line(ld, "DS", "0H", "");
     }
 
-    field_ref_m(sy, sub, FR_SS_LEN, sy->bytes, 6, f, sizeof f);
+    field_ref_m(sy, sub, FR_SS_LEN, width, 6, f, sizeof f);
     snprintf(b, sizeof b, "%s,EDWK+%d", f, 1 + spare);
     asm_line("", "MVC", b, "the edited result");
 }
@@ -9101,7 +9107,7 @@ static void expr_shape(Node *n, int tgtscale, int *scale, int *prec)
     case N_SYM: {
         const Sym *y = &syms[n->sym];
         *scale = y->scale;
-        *prec = y->usage == U_COMP ? (y->bytes == 2 ? 5 : 10) : y->digits;
+        *prec = y->usage == U_COMP ? (y->elem == 2 ? 5 : 10) : y->digits;
         break;
     }
     case N_LIT:
@@ -15565,7 +15571,7 @@ static void generate(void)
                 break;
             }
             if (st->op == ST_MOVE && d->usage == U_COMP && !d->is_index && d->scale >= 0
-                && (d->bytes == 2 || d->bytes == 4)
+                && (d->elem == 2 || d->elem == 4)
                 && (st->imm == 1 || st->fig == FIG_ZERO)) {
                 /* A literal or ZERO into a halfword or fullword binary item:
                  * the value is known here, so one MVC from a binary constant,
@@ -15592,8 +15598,8 @@ static void generate(void)
                  * the only form that is right for a subscripted receiver:
                  * 0(4,6), not 0(6)(4). The NOLEN form with a length appended
                  * assembled for plain items only, and GL040 found it. */
-                field_ref_m(d, st->dsub, FR_SS_LEN, d->bytes, 6, fd, sizeof fd);
-                snprintf(ks, sizeof ks, "%s%s", kc, d->bytes == 2 ? "+2" : "");
+                field_ref_m(d, st->dsub, FR_SS_LEN, d->elem, 6, fd, sizeof fd);
+                snprintf(ks, sizeof ks, "%s%s", kc, d->elem == 2 ? "+2" : "");
                 snprintf(b, sizeof b, "%s,%s", fd, ks);
                 asm_line("", "MVC", b, "a binary constant");
                 break;
@@ -15941,6 +15947,9 @@ static void generate(void)
                     }
                     need_sym_base(d);
                     field_ref_m(d, st->dsub, FR_SS_LEN, st->dsub ? d->elem : d->bytes, 6, fd2, sizeof fd2);
+                    /* Finding the receiver's element can evict a direct sender's
+                     * base; an indexed sender has its address in R7. */
+                    if (!st->imm && !st->ssub) need_sym_base(&syms[st->src]);
                     snprintf(b, sizeof b, "%s,%s", fd2, fop);
                     asm_line("", st->op == ST_ADD ? "AP" : "SP", b, "packed, same scale: in place");
                     if (!d->is_signed) {

@@ -171,28 +171,16 @@ T0015    DS    0H
          BALR  14,15
 T0016    DS    0H
 * MOVE 12 -> MD-ENTRY
-         ZAP   PWK1(16),K0004+14(2)  literal
-         ZAP   DWK(8),PWK1(16)
-         SRP   DWK(8),13,0         drop the digits past the picture
-         SRP   DWK(8),51,0
-         CVB   2,DWK               packed -> binary
-         LPR   2,2                 unsigned: the magnitude
          LA    6,0                 subscript-1
          MH    6,H0003             times element size
          LA    6,D0005(6)          element address
-         STH   2,0(,6)
+         MVC   0(2,6),FC003+2      a binary constant
 T0017    DS    0H
 * MOVE 31 -> MD-ENTRY
-         ZAP   PWK1(16),K0005+14(2)  literal
-         ZAP   DWK(8),PWK1(16)
-         SRP   DWK(8),13,0         drop the digits past the picture
-         SRP   DWK(8),51,0
-         CVB   2,DWK               packed -> binary
-         LPR   2,2                 unsigned: the magnitude
          LA    6,11                subscript-1
          MH    6,H0003             times element size
          LA    6,D0005(6)          element address
-         STH   2,0(,6)
+         MVC   0(2,6),FC004+2      a binary constant
 T0018    DS    0H
 * MOVE MD-ENTRY -> OUT-SMALL
          LA    7,11                subscript-1
@@ -261,15 +249,13 @@ K0002    EQU   *-14
          DC    PL2'100'
 K0003    EQU   *-14
          DC    PL2'10'
-K0004    EQU   *-14
-         DC    PL2'12'
-K0005    EQU   *-14
-         DC    PL2'31'
 H0001    DC    H'10'               element sizes
 H0002    DC    H'1'
 H0003    DC    H'2'
 FC001    DC    F'1'                binary literals
 FC002    DC    F'3'
+FC003    DC    F'12'
+FC004    DC    F'31'
 * base locator cells, one per 4096 bytes of COBWS
 BL0000   DC    A(WSC0000)
 DSPBUF   DS    CL121               DISPLAY line

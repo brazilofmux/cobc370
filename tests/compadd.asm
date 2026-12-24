@@ -633,37 +633,22 @@ T0056    DS    0H
          BALR  14,15
 T0057    DS    0H
 * MOVE 10 -> CELL
-         ZAP   PWK1(16),K0005+14(2)  literal
-         ZAP   DWK(8),PWK1(16)
-         SRP   DWK(8),11,0         drop the digits past the picture
-         SRP   DWK(8),53,0
-         CVB   2,DWK               packed -> binary
          LA    6,0                 subscript-1
          MH    6,H0008             times element size
          LA    6,D0012(6)          element address
-         STH   2,0(,6)
+         MVC   0(2,6),FC003+2      a binary constant
 T0058    DS    0H
 * MOVE 20 -> CELL
-         ZAP   PWK1(16),K0006+14(2)  literal
-         ZAP   DWK(8),PWK1(16)
-         SRP   DWK(8),11,0         drop the digits past the picture
-         SRP   DWK(8),53,0
-         CVB   2,DWK               packed -> binary
          LA    6,1                 subscript-1
          MH    6,H0008             times element size
          LA    6,D0012(6)          element address
-         STH   2,0(,6)
+         MVC   0(2,6),FC004+2      a binary constant
 T0059    DS    0H
 * MOVE 30 -> CELL
-         ZAP   PWK1(16),K0007+14(2)  literal
-         ZAP   DWK(8),PWK1(16)
-         SRP   DWK(8),11,0         drop the digits past the picture
-         SRP   DWK(8),53,0
-         CVB   2,DWK               packed -> binary
          LA    6,2                 subscript-1
          MH    6,H0008             times element size
          LA    6,D0012(6)          element address
-         STH   2,0(,6)
+         MVC   0(2,6),FC005+2      a binary constant
 T0060    DS    0H
 * ADD 1 -> CELL
          LA    7,1                 subscript-1
@@ -910,12 +895,6 @@ K0003    EQU   *-10
          DC    PL6'-2147483648'
 K0004    EQU   *-15
          DC    PL1'0005'
-K0005    EQU   *-14
-         DC    PL2'10'
-K0006    EQU   *-14
-         DC    PL2'20'
-K0007    EQU   *-14
-         DC    PL2'30'
 M0001    DC    XL7'40214020202020'  ED patterns
 M0002    DC    XL11'4021402020202020202020'
 M0003    DC    XL10'402021402020204B2020'
@@ -929,6 +908,9 @@ H0007    DC    H'5'
 H0008    DC    H'2'
 FC001    DC    F'40000'            binary literals
 FC002    DC    F'12000000'
+FC003    DC    F'10'
+FC004    DC    F'20'
+FC005    DC    F'30'
 S0001    DC    CL10'HW +1     '    nonnumeric constants
 S0002    DC    CL10'HW +5000  '
 S0003    DC    CL10'HW -10000 '

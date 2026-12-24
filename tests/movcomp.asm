@@ -238,39 +238,24 @@ L0011    DS    0H
          BALR  14,15
 T0023    DS    0H
 * MOVE 11 -> T
-         ZAP   PWK1(16),K0001+14(2)  literal
-         ZAP   DWK(8),PWK1(16)
-         SRP   DWK(8),11,0         drop the digits past the picture
-         SRP   DWK(8),53,0
-         CVB   2,DWK               packed -> binary
          LA    6,0                 subscript-1
          MH    6,H0001             times element size
          LA    6,D0008(6)          element address
-         STH   2,0(,6)
+         MVC   0(2,6),FC011+2      a binary constant
 T0024    DS    0H
 * MOVE 22 -> T
-         ZAP   PWK1(16),K0002+14(2)  literal
-         ZAP   DWK(8),PWK1(16)
-         SRP   DWK(8),11,0         drop the digits past the picture
-         SRP   DWK(8),53,0
-         CVB   2,DWK               packed -> binary
          PACK  DWK(8),D0009(1)     subscript
          CVB   6,DWK
          BCTR  6,0                 subscript-1
          MH    6,H0001             times element size
          LA    6,D0008(6)          element address
-         STH   2,0(,6)
+         MVC   0(2,6),FC012+2      a binary constant
 T0025    DS    0H
 * MOVE -33 -> T
-         ZAP   PWK1(16),K0003+14(2)  literal
-         ZAP   DWK(8),PWK1(16)
-         SRP   DWK(8),11,0         drop the digits past the picture
-         SRP   DWK(8),53,0
-         CVB   2,DWK               packed -> binary
          LA    6,2                 subscript-1
          MH    6,H0001             times element size
          LA    6,D0008(6)          element address
-         STH   2,0(,6)
+         MVC   0(2,6),FC013+2      a binary constant
 T0026    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(2),S0007
@@ -379,12 +364,6 @@ WK2      DS    PL16
 WK3      DS    PL16
 WK4      DS    PL16
 WK5      DS    PL16
-K0001    EQU   *-14                numeric constants, as long as used
-         DC    PL2'11'
-K0002    EQU   *-14
-         DC    PL2'22'
-K0003    EQU   *-14
-         DC    PL2'-33'
 H0001    DC    H'2'                element sizes
 FC001    DC    F'5'                binary literals
 FC002    DC    F'0'
@@ -396,6 +375,9 @@ FC007    DC    F'32767'
 FC008    DC    F'-999999999'
 FC009    DC    F'1234567890'
 FC010    DC    F'150'
+FC011    DC    F'11'
+FC012    DC    F'22'
+FC013    DC    F'-33'
 S0001    DC    CL3'F4 '            nonnumeric constants
 S0002    DC    CL4' F5 '
 S0003    DC    CL3'H1 '
