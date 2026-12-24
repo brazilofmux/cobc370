@@ -145,9 +145,6 @@ test: cobc370
 	 grep -q "CL4'0   '" "$$f" && \
 	 grep -q "CL4'0000'" "$$f" && \
 	 grep -q "CL3'001'" "$$f"
-	@# A signed literal can have distinct width rules in a text comparison.
-	@./cobc370 $(T)/textsign.cbl -o /dev/null >/dev/null 2>&1; \
-	 rc=$$?; test $$rc -eq 12
 	@echo "--- bad input must be rejected, not silently accepted ---"
 	@# Assert a nonzero exit rather than matching wording, and use fixtures
 	@# that cannot become valid as coverage grows: an undeclared name and a
@@ -241,8 +238,8 @@ oracle:
 # module, so two builds are the same bytes and the SHA256s reproduce; a
 # release sets MVSDATE (YYDDD) and ASMDATE (MM/DD/YY) to its own day.
 # cc370 1.6.3 with libc370 2.16.0 must be first on PATH.
-MVSDATE ?= 26347
-ASMDATE ?= 12/13/26
+MVSDATE ?= 26358
+ASMDATE ?= 12/24/26
 MVSCLOCK = ASMDATE=$(ASMDATE) ASMTIME=12.00 LDDATE=$(MVSDATE) LDTIME=120000
 MVS = ../out/mvs
 mvs: $(MVS)/cobc370-mvs.zip

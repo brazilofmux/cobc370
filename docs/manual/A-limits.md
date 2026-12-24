@@ -119,7 +119,7 @@ These the language allows, and COBC370 refuses past the size shown:
 | A divisor or a multiplier | 15 digits |
 | The receiver of a `MOVE` that is edited or `JUSTIFIED` | 256 bytes |
 | An operand of `INSPECT` | 4095 bytes |
-| A comparison of nonnumeric operands, either one | 256 bytes |
+| An item compared with `ALL` and a literal of two or more characters | 256 bytes |
 | A control data item of the Report Writer | 256 bytes |
 | A `MERGE` key | 16 digits, if it is `DISPLAY` |
 

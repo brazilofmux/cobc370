@@ -20,6 +20,24 @@ to the host compiler, which is what the port sweep checks.
   table's length; larger tables were refused. A literal or ZERO moved to
   `PIC S9(4) COMP OCCURS 2` wrote a fullword, so the element got zero and
   the next item the value. An OCCURS on a group above was always right.
+- **A table of signed items could be given too little storage, silently.**
+  `PIC S9(5) SIGN LEADING OCCURS 9`, SIGN SEPARATE, and signed items of
+  17 or 18 digits, with the OCCURS on the item itself, reserved storage
+  for a fraction of the table; what followed was misplaced and overwritten.
+  The compiler now checks each numeric item's constant against its size.
+- Storing into a subscripted unsigned item of 17 or 18 digits generated an
+  invalid operand.
+- MOVE of an alphanumeric item to any numeric or numeric-edited item, as
+  an unsigned integer (II-75); only unsigned DISPLAY was taken. A
+  character that is no digit counts by its low four bits, as on IKFCBL00.
+  Reported by Brian Holman.
+- MOVE of a group to a numeric item moves the characters from the left,
+  no conversion (II-75), whatever the item. IKFCBL00 right-justifies them
+  into signed, COMP and COMP-3 items; the standard is followed. A group
+  moved to a longer unsigned item is now space filled, not zero filled.
+  Reported by Brian Holman.
+- MOVE of an unsigned DISPLAY item to a signed one stores a plus sign
+  (C zone) as every other store does; it left the F zone.
 - Zero in an asterisk picture with no 9 keeps its decimal point, as
   IKFCBL00 prints it: `**,***.**` is `******.**`, where it was all
   asterisks.
@@ -43,6 +61,10 @@ to the host compiler, which is what the port sweep checks.
   - A MOVE that space-fills more than 256 bytes, from an item or a
     literal, is compiled; it was refused. A fill crossing a 4K boundary
     assembles.
+  - Alphanumeric items longer than 256 bytes are compared with each
+    other, with literals and with figurative constants.
+  - Text is compared with integer literals and with unsigned DISPLAY
+    integers, as characters (II-42). A literal's sign is dropped.
   - A COMP subscript off its boundary is moved to aligned storage first,
     as other COMP references are.
 

@@ -48,7 +48,10 @@ arithmetic expression.  Two numeric operands are compared by value,
 whatever their usage and scale.  Otherwise both are compared as
 characters, the shorter one taken as padded with spaces at the right,
 in the EBCDIC collating sequence: lower case before upper case, letters
-before digits.
+before digits.  A numeric operand compared with characters must be an
+integer: an unsigned `DISPLAY` item, or a literal, whose sign is
+dropped.  `IF CODE-X = 1` with a `PIC X(3)` holding `001` is false; `1`
+there is one character.
 
 `>=`, `<=`, `<>` and `GREATER THAN OR EQUAL TO` are COBOL-85, and
 refused with what to write instead:

@@ -98,6 +98,7 @@ T0009    DS    0H
 * MOVE TXT -> NUM
          LA    1,D0011
          MVC   0(4,1),D0010        alphanumeric into a numeric item
+         OI    3(1),X'F0'          unsigned
 T0010    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(6),S0006
@@ -112,6 +113,7 @@ T0011    DS    0H
          MVI   0(1),C'0'           zero fill on the left
          MVC   1(1,1),0(1)
          MVC   2(4,1),D0010        alphanumeric into a numeric item
+         OI    5(1),X'F0'          unsigned
 T0012    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(6),S0007

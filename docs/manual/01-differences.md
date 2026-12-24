@@ -241,6 +241,19 @@ verb: with a `PIC S9(5) COMP` holding 1234567, its `ADD` sees 1234567
 and its `MOVE` and `COMPUTE` see 34567.  COBC370 reads the full value
 everywhere.  No `PIC S9(4) COMP` halfword can show the difference.
 
+**A group moved to a numeric item.**  A `MOVE` with a group on either
+side is alphanumeric: the characters go in from the left, with no
+conversion.  IKFCBL00 does that for an unsigned `DISPLAY` or an edited
+item, but sets the characters at the right of a signed, `COMP` or
+`COMP-3` one, so that an 8-character group moved to a `PIC S9(9) COMP`
+leaves its last four characters there.  COBC370 leaves the first four.
+Neither is a number: to get one, move an elementary item.
+
+**Digits in an alphanumeric item moved to a halfword.**  The sender is
+an unsigned integer, and COBC370 truncates it to the receiving
+`PICTURE`: `'00127384'` moved to a `PIC S9(4) COMP` is 7384.  IKFCBL00
+keeps the low halfword, -3688.
+
 ## What IKFCBL00 has that COBC370 does not
 
 - **`COMP` items of more than nine digits.**  They need doubleword

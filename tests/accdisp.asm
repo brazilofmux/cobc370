@@ -87,6 +87,7 @@ T0006    DS    0H
 * MOVE DX-YY -> YY1
          LA    1,D0007
          MVC   0(2,1),D0005        alphanumeric into a numeric item
+         OI    1(1),X'F0'          unsigned
 T0007    DS    0H
 * COMPUTE YY2 = ...
          PACK  WK0+8(8),D0001(5)   zoned -> packed

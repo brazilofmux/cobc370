@@ -43,8 +43,8 @@ T0000    DS    0H
          MVC   ZWK(2),DWK+1        into the front of the item
          OI    ZWK,X'F0'           as plain digits
          OI    ZWK+1,X'F0'
+         OI    ZWK+17,X'F0'        unsigned: force an F zone
          MVC   D0002(18),ZWK       the whole zoned item
-         OI    D0002+17,X'F0'      unsigned: force an F zone
 T0001    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(18),D0002+0

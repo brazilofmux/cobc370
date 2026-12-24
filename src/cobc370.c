@@ -1108,7 +1108,6 @@ typedef struct Node {
     int litscale;
     int litlen;         /* N_STR */
     int fig;            /* N_STR: a figurative constant; for FIG_ALL, lit is the unit */
-    int literal_signed; /* N_LIT had an explicit sign, before scaling */
     struct Node *sub;   /* subscript list on an N_SYM reference */
     struct Node *next;  /* the next subscript of a multi-dimensional reference */
     struct Node *l, *r;
@@ -4511,7 +4510,6 @@ static Node *parse_primary(void)
         Node *n = node(N_LIT);
         const char *dot = strchr(tok.text, '.');
         n->litscale = dot ? (int)strlen(dot + 1) : 0;
-        n->literal_signed = tok.text[0] == '+' || tok.text[0] == '-';
         scale_literal(tok.text, n->litscale, n->lit, sizeof n->lit);
         next();
         return n;
@@ -4534,12 +4532,7 @@ static Node *parse_primary(void)
 static Node *parse_unary(void)
 {
     if (is("-")) { next(); Node *n = node(N_NEG); n->l = parse_unary(); return n; }
-    if (is("+")) {
-        next();
-        Node *n = parse_unary();
-        if (n->kind == N_LIT) n->literal_signed = 1;
-        return n;
-    }
+    if (is("+")) { next(); return parse_unary(); }
     return parse_primary();
 }
 
@@ -8065,13 +8058,13 @@ static void gen_wide_store(const Sym *sy, Node *sub, const char *wk)
     asm_line("", "MVC", b, "into the front of the item");
     asm_line("", "OI", "ZWK,X'F0'", "as plain digits");
     if (k == 2) asm_line("", "OI", "ZWK+1,X'F0'", "");
-    field_ref_m(sy, sub, FR_SS_NOLEN, sy->elem, 6, f, sizeof f);
-    snprintf(b, sizeof b, "%s(%d),ZWK", f, sy->elem);
-    asm_line("", "MVC", b, "the whole zoned item");
     if (!sy->is_signed) {
-        snprintf(b, sizeof b, "%s+%d,X'F0'", f, sy->elem - 1);
+        snprintf(b, sizeof b, "ZWK+%d,X'F0'", sy->digits - 1);
         asm_line("", "OI", b, "unsigned: force an F zone");
     }
+    field_ref(sy, sub, sy->elem, 6, f, sizeof f);
+    snprintf(b, sizeof b, "%s,ZWK", f);
+    asm_line("", "MVC", b, "the whole zoned item");
 }
 
 /* LH/L/STH/ST need the field on a halfword or fullword. Interiors are packed
@@ -9755,17 +9748,22 @@ static void gen_move_alpha(const Sym *d, Node *dsub, const Sym *sv, Node *ssub)
          * data positions from the sending item. Both are known at compile
          * time, so this is a handful of MVCs and no run-time decisions. */
         char fs2[64];
-        field_ref_m(sv, ssub, FR_SS_NOLEN, sn, 7, fs2, sizeof fs2);
+        /* A direct item that runs past its 4K window is addressed through a
+         * register too: label+n would be outside the USING. */
+        int s7 = ssub || sv->offset % CHUNK + sn > CHUNK;
+        int d6 = dsub || d->offset % CHUNK + dn > CHUNK;
+        field_ref_m(sv, ssub, FR_RX, sn, 7, fs2, sizeof fs2);
+        if (s7 && !ssub) { snprintf(b, sizeof b, "7,%s", fs2); asm_line("", "LA", b, "the sending item"); }
         /* The template: the insertion characters, and a space at every data
          * position, so the positions a short sender leaves are spaces and
          * not the mask's zeros (#31). */
         unsigned char tmpl[PIC_MAXMASK];
         for (int k = 0; k < d->masklen; k++) tmpl[k] = d->mask[k] ? d->mask[k] : 0x40;
-        snprintf(b, sizeof b, "%s(%d),%s", dsub ? "0(6)" : d->label, d->masklen,
-                 intern_mask(tmpl, d->masklen));
-        if (dsub) { field_ref_m(d, dsub, FR_SS_NOLEN, dn, 6, fd, sizeof fd);
-                    snprintf(b, sizeof b, "0(%d,6),%s", d->masklen,
-                             intern_mask(tmpl, d->masklen)); }
+        field_ref_m(d, dsub, FR_RX, dn, 6, fd, sizeof fd);
+        if (d6 && !dsub) { snprintf(b, sizeof b, "6,%s", fd); asm_line("", "LA", b, "the receiving item"); }
+        if (!s7) need_sym_base(sv);     /* finding the receiver may have evicted it */
+        if (d6) snprintf(b, sizeof b, "0(%d,6),%s", d->masklen, intern_mask(tmpl, d->masklen));
+        else    snprintf(b, sizeof b, "%s(%d),%s", d->label, d->masklen, intern_mask(tmpl, d->masklen));
         asm_line("", "MVC", b, "the insertion characters");
         int soff = 0, i = 0;
         while (i < d->masklen) {
@@ -9774,9 +9772,9 @@ static void gen_move_alpha(const Sym *d, Node *dsub, const Sym *sv, Node *ssub)
             while (i + run < d->masklen && !d->mask[i + run]) run++;
             if (soff < sn) {
                 int take = sn - soff < run ? sn - soff : run;
-                if (dsub) snprintf(b, sizeof b, "%d(%d,6),", i, take);
+                if (d6)   snprintf(b, sizeof b, "%d(%d,6),", i, take);
                 else      snprintf(b, sizeof b, "%s+%d(%d),", d->label, i, take);
-                if (ssub) snprintf(b + strlen(b), sizeof b - strlen(b), "%d(7)", soff);
+                if (s7) snprintf(b + strlen(b), sizeof b - strlen(b), "%d(7)", soff);
                 else snprintf(b + strlen(b), sizeof b - strlen(b), "%s+%d", sv->label, soff);
                 asm_line("", "MVC", b, "a run of data positions");
                 soff += take;
@@ -11553,7 +11551,7 @@ static int clc_operand(const Node *n)
     return !y->is_group && !y->is_alpha && !y->is_88 && !y->is_index
         && y->usage == U_DISPLAY && !y->is_signed && !y->edited
         && !y->sgn_lead && !y->sgn_sep
-        && y->digits > 0 && y->bytes == y->digits && y->bytes <= 256;
+        && y->digits > 0 && y->elem == y->digits;
 }
 
 /* Can this numeric comparison be a CP on the operands themselves? The left
@@ -11777,13 +11775,14 @@ static void gen_cond(Cond *c, int label, int jump_if_true)
                 text = *R;
                 text.kind = N_STR; text.fig = FIG_ALL; text.litlen = 1;
                 R = &text;
-            } else if (R->kind == N_LIT && R->fig == FIG_NONE && R->litscale == 0
-                       && !R->literal_signed && R->lit[0] != '-') {
-                /* An unsigned integer literal compared with text (II-42)
+            } else if (R->kind == N_LIT && R->fig == FIG_NONE && R->litscale == 0) {
+                /* An integer literal compared with text (II-42)
                  * contributes its displayed digits, including leading zeros.
-                 * A bare 0 is one digit; only figurative ZERO repeats. */
+                 * A bare 0 is one digit; only figurative ZERO repeats.
+                 * A sign is not moved: -001 is '001', on IKFCBL00 too. */
                 text = *R;
-                text.kind = N_STR; text.litlen = (int)strlen(text.lit);
+                text.kind = N_STR; if (strchr("+-", text.lit[0])) memmove(text.lit, text.lit + 1, strlen(text.lit));
+                text.litlen = (int)strlen(text.lit);
                 R = &text;
             }
             if (R->kind == N_STR && !R->fig && R->litlen > n) {
@@ -11941,8 +11940,8 @@ static void gen_cond(Cond *c, int label, int jump_if_true)
              * IKFCBL00 is equally silent. */
             const Sym *ls = &syms[c->l->sym], *rs = &syms[c->r->sym];
             char fl[64], fr[64];
-            field_ref(ls, c->l->sub, ls->bytes, 6, fl, sizeof fl);
-            field_ref_m(rs, c->r->sub, FR_SS_NOLEN, rs->bytes, 7, fr, sizeof fr);
+            field_ref(ls, c->l->sub, ls->elem, 6, fl, sizeof fl);
+            field_ref_m(rs, c->r->sub, FR_SS_NOLEN, rs->elem, 7, fr, sizeof fr);
             if (!c->l->sub) need_sym_base(ls);
             snprintf(b, sizeof b, "%s,%s", fl, fr);
             asm_line("", "CLC", b, "unsigned zoned: a byte compare is exact");
@@ -12051,9 +12050,45 @@ static void emit_move(const Sym *d, Node *dsub, const Sym *sv, Node *ssub)
             return;
         }
     }
-    if (sv->is_alpha || sv->is_group)
-        die("MOVE of an alphanumeric item to a numeric one is legal but not "
-            "implemented yet -- the characters would have to be packed");
+    if (sv->is_group) {
+        /* A group MOVE is alphanumeric whatever the receiver is (II-75):
+         * the characters from the left, space filled or truncated on the
+         * right, no conversion. IKFCBL00 does that for unsigned DISPLAY and
+         * edited receivers and right-justifies into the others; the
+         * standard has the one rule. */
+        gen_move_alpha(d, dsub, sv, ssub);
+        return;
+    }
+    if (sv->is_alpha) {
+        /* II-75: the sender is taken as an unsigned integer. Its low-order
+         * 18 characters go to ZWK as an unsigned DISPLAY item, and the rest
+         * is the ordinary numeric MOVE. A character that is no digit counts
+         * by its low four bits, as IKFCBL00's PACK has it: '1A2B' is 1122,
+         * a space 0. One without a digit there, as '.', is a data exception
+         * under either compiler. */
+        char b[96], fs[64];
+        int sn = ssub ? sv->elem : sv->bytes;
+        int n = sn > 18 ? 18 : sn, skip = sn - n;
+        if (sv->edited || sv->is_alphabetic)
+            die("MOVE of an alphabetic or alphanumeric-edited item to a numeric "
+                "one is not allowed, II-75");
+        field_ref_m(sv, ssub, FR_RX, 0, 7, fs, sizeof fs);
+        snprintf(b, sizeof b, "7,%s", fs);
+        asm_line("", "LA", b, "the sending characters");
+        while (skip > 4095) { asm_line("", "LA", "7,4095(,7)", ""); skip -= 4095; }
+        snprintf(b, sizeof b, "ZWK(%d),%d(7)", n, skip);
+        asm_line("", "MVC", b, "text taken as an unsigned integer");
+        snprintf(b, sizeof b, "ZWK+%d,X'F0'", n - 1);
+        asm_line("", "OI", b, "unsigned");
+        Sym tmp; memset(&tmp, 0, sizeof tmp);
+        tmp.usage = U_DISPLAY; tmp.digits = tmp.bytes = tmp.elem = n;
+        tmp.occ_parent = tmp.gparent = tmp.index_sym = tmp.askey_sym = -1;
+        tmp.fd_file = tmp.redef_from = tmp.redef_cap = -1; tmp.parent = -1;
+        snprintf(tmp.label, sizeof tmp.label, "ZWK");
+        snprintf(tmp.name, sizeof tmp.name, "%s", sv->name);
+        emit_move(d, dsub, &tmp, NULL);
+        return;
+    }
     if (sv->usage == U_DISPLAY && d->usage == U_DISPLAY && sv->scale == d->scale
         && !d->edited && !sv->edited && !d->is_signed && !sv->is_signed && !d->bwz
         && !d->sgn_lead && !d->sgn_sep && !sv->sgn_lead && !sv->sgn_sep
@@ -12115,6 +12150,11 @@ static void emit_move(const Sym *d, Node *dsub, const Sym *sv, Node *ssub)
     }
     gen_load(sv, ssub, "PWK1");
     gen_rescale("PWK1", sv->scale, d->scale);
+    /* PACK of an unsigned item leaves an F sign and UNPK would carry it into
+     * a signed one, where every other store, and IKFCBL00's, has a C. */
+    if (sv->usage == U_DISPLAY && !sv->is_signed && d->usage == U_DISPLAY
+        && d->is_signed && !d->edited && !d->sgn_sep)
+        asm_line("", "NI", "PWK1+15,X'FC'", "a plus sign, not unsigned");
     gen_store(d, dsub, "PWK1");
 }
 
@@ -15880,7 +15920,7 @@ static void generate(void)
                     const Sym *sv = &syms[st->src];
                     int s_alpha = sv->is_alpha || sv->is_group;
                     int d_alpha = d->is_alpha  || d->is_group;
-                    if (s_alpha && !d_alpha && d->usage == U_DISPLAY &&
+                    if (s_alpha && !sv->is_group && !d_alpha && d->usage == U_DISPLAY &&
                         !d->is_signed && d->scale == 0 && !d->edited) {
                         /* Alphanumeric into an unsigned display integer. The
                          * characters are already the zoned digits, so this is a
@@ -15934,6 +15974,10 @@ static void generate(void)
                         }
                         snprintf(b, sizeof b, "%d(%d,1),%s", dn - cp, cp, fs2);
                         asm_line("", "MVC", b, "alphanumeric into a numeric item");
+                        /* A last character that is no digit still leaves an
+                         * unsigned item its F zone, as IKFCBL00 does. */
+                        snprintf(b, sizeof b, "%d(1),X'F0'", dn - 1);
+                        asm_line("", "OI", b, "unsigned");
                         break;
                     }
                     /* One dispatcher for the category rules, shared with the
@@ -16046,10 +16090,8 @@ static void generate(void)
                     snprintf(b, sizeof b, "%s,%s", fd2, fop);
                     asm_line("", st->op == ST_ADD ? "AP" : "SP", b, "packed, same scale: in place");
                     if (!d->is_signed) {
-                        int dl = st->dsub ? d->elem : d->bytes;
-                        if (st->dsub) snprintf(b, sizeof b, "%d(6),X'0F'", dl - 1);
-                        else snprintf(b, sizeof b, "%s+%d,X'0F'", d->label, dl - 1);
-                        asm_line("", "OI", b, "unsigned: the magnitude, F sign");
+                        need_sym_base(d);
+                        gen_unsigned_sign(d, st->dsub, "X'0F'", "unsigned: the magnitude, F sign");
                     }
                     break;
                 }
@@ -17181,7 +17223,23 @@ static void generate(void)
                  * value. An UNSIGNED item must carry F there, or DISPLAY shows
                  * the final digit as a letter -- 12345 prints as 1234E -- and
                  * any byte-wise comparison against it fails. */
-                if (sy->is_signed && sy->elem > 16) {
+                if (dup[0] && sy->is_signed && (sy->elem > 16 || sy->sgn_sep || sy->sgn_lead)) {
+                    /* A table of these: a duplication factor repeats only the
+                     * first constant of a list, so the item is one hex
+                     * constant. As two it reserved 13 bytes of 45 for
+                     * S9(5) SIGN LEADING OCCURS 9 and moved all that follows. */
+                    const char *p2 = v; int neg = 0, j = 0;
+                    if (*p2 == '+' || *p2 == '-') { neg = (*p2 == '-'); p2++; }
+                    zero_pad(p2, sy->digits, digs, sizeof digs);
+                    if (sy->sgn_sep && sy->sgn_lead) j += snprintf(hex + j, sizeof hex - j, "%s", neg ? "60" : "4E");
+                    for (int k = 0; k < sy->digits; k++) {
+                        int over = !sy->sgn_sep && k == (sy->sgn_lead ? 0 : sy->digits - 1);
+                        j += snprintf(hex + j, sizeof hex - j, "%c%c", !over ? 'F' : neg ? 'D' : 'C', digs[k]);
+                    }
+                    if (sy->sgn_sep && !sy->sgn_lead) snprintf(hex + j, sizeof hex - j, "%s", neg ? "60" : "4E");
+                    snprintf(b, sizeof b, "%sXL%d'%s'", dup, sy->elem, hex);
+                }
+                else if (sy->is_signed && sy->elem > 16) {
                     /* A Z constant is capped at 16 bytes like everything else
                      * that touches zoned data, so a wide one is written as the
                      * digits followed by the last one carrying its own sign
@@ -17246,6 +17304,9 @@ static void generate(void)
                      sy->name, sy->is_signed ? "S" : "", sy->digits, sy->scale,
                      sy->usage == U_COMP ? "COMP" : sy->usage == U_COMP3 ? "COMP-3" : "DISP",
                      sy->occurs ? " table" : "");
+            /* Every base is an offset into this storage: a constant of another
+             * size would silently misplace everything after it. */
+            if (dcds_len(b) != sy->bytes) die("internal: a storage constant is not the size of its item");
             asm_line(sy->label, "DC", b, cmt);
             at = sy->offset + sy->bytes;
         }

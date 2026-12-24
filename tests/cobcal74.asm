@@ -545,14 +545,12 @@ L0056    DS    0H
          LA    6,D0011(6)          element address
          CLC   0(1,6),S0010        alphanumeric compare
          BNE   L0009
-         PACK  WK0+14(2),D0007(2)  zoned -> packed
          PACK  DWK(8),D0012(2)     subscript
          CVB   7,DWK
          BCTR  7,0                 subscript-1
          MH    7,H0002             times element size
          LA    7,D0009(7)          element address
-         PACK  WK1+14(2),0(2,7)    zoned -> packed
-         CP    WK0+14(2),WK1+14(2)  numeric compare
+         CLC   D0007(2),0(7)       unsigned zoned: a byte compare is ex
          BNE   L0009
 L0055    DS    0H
          DROP  8

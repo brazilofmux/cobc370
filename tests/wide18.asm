@@ -233,8 +233,8 @@ T0018    DS    0H
          MVC   ZWK(2),DWK+1        into the front of the item
          OI    ZWK,X'F0'           as plain digits
          OI    ZWK+1,X'F0'
+         OI    ZWK+17,X'F0'        unsigned: force an F zone
          MVC   D0003(18),ZWK       the whole zoned item
-         OI    D0003+17,X'F0'      unsigned: force an F zone
 T0019    DS    0H
 * MOVE R18 -> E18
          MVC   ZWK(18),D0003       the whole zoned item

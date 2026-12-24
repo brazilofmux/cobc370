@@ -530,6 +530,7 @@ T0048    DS    0H
          MH    7,H0001             times element size
          LA    7,D0046(7)          element address
          PACK  PWK1(16),0(3,7)     zoned -> packed
+         NI    PWK1+15,X'FC'       a plus sign, not unsigned
          UNPK  D0019(3),PWK1(16)   packed -> zoned
 T0049    DS    0H
 * IF

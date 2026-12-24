@@ -47,16 +47,19 @@ T0002    DS    0H
 * MOVE SOURCE-KEY -> SHORT-DIRECT
          LA    1,D0015
          MVC   0(6,1),D0007+2      alphanumeric into a numeric item
+         OI    5(1),X'F0'          unsigned
 T0003    DS    0H
 * MOVE SOURCE-KEY -> WHOLE-KEY
          LA    1,D0018
          MVC   0(8,1),D0007        alphanumeric into a numeric item
+         OI    7(1),X'F0'          unsigned
 T0004    DS    0H
 * MOVE SOURCE-KEY -> WIDE-KEY
          LA    1,D0020
          MVI   0(1),C'0'           zero fill on the left
          MVC   1(1,1),0(1)
          MVC   2(8,1),D0007        alphanumeric into a numeric item
+         OI    9(1),X'F0'          unsigned
 T0005    DS    0H
 * MOVE SOURCE-ROW -> SHORT-INDEXED
          LH    6,D0008             subscript
@@ -69,6 +72,7 @@ T0005    DS    0H
          MH    7,H0001             times element size
          LA    7,D0010(7)          element address
          MVC   0(6,1),2(7)         alphanumeric into a numeric item
+         OI    5(1),X'F0'          unsigned
 T0006    DS    0H
 * MOVE BOUNDARY-SOURCE -> SHORT-BOUNDARY
          L     9,BL0000            base locator
@@ -76,6 +80,7 @@ T0006    DS    0H
          LA    1,D0016
          LA    7,D0002             address of the sending item
          MVC   0(6,1),2(7)         alphanumeric into a numeric item
+         OI    5(1),X'F0'          unsigned
 T0007    DS    0H
 * MOVE ALL literal -> LONG-PREFIX
          DROP  8
@@ -108,6 +113,7 @@ T0008    DS    0H
          LA    7,D0006             address of the sending item
          LA    7,4095(,7)          skip leading digits
          MVC   0(6,1),3(7)         alphanumeric into a numeric item
+         OI    5(1),X'F0'          unsigned
 T0009    DS    0H
 * IF
          PACK  WK0+12(4),D0015(6)  zoned -> packed
