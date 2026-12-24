@@ -9032,9 +9032,11 @@ static void gen_comp_store_r(const Sym *sy, Node *sub, int reg)
         snprintf(b, sizeof b, "%d,%s", reg, f);
         asm_line("", sy->elem == 2 ? "STH" : "ST", b, "");
     } else {
+        /* A subscript conversion can overwrite DWK. Compute the address
+         * while the result is still in the register. */
+        field_ref_m(sy, sub, FR_SS_LEN, sy->elem, 6, f, sizeof f);
         snprintf(b, sizeof b, "%d,DWK", reg);
         asm_line("", sy->elem == 2 ? "STH" : "ST", b, "");
-        field_ref_m(sy, sub, FR_SS_LEN, sy->elem, 6, f, sizeof f);
         snprintf(b, sizeof b, "%s,DWK", f);
         asm_line("", "MVC", b, "COMP, not on its boundary");
     }
