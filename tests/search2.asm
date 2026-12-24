@@ -774,6 +774,9 @@ SP096    DS    0H
          CP    WK0+14(2),WK1+15(1)  numeric compare
          BE    L0024
 L0038    DS    0H
+         DROP  8
+         L     8,BL0000            base locator
+         USING WSC0000,8
          L     7,D0018             subscript
          BCTR  7,0                 subscript-1
          MH    7,H0002             times element size
@@ -799,6 +802,9 @@ L0038    DS    0H
          CP    WK0+14(2),WK1+15(1)  numeric compare
          BL    L0026
 L0039    DS    0H
+         DROP  8
+         L     8,BL0000            base locator
+         USING WSC0000,8
          L     1,D0018
          BCTR  1,0
          ST    1,SH096             high = mid - 1
@@ -871,6 +877,9 @@ SP103    DS    0H
          CP    WK0+14(2),WK1+15(1)  numeric compare
          BE    L0028
 L0040    DS    0H
+         DROP  8
+         L     8,BL0000            base locator
+         USING WSC0000,8
          L     7,D0018             subscript
          BCTR  7,0                 subscript-1
          MH    7,H0002             times element size
@@ -896,6 +905,9 @@ L0040    DS    0H
          CP    WK0+14(2),WK1+15(1)  numeric compare
          BL    L0030
 L0041    DS    0H
+         DROP  8
+         L     8,BL0000            base locator
+         USING WSC0000,8
          L     1,D0018
          BCTR  1,0
          ST    1,SH103             high = mid - 1
@@ -968,6 +980,9 @@ SP110    DS    0H
          CP    WK0+14(2),WK1+15(1)  numeric compare
          BE    L0032
 L0042    DS    0H
+         DROP  8
+         L     8,BL0000            base locator
+         USING WSC0000,8
          L     7,D0018             subscript
          BCTR  7,0                 subscript-1
          MH    7,H0002             times element size
@@ -993,6 +1008,9 @@ L0042    DS    0H
          CP    WK0+14(2),WK1+15(1)  numeric compare
          BL    L0034
 L0043    DS    0H
+         DROP  8
+         L     8,BL0000            base locator
+         USING WSC0000,8
          L     1,D0018
          BCTR  1,0
          ST    1,SH110             high = mid - 1

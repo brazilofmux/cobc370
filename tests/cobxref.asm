@@ -504,10 +504,10 @@ T0051    DS    0H
          CLC   D0107(1),S0009      alphanumeric compare
          BNE   L0009
 L0263    DS    0H
+         DROP  8
 T0052    DS    0H
 * GO TO READLOOP2
          B     B0007
-         DROP  8
 L0009    DS    0H
 T0053    DS    0H
 * IF
@@ -570,10 +570,10 @@ T0058    DS    0H
          CLC   D0107(1),S0009      alphanumeric compare
          BNE   L0011
 L0270    DS    0H
+         DROP  8
 T0059    DS    0H
 * GO TO READLOOP3
          B     B0008
-         DROP  8
 L0011    DS    0H
 T0060    DS    0H
 * IF
@@ -809,13 +809,19 @@ T0100    DS    0H
          CLC   D0081(1),S0001      alphanumeric compare
          BE    L0275
 L0276    DS    0H
+         DROP  8
+         L     8,BL0000            base locator
+         USING WSC0000,8
          CLC   D0081(1),S0028      alphanumeric compare
          BE    L0275
          CLC   D0081(1),S0029      alphanumeric compare
          BNE   L0022
 L0275    DS    0H
+         DROP  8
 T0101    DS    0H
 * MOVE SPACES -> THEDIGIT
+         L     8,BL0000            base locator
+         USING WSC0000,8
          LA    1,D0081             SPACES
          MVI   0(1),C' '
 T0102    DS    0H
@@ -835,8 +841,11 @@ T0104    DS    0H
          CLC   D0081(1),S0029      alphanumeric compare
          BNE   L0023
 L0277    DS    0H
+         DROP  8
 T0105    DS    0H
 * MOVE SPACES -> THEDIGIT
+         L     8,BL0000            base locator
+         USING WSC0000,8
          LA    1,D0081             SPACES
          MVI   0(1),C' '
          DROP  8
@@ -850,8 +859,11 @@ T0106    DS    0H
          CLC   D0081(1),S0002      alphanumeric compare
          BNE   L0024
 L0278    DS    0H
+         DROP  8
 T0107    DS    0H
 * MOVE YES -> IGNORELEADSPACES
+         L     8,BL0000            base locator
+         USING WSC0000,8
          MVC   D0080(1),D0059      alphanumeric move
 T0108    DS    0H
 * GO TO RL3CHECKWORD
@@ -990,11 +1002,11 @@ T0123    DS    0H
          CLC   D0154(3),S0033      alphanumeric compare
          BNE   L0029
 L0285    DS    0H
+         DROP  8
 T0124    DS    0H
 * GO TO RL3ISLEVEL
          L     15,PA0015
          BR    15
-         DROP  8
 L0029    DS    0H
 T0125    DS    0H
 * IF
@@ -1019,11 +1031,11 @@ T0127    DS    0H
          CLC   D0154(3),S0037      alphanumeric compare
          BNE   L0031
 L0286    DS    0H
+         DROP  8
 T0128    DS    0H
 * GO TO RL3ISLEVEL
          L     15,PA0015
          BR    15
-         DROP  8
 L0031    DS    0H
 T0129    DS    0H
 * IF
@@ -1097,11 +1109,11 @@ T0139    DS    0H
          CLC   D0150(7),S0040      alphanumeric compare
          BNE   L0033
 L0289    DS    0H
+         DROP  8
 T0140    DS    0H
 * GO TO RL3CLEARTOPERIOD
          L     15,PA0018
          BR    15
-         DROP  8
 L0033    DS    0H
 * RL3BUILDANALYZER.
 P0017    DS    0H
@@ -1494,10 +1506,10 @@ T0192    DS    0H
          CLC   D0107(1),S0009      alphanumeric compare
          BNE   L0042
 L0308    DS    0H
+         DROP  8
 T0193    DS    0H
 * GO TO READALINE
          B     B0024
-         DROP  8
 L0042    DS    0H
 T0194    DS    0H
 * IF
@@ -1625,8 +1637,11 @@ T0215    DS    0H
          CLC   D0081(1),S0029      alphanumeric compare
          BNE   L0049
 L0311    DS    0H
+         DROP  8
 T0216    DS    0H
 * MOVE SPACES -> THEDIGIT
+         L     8,BL0000            base locator
+         USING WSC0000,8
          LA    1,D0081             SPACES
          MVI   0(1),C' '
          DROP  8
@@ -1698,8 +1713,11 @@ T0224    DS    0H
          CLC   D0071(1),S0002      alphanumeric compare
          BNE   L0052
 L0316    DS    0H
+         DROP  8
 T0225    DS    0H
 * MOVE YES -> FOUNDPERIOD
+         L     8,BL0000            base locator
+         USING WSC0000,8
          MVC   D0084(1),D0059      alphanumeric move
 T0226    DS    0H
 * MOVE YES -> HAVEPERIOD
@@ -2015,6 +2033,9 @@ T0264    DS    0H
          CLC   D0077(1),D0061      alphanumeric compare
          BNE   L0063
 L0337    DS    0H
+         DROP  8
+         L     8,BL0000            base locator
+         USING WSC0000,8
          CLC   D0081(1),S0045      alphanumeric compare
          BNE   L0063
 T0265    DS    0H
@@ -2043,6 +2064,9 @@ T0268    DS    0H
          CLC   D0077(1),D0060      alphanumeric compare
          BNE   L0065
 L0338    DS    0H
+         DROP  8
+         L     8,BL0000            base locator
+         USING WSC0000,8
          CLC   D0081(1),S0043      alphanumeric compare
          BNE   L0065
 T0269    DS    0H
@@ -2293,11 +2317,11 @@ T0307    DS    0H
          CLC   D0081(1),S0043      alphanumeric compare
          BNE   L0078
 L0339    DS    0H
+         DROP  8
 T0308    DS    0H
 * GO TO GETINPUTDIGIT
          L     15,PA0026
          BR    15
-         DROP  8
 L0078    DS    0H
 T0309    DS    0H
 * IF
@@ -2694,11 +2718,11 @@ T0370    DS    0H
          CLC   D0150(7),S0052      alphanumeric compare
          BNE   L0095
 L0349    DS    0H
+         DROP  8
 T0371    DS    0H
 * GO TO STOREWORD
          L     15,PA0047
          BR    15
-         DROP  8
 L0095    DS    0H
 T0372    DS    0H
 * GO TO CHECKTHEWORD
@@ -2771,10 +2795,10 @@ T0379    DS    0H
          CLC   D0107(1),S0009      alphanumeric compare
          BNE   L0097
 L0356    DS    0H
+         DROP  8
 T0380    DS    0H
 * GO TO DELETENOTE
          B     B0039
-         DROP  8
 L0097    DS    0H
 T0381    DS    0H
 * MOVE 0 -> COUNTSOURCEGROUP
@@ -2869,8 +2893,11 @@ T0398    DS    0H
          CLC   D0144(13),S0055     alphanumeric compare
          BNE   L0101
 L0357    DS    0H
+         DROP  8
 T0399    DS    0H
 * MOVE NOS -> ISPARSEC
+         L     8,BL0000            base locator
+         USING WSC0000,8
          MVC   D0079(1),D0060      alphanumeric move
 T0400    DS    0H
 * GO TO KILLWORD
@@ -2887,11 +2914,11 @@ T0401    DS    0H
          CLC   D0152(5),S0057      alphanumeric compare
          BNE   L0102
 L0358    DS    0H
+         DROP  8
 T0402    DS    0H
 * GO TO KILLWORD
          L     15,PA0048
          BR    15
-         DROP  8
 L0102    DS    0H
 T0403    DS    0H
 * IF
@@ -3330,11 +3357,11 @@ T0473    DS    0H
          CLC   D0154(3),S0059      alphanumeric compare
          BNE   L0123
 L0365    DS    0H
+         DROP  8
 T0474    DS    0H
 * GO TO STOREWORD
          L     15,PA0047
          BR    15
-         DROP  8
 L0123    DS    0H
 T0475    DS    0H
 * IF
@@ -3367,11 +3394,11 @@ T0475    DS    0H
          CLC   D0154(3),S0072      alphanumeric compare
          BNE   L0124
 L0366    DS    0H
+         DROP  8
 T0476    DS    0H
 * GO TO STOREWORD
          L     15,PA0047
          BR    15
-         DROP  8
 L0124    DS    0H
 T0477    DS    0H
 * IF
@@ -3393,11 +3420,11 @@ T0479    DS    0H
          CLC   D0154(3),S0073      alphanumeric compare
          BNE   L0126
 L0367    DS    0H
+         DROP  8
 T0480    DS    0H
 * GO TO YESVERB
          L     15,PA0086
          BR    15
-         DROP  8
 L0126    DS    0H
 T0481    DS    0H
 * IF
@@ -3410,11 +3437,11 @@ T0481    DS    0H
          CLC   D0154(3),S0077      alphanumeric compare
          BNE   L0127
 L0368    DS    0H
+         DROP  8
 T0482    DS    0H
 * GO TO KILLWORD
          L     15,PA0048
          BR    15
-         DROP  8
 L0127    DS    0H
 T0483    DS    0H
 * IF
@@ -3432,11 +3459,11 @@ L0370    DS    0H
          CLC   D0154(3),S0079      alphanumeric compare
          BNE   L0128
 L0369    DS    0H
+         DROP  8
 T0484    DS    0H
 * GO TO STOREWORD
          L     15,PA0047
          BR    15
-         DROP  8
 L0128    DS    0H
 T0485    DS    0H
 * IF
@@ -3514,11 +3541,11 @@ T0494    DS    0H
          CLC   D0153(4),S0086      alphanumeric compare
          BNE   L0133
 L0371    DS    0H
+         DROP  8
 T0495    DS    0H
 * GO TO YESVERB
          L     15,PA0086
          BR    15
-         DROP  8
 L0133    DS    0H
 T0496    DS    0H
 * IF
@@ -3539,11 +3566,11 @@ T0496    DS    0H
          CLC   D0153(4),S0093      alphanumeric compare
          BNE   L0134
 L0372    DS    0H
+         DROP  8
 T0497    DS    0H
 * GO TO STOREWORD
          L     15,PA0047
          BR    15
-         DROP  8
 L0134    DS    0H
 T0498    DS    0H
 * IF
@@ -3554,11 +3581,11 @@ T0498    DS    0H
          CLC   D0153(4),S0094      alphanumeric compare
          BNE   L0135
 L0373    DS    0H
+         DROP  8
 T0499    DS    0H
 * GO TO BREAKWORD
          L     15,PA0089
          BR    15
-         DROP  8
 L0135    DS    0H
 * CHECK3UNKNOWN.
 P0052    DS    0H
@@ -3599,11 +3626,11 @@ T0501    DS    0H
          CLC   D0152(5),S0104      alphanumeric compare
          BNE   L0136
 L0374    DS    0H
+         DROP  8
 T0502    DS    0H
 * GO TO YESVERB
          L     15,PA0086
          BR    15
-         DROP  8
 L0136    DS    0H
 T0503    DS    0H
 * IF
@@ -3634,11 +3661,11 @@ T0503    DS    0H
          CLC   D0152(5),S0116      alphanumeric compare
          BNE   L0137
 L0375    DS    0H
+         DROP  8
 T0504    DS    0H
 * GO TO STOREWORD
          L     15,PA0047
          BR    15
-         DROP  8
 L0137    DS    0H
 T0505    DS    0H
 * IF
@@ -3649,11 +3676,11 @@ T0505    DS    0H
          CLC   D0152(5),S0118      alphanumeric compare
          BNE   L0138
 L0376    DS    0H
+         DROP  8
 T0506    DS    0H
 * GO TO BREAKWORD
          L     15,PA0089
          BR    15
-         DROP  8
 L0138    DS    0H
 T0507    DS    0H
 * IF
@@ -3668,11 +3695,11 @@ T0507    DS    0H
          CLC   D0152(5),S0122      alphanumeric compare
          BNE   L0139
 L0377    DS    0H
+         DROP  8
 T0508    DS    0H
 * GO TO KILLWORD
          L     15,PA0048
          BR    15
-         DROP  8
 L0139    DS    0H
 * CHECK4UNKNOWN.
 P0054    DS    0H
@@ -3722,11 +3749,11 @@ T0512    DS    0H
          CLC   D0151(6),S0131      alphanumeric compare
          BNE   L0141
 L0378    DS    0H
+         DROP  8
 T0513    DS    0H
 * GO TO YESVERB
          L     15,PA0086
          BR    15
-         DROP  8
 L0141    DS    0H
 T0514    DS    0H
 * IF
@@ -3745,11 +3772,11 @@ T0514    DS    0H
          CLC   D0151(6),S0137      alphanumeric compare
          BNE   L0142
 L0379    DS    0H
+         DROP  8
 T0515    DS    0H
 * GO TO STOREWORD
          L     15,PA0047
          BR    15
-         DROP  8
 L0142    DS    0H
 T0516    DS    0H
 * IF
@@ -3768,11 +3795,11 @@ T0516    DS    0H
          CLC   D0151(6),S0143      alphanumeric compare
          BNE   L0143
 L0380    DS    0H
+         DROP  8
 T0517    DS    0H
 * GO TO STOREWORD
          L     15,PA0047
          BR    15
-         DROP  8
 L0143    DS    0H
 T0518    DS    0H
 * IF
@@ -3795,11 +3822,11 @@ T0518    DS    0H
          CLC   D0151(6),S0130      alphanumeric compare
          BNE   L0144
 L0381    DS    0H
+         DROP  8
 T0519    DS    0H
 * GO TO STOREWORD
          L     15,PA0047
          BR    15
-         DROP  8
 L0144    DS    0H
 * CHECK5UNKNOWN.
 P0056    DS    0H
@@ -3828,11 +3855,11 @@ T0521    DS    0H
          CLC   D0150(7),S0154      alphanumeric compare
          BNE   L0145
 L0382    DS    0H
+         DROP  8
 T0522    DS    0H
 * GO TO YESVERB
          L     15,PA0086
          BR    15
-         DROP  8
 L0145    DS    0H
 T0523    DS    0H
 * IF
@@ -3857,11 +3884,11 @@ T0523    DS    0H
          CLC   D0150(7),S0162      alphanumeric compare
          BNE   L0146
 L0383    DS    0H
+         DROP  8
 T0524    DS    0H
 * GO TO STOREWORD
          L     15,PA0047
          BR    15
-         DROP  8
 L0146    DS    0H
 T0525    DS    0H
 * IF
@@ -3917,11 +3944,11 @@ T0530    DS    0H
          CLC   D0149(8),S0169      alphanumeric compare
          BNE   L0149
 L0384    DS    0H
+         DROP  8
 T0531    DS    0H
 * GO TO YESVERB
          L     15,PA0086
          BR    15
-         DROP  8
 L0149    DS    0H
 T0532    DS    0H
 * IF
@@ -3950,11 +3977,11 @@ T0532    DS    0H
          CLC   D0149(8),S0180      alphanumeric compare
          BNE   L0150
 L0385    DS    0H
+         DROP  8
 T0533    DS    0H
 * GO TO STOREWORD
          L     15,PA0047
          BR    15
-         DROP  8
 L0150    DS    0H
 T0534    DS    0H
 * IF
@@ -3995,11 +4022,11 @@ T0537    DS    0H
          CLC   D0148(9),S0185      alphanumeric compare
          BNE   L0152
 L0386    DS    0H
+         DROP  8
 T0538    DS    0H
 * GO TO YESVERB
          L     15,PA0086
          BR    15
-         DROP  8
 L0152    DS    0H
 T0539    DS    0H
 * IF
@@ -4030,11 +4057,11 @@ T0541    DS    0H
          CLC   D0148(9),S0192      alphanumeric compare
          BNE   L0154
 L0387    DS    0H
+         DROP  8
 T0542    DS    0H
 * GO TO STOREWORD
          L     15,PA0047
          BR    15
-         DROP  8
 L0154    DS    0H
 * CHECK8UNKNOWN.
 P0062    DS    0H
@@ -4059,11 +4086,11 @@ T0544    DS    0H
          CLC   D0147(10),S0194     alphanumeric compare
          BNE   L0155
 L0388    DS    0H
+         DROP  8
 T0545    DS    0H
 * GO TO YESVERB
          L     15,PA0086
          BR    15
-         DROP  8
 L0155    DS    0H
 T0546    DS    0H
 * IF
@@ -4088,11 +4115,11 @@ T0546    DS    0H
          CLC   D0147(10),S0203     alphanumeric compare
          BNE   L0156
 L0389    DS    0H
+         DROP  8
 T0547    DS    0H
 * GO TO STOREWORD
          L     15,PA0047
          BR    15
-         DROP  8
 L0156    DS    0H
 T0548    DS    0H
 * IF
@@ -4138,11 +4165,11 @@ T0552    DS    0H
          CLC   D0146(11),S0209     alphanumeric compare
          BNE   L0158
 L0390    DS    0H
+         DROP  8
 T0553    DS    0H
 * GO TO STOREWORD
          L     15,PA0047
          BR    15
-         DROP  8
 L0158    DS    0H
 * CHECK10UNKNOWN.
 P0066    DS    0H
@@ -4169,11 +4196,11 @@ T0555    DS    0H
          CLC   D0145(12),S0212     alphanumeric compare
          BNE   L0159
 L0391    DS    0H
+         DROP  8
 T0556    DS    0H
 * GO TO STOREWORD
          L     15,PA0047
          BR    15
-         DROP  8
 L0159    DS    0H
 * CHECK11UNKNOWN.
 P0068    DS    0H
@@ -4359,11 +4386,11 @@ T0580    DS    0H
          CLC   D0081(1),S0042      alphanumeric compare
          BNE   L0165
 L0392    DS    0H
+         DROP  8
 T0581    DS    0H
 * GO TO SFD0
          L     15,PA0081
          BR    15
-         DROP  8
 L0165    DS    0H
 * SFDSWITCH.
 P0078    DS    0H
@@ -4424,8 +4451,11 @@ L0394    DS    0H
          CLC   D0081(1),S0042      alphanumeric compare
          BNE   L0169
 L0393    DS    0H
+         DROP  8
 T0589    DS    0H
 * MOVE YES -> ISNUMERICLITERAL
+         L     8,BL0000            base locator
+         USING WSC0000,8
          MVC   D0078(1),D0059      alphanumeric move
 T0590    DS    0H
 * GO TO SFD0
@@ -4855,9 +4885,13 @@ T0647    DS    0H
          CLC   D0255(1),S0217      alphanumeric compare
          BE    L0397
 L0398    DS    0H
+         DROP  8
+         L     8,PBL0000           parameter address
+         USING LS0000,8
          CLC   D0255(1),S0218      alphanumeric compare
          BNE   L0182
 L0397    DS    0H
+         DROP  8
 T0648    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(21),S0219
@@ -4866,11 +4900,13 @@ T0648    DS    0H
          BALR  14,15
 T0649    DS    0H
 * MOVE Y -> SW-2
-         L     9,BL0000            base locator
-         USING WSC0000,9
+         L     8,BL0000            base locator
+         USING WSC0000,8
          MVC   D0064(1),S0007      literal move, space padded
 T0650    DS    0H
 * IF
+         L     9,PBL0000           parameter address
+         USING LS0000,9
          CLC   D0255(1),S0218      alphanumeric compare
          BNE   L0183
 T0651    DS    0H

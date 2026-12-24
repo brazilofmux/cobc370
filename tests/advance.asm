@@ -409,8 +409,11 @@ T0054    DS    0H
          CP    WK0+13(3),WK1+14(2)  numeric compare
          BNE   L0032
 L0040    DS    0H
+         DROP  8
 T0055    DS    0H
 * DISPLAY
+         L     8,BL0000            base locator
+         USING WSC0000,8
          MVC   DSPBUF+0(2),D0009+0
          MVC   DSPBUF+2(1),S0017
          MVC   DSPBUF+3(3),D0014+0

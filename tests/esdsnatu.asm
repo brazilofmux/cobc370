@@ -283,6 +283,7 @@ T0016    DS    0H
          CP    WK0+14(2),WK1+15(1)  numeric compare
          BNE   L0005
 L0016    DS    0H
+         DROP  8
 T0017    DS    0H
 * PERFORM 122-DO-UPDATE THRU 123-EXIT
          L     14,X0008            what the exit cell holds
@@ -293,7 +294,6 @@ T0017    DS    0H
          BR    15
 R0003    DS    0H
          L     12,CB0006           this block's base again
-         DROP  8
          L     15,SV0003           what the cell held before
          ST    15,X0008
 L0005    DS    0H

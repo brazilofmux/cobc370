@@ -14,6 +14,18 @@ to the host compiler, which is what the port sweep checks.
   where it printed `000`. VALUE SPACE there is a caution, and zero.
 - The manual's PDF, `cobc370-manual.pdf`, is in cobc370-mvs.zip (it was
   added to the 2026-12-13 zip after release), and `make mvs` puts it there.
+- Four fixes by Brian Holman, from porting the Federal Service Directory:
+  - A compound condition with a skipped operand (`A AND (B OR C) AND D`)
+    could compare the wrong storage, silently, when its items were more
+    than 4K apart. The data bases are now reloaded where the paths rejoin.
+  - An alphanumeric item moved to a shorter unsigned DISPLAY integer keeps
+    its low-order digits, as IKFCBL00 does: '00127384' to `PIC 9(6)` is
+    127384, where it was 001273.
+  - A MOVE or comparison of a subscripted item with a plain one, with the
+    items and the subscript in three different 4K windows, no longer fails
+    to assemble.
+  - A long literal in a MOVE no longer runs the generated comment into
+    column 72, where the assembler dropped the next instruction.
 
 ## 2026-12-13 -- the reference manual
 

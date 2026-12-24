@@ -52,13 +52,13 @@ T0000    DS    0H
          CP    WK0+14(2),WK1+15(1)  numeric compare
          BNE   L0001
 L0034    DS    0H
+         DROP  8
 T0001    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(9),S0001
          LA    1,PARM0001
          L     15,VDISP
          BALR  14,15
-         DROP  8
 L0001    DS    0H
 T0002    DS    0H
 * IF
@@ -77,6 +77,7 @@ T0002    DS    0H
          CP    WK0+14(2),WK1+15(1)  numeric compare
          BNE   L0002
 L0035    DS    0H
+         DROP  8
 T0003    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(12),S0002
@@ -85,7 +86,6 @@ T0003    DS    0H
          BALR  14,15
 T0004    DS    0H
          B     L0003
-         DROP  8
 L0002    DS    0H
 T0005    DS    0H
 * DISPLAY
@@ -154,6 +154,7 @@ T0012    DS    0H
          CLC   D0000(3),D0001      unsigned zoned: a byte compare is ex
          BNE   L0007
 L0036    DS    0H
+         DROP  8
 T0013    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(12),S0007
@@ -162,7 +163,6 @@ T0013    DS    0H
          BALR  14,15
 T0014    DS    0H
          B     L0008
-         DROP  8
 L0007    DS    0H
 T0015    DS    0H
 * DISPLAY
@@ -185,13 +185,13 @@ T0017    DS    0H
          CLC   D0000(3),D0001      unsigned zoned: a byte compare is ex
          BNE   L0009
 L0037    DS    0H
+         DROP  8
 T0018    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(9),S0010
          LA    1,PARM0009
          L     15,VDISP
          BALR  14,15
-         DROP  8
 L0009    DS    0H
 T0019    DS    0H
 * IF
@@ -204,13 +204,13 @@ T0019    DS    0H
          CLC   D0002(3),S0013      alphanumeric compare
          BNE   L0010
 L0038    DS    0H
+         DROP  8
 T0020    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(9),S0014
          LA    1,PARM0010
          L     15,VDISP
          BALR  14,15
-         DROP  8
 L0010    DS    0H
 T0021    DS    0H
 * IF
@@ -225,18 +225,21 @@ T0021    DS    0H
          CP    WK0+14(2),WK1+15(1)  numeric compare
          BE    L0039
 L0040    DS    0H
+         DROP  8
+         L     8,BL0000            base locator
+         USING WSC0000,8
          PACK  WK0+14(2),D0001(3)  zoned -> packed
          ZAP   WK1+15(1),K0009+15(1)  literal
          CP    WK0+14(2),WK1+15(1)  numeric compare
          BNE   L0011
 L0039    DS    0H
+         DROP  8
 T0022    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(9),S0015
          LA    1,PARM0011
          L     15,VDISP
          BALR  14,15
-         DROP  8
 L0011    DS    0H
 T0023    DS    0H
 * IF
@@ -506,6 +509,7 @@ T0052    DS    0H
          CP    WK0+14(2),WK1+14(2)  numeric compare
          BH    L0025
 L0052    DS    0H
+         DROP  8
 L0051    DS    0H
 L0050    DS    0H
 T0053    DS    0H
@@ -516,7 +520,6 @@ T0053    DS    0H
          BALR  14,15
 T0054    DS    0H
          B     L0026
-         DROP  8
 L0025    DS    0H
 T0055    DS    0H
 * DISPLAY
@@ -553,6 +556,7 @@ T0057    DS    0H
          CP    WK0+14(2),WK1+14(2)  numeric compare
          BH    L0027
 L0055    DS    0H
+         DROP  8
 L0054    DS    0H
 L0053    DS    0H
 T0058    DS    0H
@@ -561,7 +565,6 @@ T0058    DS    0H
          LA    1,PARM0027
          L     15,VDISP
          BALR  14,15
-         DROP  8
 L0027    DS    0H
 T0059    DS    0H
 * MOVE 25 -> G
@@ -591,6 +594,7 @@ T0060    DS    0H
          CP    WK0+14(2),WK1+14(2)  numeric compare
          BH    L0028
 L0058    DS    0H
+         DROP  8
 L0057    DS    0H
 L0056    DS    0H
 T0061    DS    0H
@@ -599,7 +603,6 @@ T0061    DS    0H
          LA    1,PARM0028
          L     15,VDISP
          BALR  14,15
-         DROP  8
 L0028    DS    0H
 T0062    DS    0H
 * IF
@@ -614,13 +617,13 @@ T0062    DS    0H
          CP    WK0+14(2),WK1+15(1)  numeric compare
          BNH   L0029
 L0059    DS    0H
+         DROP  8
 T0063    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(7),S0040
          LA    1,PARM0029
          L     15,VDISP
          BALR  14,15
-         DROP  8
 L0029    DS    0H
          BALR  12,0                a new code block: the paragraph is l
 B0002    EQU   *
@@ -656,6 +659,7 @@ T0066    DS    0H
          CLC   D0013(1),S0047      alphanumeric compare
          BNE   L0031
 L0063    DS    0H
+         DROP  8
 L0062    DS    0H
 L0061    DS    0H
 L0060    DS    0H
@@ -667,7 +671,6 @@ T0067    DS    0H
          BALR  14,15
 T0068    DS    0H
          B     L0032
-         DROP  8
 L0031    DS    0H
 T0069    DS    0H
 * DISPLAY
@@ -694,6 +697,7 @@ T0071    DS    0H
          CLC   D0013(1),S0047      alphanumeric compare
          BNE   L0033
 L0067    DS    0H
+         DROP  8
 L0066    DS    0H
 L0065    DS    0H
 L0064    DS    0H
@@ -703,7 +707,6 @@ T0072    DS    0H
          LA    1,PARM0033
          L     15,VDISP
          BALR  14,15
-         DROP  8
 L0033    DS    0H
 T0073    DS    0H
 * STOP RUN

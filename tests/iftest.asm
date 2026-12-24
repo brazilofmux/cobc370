@@ -122,8 +122,11 @@ T0010    DS    0H
          CP    WK0+10(6),WK1+14(2)  numeric compare
          BNE   L0005
 L0019    DS    0H
+         DROP  8
 T0011    DS    0H
 * MOVE OROK   -> OUT-MSG
+         L     8,BL0000            base locator
+         USING WSC0000,8
          MVC   D0006(6),S0005      literal move, space padded
 T0012    DS    0H
          B     L0006

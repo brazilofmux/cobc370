@@ -345,6 +345,7 @@ L0048    DS    0H
          CLC   D0013(1),S0009      alphanumeric compare
          BNE   L0002
 L0047    DS    0H
+         DROP  8
 T0024    DS    0H
 * PERFORM PARSE-NUMBER
          L     14,X0007            what the exit cell holds
@@ -355,7 +356,6 @@ T0024    DS    0H
          BR    15
 R0007    DS    0H
          L     12,CB0006           this block's base again
-         DROP  8
          L     15,SV0007           what the cell held before
          ST    15,X0007
 T0025    DS    0H
@@ -532,6 +532,9 @@ T0048    DS    0H
          CP    WK0+14(2),WK1+15(1)  numeric compare
          BE    L0055
 L0056    DS    0H
+         DROP  8
+         L     8,BL0000            base locator
+         USING WSC0000,8
          PACK  WK0+14(2),D0012(2)  zoned -> packed
          ZAP   WK1+15(1),K0004+15(1)  literal
          CP    WK0+14(2),WK1+15(1)  numeric compare
@@ -552,8 +555,11 @@ L0056    DS    0H
          CP    WK0+14(2),WK1+14(2)  numeric compare
          BNE   L0009
 L0055    DS    0H
+         DROP  8
 T0049    DS    0H
 * ADD 1 -> VAL-VALUE-TOP
+         L     8,BL0000            base locator
+         USING WSC0000,8
          PACK  PWK1(16),D0007(2)   zoned -> packed
          ZAP   PWK2(16),K0002+15(1)  literal
          AP    PWK1(16),PWK2(16)
@@ -672,8 +678,11 @@ T0064    DS    0H
          CLC   D0013(1),S0016      alphanumeric compare
          BNE   L0011
 L0061    DS    0H
+         DROP  8
 T0065    DS    0H
 * MOVE 2 -> PREC-CURR
+         L     8,BL0000            base locator
+         USING WSC0000,8
          MVC   D0023(1),S0017      numeric literal as zoned digits
 T0066    DS    0H
 * PERFORM APPLY-WHILE-HIGHER-OR-EQUAL
@@ -844,6 +853,7 @@ L0069    DS    0H
          CLC   0(1,6),S0009        alphanumeric compare
          BNE   L0067
 L0068    DS    0H
+         DROP  8
          L     14,X0008            what the exit cell holds
          ST    14,SV0014           kept for the return
          LA    15,R0014            return here
@@ -852,7 +862,6 @@ L0068    DS    0H
          BR    15
 R0014    DS    0H
          L     12,CB0008           this block's base again
-         DROP  8
          L     15,SV0014           what the cell held before
          ST    15,X0008
          B     L0066
@@ -1130,8 +1139,11 @@ T0108    DS    0H
          CLC   0(1,6),S0016        alphanumeric compare
          BNE   L0019
 L0077    DS    0H
+         DROP  8
 T0109    DS    0H
 * MOVE 2 -> PREC-TOP
+         L     8,BL0000            base locator
+         USING WSC0000,8
          MVC   D0024(1),S0017      numeric literal as zoned digits
 T0110    DS    0H
          B     L0020
