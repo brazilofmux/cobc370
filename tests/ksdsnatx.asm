@@ -200,11 +200,19 @@ T0013    DS    0H
          MVC   D0007(1),S0008      literal move, space padded
 T0014    DS    0H
 * READ KSDS-FILE
+         CLI   FD000E,X'01'        open, with no records?
+         BE    L0018
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0018
+         LA    1,=CL8'KSDSF01'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0018    DS    0H
          CLI   FD000E,X'01'        a file with no records?
-         BNE   L0018
+         BNE   L0019
          MVC   D0004(2),=C'23'     FILE STATUS
          B     G0007
-L0018    DS    0H
+L0019    DS    0H
          DROP  8
          MODCB RPL=FD000R,OPTCD=(DIR,NSP,KEQ)  by key
          LTR   15,15
@@ -243,10 +251,10 @@ G0009    DS    0H
 G0012    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0019
+         BE    L0020
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0019    DS    0H
+L0020    DS    0H
 G0010    DS    0H
          B     L0002
 L0001    DS    0H                  INVALID KEY
@@ -274,10 +282,10 @@ G0013    DS    0H
 G0016    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0020
+         BE    L0021
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0020    DS    0H
+L0021    DS    0H
 G0014    DS    0H
 G0007    DS    0H
 T0015    DS    0H
@@ -362,16 +370,16 @@ T0024    DS    0H
          MVC   D0005(1),S0008      literal move, space padded
 T0025    DS    0H
 * PERFORM 104-NEXT THRU 105-EXIT
-L0023    DS    0H
+L0024    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0005(1),S0009      alphanumeric compare
-         BE    L0024
+         BE    L0025
          PACK  WK0+11(5),D0009(8)  zoned -> packed
          ZAP   WK1+15(1),K0002+15(1)  literal
          CP    WK0+11(5),WK1+15(1)  numeric compare
-         BH    L0024
+         BH    L0025
          L     14,X0008            what the exit cell holds
          ST    14,SV0005           kept for the return
          LA    15,R0005            return here
@@ -383,8 +391,8 @@ R0005    DS    0H
          DROP  8
          L     15,SV0005           what the cell held before
          ST    15,X0008
-         B     L0023
-L0024    DS    0H
+         B     L0024
+L0025    DS    0H
 T0026    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(1),S0003
@@ -409,13 +417,21 @@ B0008    EQU   *
          USING B0008,12
 T0028    DS    0H
 * READ KSDS-FILE
+         CLI   FD000E,X'01'        open, with no records?
+         BE    L0026
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0026
+         LA    1,=CL8'KSDSF01'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0026    DS    0H
          CLI   FD000E,X'01'        a file with no records?
-         BNE   L0025
+         BNE   L0027
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0004(2),=C'10'     FILE STATUS
          B     G0017
-L0025    DS    0H
+L0027    DS    0H
          DROP  8
          MODCB RPL=FD000R,OPTCD=(SEQ)  next
          LTR   15,15
@@ -454,10 +470,10 @@ G0019    DS    0H
 G0022    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0026
+         BE    L0028
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0026    DS    0H
+L0028    DS    0H
 G0020    DS    0H
          B     L0006
 L0005    DS    0H                  AT END
@@ -485,10 +501,10 @@ G0023    DS    0H
 G0026    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0027
+         BE    L0029
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0027    DS    0H
+L0029    DS    0H
 G0024    DS    0H
 G0017    DS    0H
 T0029    DS    0H
@@ -538,12 +554,12 @@ F0008    DS    0H                  fall-through when not performed
          L     14,4(13)            the caller's save area
          L     14,12(14)           where this program returns to
          CLI   0(14),X'0A'         an SVC 3: the system started it
-         BNE   L0028
+         BNE   L0030
          CLI   1(14),X'03'
-         BNE   L0028
+         BNE   L0030
          L     15,VTERM            close anything the runtime opened
          BALR  14,15
-L0028    DS    0H
+L0030    DS    0H
          L     13,4(13)            restore caller's save area
          LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0
@@ -584,6 +600,7 @@ PARM0009 DC    A(DSPBUF)
 LEN0009  DC    H'90'
 * work areas for decimal arithmetic
 DWK      DS    D                   CVD/CVB doubleword
+VNOP     DC    V(COBNOP)
 PWK1     DS    PL16
 PWK2     DS    PL16
 EDSRC    DS    PL16                ED source, sized to the selectors
@@ -769,7 +786,7 @@ D0009    DC    ZL8'0'              RECORD-COUNTER PIC S9(8)v0 DISP
 COBRT    CSECT
          ENTRY COBDISP,COBTERM,COBWRL,COBDATE,COBACC,COBUPSI
          ENTRY COBADV,COBSTR,COBUNS,COBWTO,COBWTOR,COBADT,COBMVL
-         ENTRY COBDCAL,COBCANC
+         ENTRY COBDCAL,COBCANC,COBNOP
 *
 * COBDISP -- write one line to SYSOUT.
 *   R1 -> A(text), A(halfword length).  Opens SYSOUT on demand.
@@ -1527,6 +1544,19 @@ UNSPAD   MVC   1(0,14),0(14)       executed: propagate the space
 UNSZER   MVC   0(0,14),UNSZ        executed
 UNSZ     DC    18C'0'
 RTSAVE9  DS    18F
+*
+* COBNOP -- a statement names a file that is not open. R1 -> its
+* ddname. Says so on the console and in the job log, and ends.
+COBNOP   BALR  12,0
+         USING *,12
+         MVC   NOPDD(8),0(1)
+         WTO   MF=(E,NOPWTO)
+         ABEND 35
+         DROP  12
+NOPWTO   DC    0F'0',AL2(NOPEND-NOPWTO),XL2'8000'
+         DC    C'COBC370: FILE IS NOT OPEN, DD '
+NOPDD    DC    CL8' '
+NOPEND   DC    AL2(0,32)           descriptor and routing codes: 11
 *
 * COBWTO -- DISPLAY UPON CONSOLE. R1 -> A(text), A(halfword length).
 * The text goes into a WTO list whose length halfword is set

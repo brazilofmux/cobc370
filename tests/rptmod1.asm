@@ -786,9 +786,6 @@ R0003    DS    0H
          L     12,CB0012           this block's base again
          L     15,SV0003           what the cell held before
          ST    15,X0012
-         BALR  12,0                a new code block: the paragraph is l
-B0013    EQU   *
-         USING B0013,12
 T0048    DS    0H
 * MOVE 2 -> C1
          L     8,BL0000            base locator
@@ -814,14 +811,14 @@ T0053    DS    0H
          BNE   L0056
          MVI   RFGEN000,X'01'
          BAL   14,RG000            REPORT HEADING
-         L     12,CB0013           this block's base again
+         L     12,CB0012           this block's base again
          CLI   RRH000,X'00'        was it presented?
          BE    L0057               no: suppressed
          BAL   14,REJC000          it had the first page to itself
-         L     12,CB0013           this block's base again
+         L     12,CB0012           this block's base again
 L0057    DS    0H
          BAL   14,RG001            the first page heading
-         L     12,CB0013           this block's base again
+         L     12,CB0012           this block's base again
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0013(1),D0001      C1
@@ -831,17 +828,17 @@ L0057    DS    0H
          CLI   RBRK000,1           the break is at least this major?
          BH    L0059               no: this level did not break
          BAL   14,RG002            CONTROL HEADING
-         L     12,CB0013           this block's base again
+         L     12,CB0012           this block's base again
 L0059    DS    0H
          CLI   RBRK000,2           the break is at least this major?
          BH    L0060               no: this level did not break
          BAL   14,RG003            CONTROL HEADING
-         L     12,CB0013           this block's base again
+         L     12,CB0012           this block's base again
 L0060    DS    0H
          CLI   RBRK000,3           the break is at least this major?
          BH    L0061               no: this level did not break
          BAL   14,RG004            CONTROL HEADING
-         L     12,CB0013           this block's base again
+         L     12,CB0012           this block's base again
 L0061    DS    0H
          B     L0058
 L0056    DS    0H
@@ -871,7 +868,7 @@ L0062    DS    0H
          CLI   RBRK000,3           the break is at least this major?
          BH    L0065               no: this level did not break
          BAL   14,RG006            CONTROL FOOTING
-         L     12,CB0013           this block's base again
+         L     12,CB0012           this block's base again
 L0065    DS    0H
          CLI   RBRK000,1           the break is at least this major?
          BH    L0066               no: this level did not break
@@ -889,17 +886,17 @@ L0066    DS    0H
          CLI   RBRK000,1           the break is at least this major?
          BH    L0067               no: this level did not break
          BAL   14,RG002            CONTROL HEADING
-         L     12,CB0013           this block's base again
+         L     12,CB0012           this block's base again
 L0067    DS    0H
          CLI   RBRK000,2           the break is at least this major?
          BH    L0068               no: this level did not break
          BAL   14,RG003            CONTROL HEADING
-         L     12,CB0013           this block's base again
+         L     12,CB0012           this block's base again
 L0068    DS    0H
          CLI   RBRK000,3           the break is at least this major?
          BH    L0069               no: this level did not break
          BAL   14,RG004            CONTROL HEADING
-         L     12,CB0013           this block's base again
+         L     12,CB0012           this block's base again
 L0069    DS    0H
 L0058    DS    0H
 * subtotalling
@@ -928,7 +925,7 @@ L0058    DS    0H
          L     15,PA0006
          BR    15
 R9003    DS    0H
-         L     12,CB0013           this block's base again
+         L     12,CB0012           this block's base again
          L     15,SV9003           what the cell held before
          ST    15,X0007
          MVI   RSUPPR,X'00'
@@ -941,9 +938,12 @@ T0054    DS    0H
          L     15,PA0012
          BR    15
 R0004    DS    0H
-         L     12,CB0013           this block's base again
+         L     12,CB0012           this block's base again
          L     15,SV0004           what the cell held before
          ST    15,X0012
+         BALR  12,0                a new code block: the paragraph is l
+B0013    EQU   *
+         USING B0013,12
 T0055    DS    0H
 * MOVE 2 -> C1
          L     8,BL0000            base locator
@@ -1379,9 +1379,6 @@ R0007    DS    0H
          L     12,CB0013           this block's base again
          L     15,SV0007           what the cell held before
          ST    15,X0012
-         BALR  12,0                a new code block: the paragraph is l
-B0014    EQU   *
-         USING B0014,12
 T0076    DS    0H
 * MOVE 2 -> C1
          L     8,BL0000            base locator
@@ -1407,14 +1404,14 @@ T0081    DS    0H
          BNE   L0120
          MVI   RFGEN000,X'01'
          BAL   14,RG000            REPORT HEADING
-         L     12,CB0014           this block's base again
+         L     12,CB0013           this block's base again
          CLI   RRH000,X'00'        was it presented?
          BE    L0121               no: suppressed
          BAL   14,REJC000          it had the first page to itself
-         L     12,CB0014           this block's base again
+         L     12,CB0013           this block's base again
 L0121    DS    0H
          BAL   14,RG001            the first page heading
-         L     12,CB0014           this block's base again
+         L     12,CB0013           this block's base again
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0013(1),D0001      C1
@@ -1424,17 +1421,17 @@ L0121    DS    0H
          CLI   RBRK000,1           the break is at least this major?
          BH    L0123               no: this level did not break
          BAL   14,RG002            CONTROL HEADING
-         L     12,CB0014           this block's base again
+         L     12,CB0013           this block's base again
 L0123    DS    0H
          CLI   RBRK000,2           the break is at least this major?
          BH    L0124               no: this level did not break
          BAL   14,RG003            CONTROL HEADING
-         L     12,CB0014           this block's base again
+         L     12,CB0013           this block's base again
 L0124    DS    0H
          CLI   RBRK000,3           the break is at least this major?
          BH    L0125               no: this level did not break
          BAL   14,RG004            CONTROL HEADING
-         L     12,CB0014           this block's base again
+         L     12,CB0013           this block's base again
 L0125    DS    0H
          B     L0122
 L0120    DS    0H
@@ -1464,7 +1461,7 @@ L0126    DS    0H
          CLI   RBRK000,3           the break is at least this major?
          BH    L0129               no: this level did not break
          BAL   14,RG006            CONTROL FOOTING
-         L     12,CB0014           this block's base again
+         L     12,CB0013           this block's base again
 L0129    DS    0H
          CLI   RBRK000,1           the break is at least this major?
          BH    L0130               no: this level did not break
@@ -1482,17 +1479,17 @@ L0130    DS    0H
          CLI   RBRK000,1           the break is at least this major?
          BH    L0131               no: this level did not break
          BAL   14,RG002            CONTROL HEADING
-         L     12,CB0014           this block's base again
+         L     12,CB0013           this block's base again
 L0131    DS    0H
          CLI   RBRK000,2           the break is at least this major?
          BH    L0132               no: this level did not break
          BAL   14,RG003            CONTROL HEADING
-         L     12,CB0014           this block's base again
+         L     12,CB0013           this block's base again
 L0132    DS    0H
          CLI   RBRK000,3           the break is at least this major?
          BH    L0133               no: this level did not break
          BAL   14,RG004            CONTROL HEADING
-         L     12,CB0014           this block's base again
+         L     12,CB0013           this block's base again
 L0133    DS    0H
 L0122    DS    0H
 * subtotalling
@@ -1514,7 +1511,7 @@ L0122    DS    0H
          NI    D0052,X'0F'         an even number of digits
          DROP  8
          BAL   14,RG005
-         L     12,CB0014           this block's base again
+         L     12,CB0013           this block's base again
 T0082    DS    0H
 * PERFORM SHOW-IT
          L     14,X0012            what the exit cell holds
@@ -1524,7 +1521,7 @@ T0082    DS    0H
          L     15,PA0012
          BR    15
 R0008    DS    0H
-         L     12,CB0014           this block's base again
+         L     12,CB0013           this block's base again
          L     15,SV0008           what the cell held before
          ST    15,X0012
 T0083    DS    0H
@@ -1552,14 +1549,14 @@ T0088    DS    0H
          BNE   L0136
          MVI   RFGEN000,X'01'
          BAL   14,RG000            REPORT HEADING
-         L     12,CB0014           this block's base again
+         L     12,CB0013           this block's base again
          CLI   RRH000,X'00'        was it presented?
          BE    L0137               no: suppressed
          BAL   14,REJC000          it had the first page to itself
-         L     12,CB0014           this block's base again
+         L     12,CB0013           this block's base again
 L0137    DS    0H
          BAL   14,RG001            the first page heading
-         L     12,CB0014           this block's base again
+         L     12,CB0013           this block's base again
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0013(1),D0001      C1
@@ -1569,17 +1566,17 @@ L0137    DS    0H
          CLI   RBRK000,1           the break is at least this major?
          BH    L0139               no: this level did not break
          BAL   14,RG002            CONTROL HEADING
-         L     12,CB0014           this block's base again
+         L     12,CB0013           this block's base again
 L0139    DS    0H
          CLI   RBRK000,2           the break is at least this major?
          BH    L0140               no: this level did not break
          BAL   14,RG003            CONTROL HEADING
-         L     12,CB0014           this block's base again
+         L     12,CB0013           this block's base again
 L0140    DS    0H
          CLI   RBRK000,3           the break is at least this major?
          BH    L0141               no: this level did not break
          BAL   14,RG004            CONTROL HEADING
-         L     12,CB0014           this block's base again
+         L     12,CB0013           this block's base again
 L0141    DS    0H
          B     L0138
 L0136    DS    0H
@@ -1609,7 +1606,7 @@ L0142    DS    0H
          CLI   RBRK000,3           the break is at least this major?
          BH    L0145               no: this level did not break
          BAL   14,RG006            CONTROL FOOTING
-         L     12,CB0014           this block's base again
+         L     12,CB0013           this block's base again
 L0145    DS    0H
          CLI   RBRK000,1           the break is at least this major?
          BH    L0146               no: this level did not break
@@ -1627,17 +1624,17 @@ L0146    DS    0H
          CLI   RBRK000,1           the break is at least this major?
          BH    L0147               no: this level did not break
          BAL   14,RG002            CONTROL HEADING
-         L     12,CB0014           this block's base again
+         L     12,CB0013           this block's base again
 L0147    DS    0H
          CLI   RBRK000,2           the break is at least this major?
          BH    L0148               no: this level did not break
          BAL   14,RG003            CONTROL HEADING
-         L     12,CB0014           this block's base again
+         L     12,CB0013           this block's base again
 L0148    DS    0H
          CLI   RBRK000,3           the break is at least this major?
          BH    L0149               no: this level did not break
          BAL   14,RG004            CONTROL HEADING
-         L     12,CB0014           this block's base again
+         L     12,CB0013           this block's base again
 L0149    DS    0H
 L0138    DS    0H
 * subtotalling
@@ -1659,7 +1656,7 @@ L0138    DS    0H
          NI    D0052,X'0F'         an even number of digits
          DROP  8
          BAL   14,RG005
-         L     12,CB0014           this block's base again
+         L     12,CB0013           this block's base again
 T0089    DS    0H
 * PERFORM SHOW-IT
          L     14,X0012            what the exit cell holds
@@ -1669,9 +1666,12 @@ T0089    DS    0H
          L     15,PA0012
          BR    15
 R0009    DS    0H
-         L     12,CB0014           this block's base again
+         L     12,CB0013           this block's base again
          L     15,SV0009           what the cell held before
          ST    15,X0012
+         BALR  12,0                a new code block: the paragraph is l
+B0014    EQU   *
+         USING B0014,12
 T0090    DS    0H
 * MOVE 2 -> C1
          L     8,BL0000            base locator
@@ -2107,9 +2107,6 @@ R0012    DS    0H
          L     12,CB0014           this block's base again
          L     15,SV0012           what the cell held before
          ST    15,X0012
-         BALR  12,0                a new code block: the paragraph is l
-B0015    EQU   *
-         USING B0015,12
 T0111    DS    0H
 * MOVE   -> SUP
          L     8,BL0000            base locator
@@ -2124,7 +2121,7 @@ T0112    DS    0H
          CLI   RBRK000,3           the break is at least this major?
          BH    L0201               no: this level did not break
          BAL   14,RG006            CONTROL FOOTING
-         L     12,CB0015           this block's base again
+         L     12,CB0014           this block's base again
 L0201    DS    0H
          CLI   RBRK000,1           the break is at least this major?
          BH    L0202               no: this level did not break
@@ -2144,7 +2141,7 @@ T0113    DS    0H
          L     15,PA0013
          BR    15
 R0013    DS    0H
-         L     12,CB0015           this block's base again
+         L     12,CB0014           this block's base again
          L     15,SV0013           what the cell held before
          ST    15,X0013
 T0114    DS    0H
@@ -2159,8 +2156,8 @@ T0115    DS    0H
 * SHOW-IT.
 P0012    DS    0H
          BALR  12,0                this paragraph's code base
-B0016    EQU   *
-         USING B0016,12
+B0015    EQU   *
+         USING B0015,12
 T0116    DS    0H
 * MOVE LINE-COUNTER -> LCX
          L     8,BL0000            base locator
@@ -2195,7 +2192,7 @@ T0119    DS    0H
          L     15,PA0013
          BR    15
 R0014    DS    0H
-         L     12,CB0016           this block's base again
+         L     12,CB0015           this block's base again
          DROP  8
          L     15,SV0014           what the cell held before
          ST    15,X0013
@@ -2206,8 +2203,8 @@ F0012    DS    0H                  fall-through when not performed
 * SHOW-SUMS.
 P0013    DS    0H
          BALR  12,0                this paragraph's code base
-B0017    EQU   *
-         USING B0017,12
+B0016    EQU   *
+         USING B0016,12
 T0120    DS    0H
 * MOVE S2-0 -> ED
          L     8,BL0000            base locator
@@ -2238,8 +2235,8 @@ F0013    DS    0H                  fall-through when not performed
 * CONTINUE.
 P0014    DS    0H
          BALR  12,0                this paragraph's code base
-B0018    EQU   *
-         USING B0018,12
+B0017    EQU   *
+         USING B0017,12
 * end of the Procedure Division: an implicit GOBACK
 * GOBACK
          L     14,4(13)            the caller's save area
@@ -3215,7 +3212,6 @@ CB0014   DC    A(B0014)            a code block's base
 CB0015   DC    A(B0015)            a code block's base
 CB0016   DC    A(B0016)            a code block's base
 CB0017   DC    A(B0017)            a code block's base
-CB0018   DC    A(B0018)            a code block's base
 PA0000   DC    A(P0000)            U-RH
 PA0002   DC    A(P0002)            U-PH
 PA0004   DC    A(P0004)            U-CH0
@@ -3448,7 +3444,7 @@ D0053    DC    CL10' '             RPT30 edited, 10 chars
 COBRT    CSECT
          ENTRY COBDISP,COBTERM,COBWRL,COBDATE,COBACC,COBUPSI
          ENTRY COBADV,COBSTR,COBUNS,COBWTO,COBWTOR,COBADT,COBMVL
-         ENTRY COBDCAL,COBCANC
+         ENTRY COBDCAL,COBCANC,COBNOP
 *
 * COBDISP -- write one line to SYSOUT.
 *   R1 -> A(text), A(halfword length).  Opens SYSOUT on demand.
@@ -4206,6 +4202,19 @@ UNSPAD   MVC   1(0,14),0(14)       executed: propagate the space
 UNSZER   MVC   0(0,14),UNSZ        executed
 UNSZ     DC    18C'0'
 RTSAVE9  DS    18F
+*
+* COBNOP -- a statement names a file that is not open. R1 -> its
+* ddname. Says so on the console and in the job log, and ends.
+COBNOP   BALR  12,0
+         USING *,12
+         MVC   NOPDD(8),0(1)
+         WTO   MF=(E,NOPWTO)
+         ABEND 35
+         DROP  12
+NOPWTO   DC    0F'0',AL2(NOPEND-NOPWTO),XL2'8000'
+         DC    C'COBC370: FILE IS NOT OPEN, DD '
+NOPDD    DC    CL8' '
+NOPEND   DC    AL2(0,32)           descriptor and routing codes: 11
 *
 * COBWTO -- DISPLAY UPON CONSOLE. R1 -> A(text), A(halfword length).
 * The text goes into a WTO list whose length halfword is set

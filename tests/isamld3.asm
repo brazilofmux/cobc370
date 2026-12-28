@@ -61,6 +61,12 @@ T0003    DS    0H
          MVC   D0005(10),S0002     literal move, space padded
 T0004    DS    0H
 * WRITE DESC-RECORD
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0009
+         LA    1,=CL8'DESCIDX'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0009    DS    0H
          MVI   ISFLG,X'00'
          XC    FD000+80(2),FD000+80  clear DCBEXCD before each PUT
          PUT   FD000,D0001         QISAM load
@@ -86,6 +92,12 @@ T0007    DS    0H
          MVC   D0005(10),S0005     literal move, space padded
 T0008    DS    0H
 * WRITE DESC-RECORD
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0010
+         LA    1,=CL8'DESCIDX'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0010    DS    0H
          MVI   ISFLG,X'00'
          XC    FD000+80(2),FD000+80  clear DCBEXCD before each PUT
          PUT   FD000,D0001         QISAM load
@@ -111,6 +123,12 @@ T0011    DS    0H
          MVC   D0005(10),S0008     literal move, space padded
 T0012    DS    0H
 * WRITE DESC-RECORD
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0011
+         LA    1,=CL8'DESCIDX'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0011    DS    0H
          MVI   ISFLG,X'00'
          XC    FD000+80(2),FD000+80  clear DCBEXCD before each PUT
          PUT   FD000,D0001         QISAM load
@@ -140,12 +158,12 @@ T0016    DS    0H
          L     14,4(13)            the caller's save area
          L     14,12(14)           where this program returns to
          CLI   0(14),X'0A'         an SVC 3: the system started it
-         BNE   L0009
+         BNE   L0012
          CLI   1(14),X'03'
-         BNE   L0009
+         BNE   L0012
          L     15,VTERM            close anything the runtime opened
          BALR  14,15
-L0009    DS    0H
+L0012    DS    0H
          L     13,4(13)            restore caller's save area
          LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0
@@ -155,12 +173,12 @@ L0009    DS    0H
          L     14,4(13)            the caller's save area
          L     14,12(14)           where this program returns to
          CLI   0(14),X'0A'         an SVC 3: the system started it
-         BNE   L0011
+         BNE   L0014
          CLI   1(14),X'03'
-         BNE   L0011
+         BNE   L0014
          L     15,VTERM            close anything the runtime opened
          BALR  14,15
-L0011    DS    0H
+L0014    DS    0H
          L     13,4(13)            restore caller's save area
          LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0
@@ -188,6 +206,7 @@ PARM0004 DC    A(DSPBUF)
 LEN0004  DC    H'9'
 * work areas for decimal arithmetic
 DWK      DS    D                   CVD/CVB doubleword
+VNOP     DC    V(COBNOP)
 PWK1     DS    PL16
 PWK2     DS    PL16
 EDSRC    DS    PL16                ED source, sized to the selectors
@@ -322,7 +341,7 @@ D0005    DC    CL10' '             DESC-TAIL PIC X(10)
 COBRT    CSECT
          ENTRY COBDISP,COBTERM,COBWRL,COBDATE,COBACC,COBUPSI
          ENTRY COBADV,COBSTR,COBUNS,COBWTO,COBWTOR,COBADT,COBMVL
-         ENTRY COBDCAL,COBCANC
+         ENTRY COBDCAL,COBCANC,COBNOP
 *
 * COBDISP -- write one line to SYSOUT.
 *   R1 -> A(text), A(halfword length).  Opens SYSOUT on demand.
@@ -1080,6 +1099,19 @@ UNSPAD   MVC   1(0,14),0(14)       executed: propagate the space
 UNSZER   MVC   0(0,14),UNSZ        executed
 UNSZ     DC    18C'0'
 RTSAVE9  DS    18F
+*
+* COBNOP -- a statement names a file that is not open. R1 -> its
+* ddname. Says so on the console and in the job log, and ends.
+COBNOP   BALR  12,0
+         USING *,12
+         MVC   NOPDD(8),0(1)
+         WTO   MF=(E,NOPWTO)
+         ABEND 35
+         DROP  12
+NOPWTO   DC    0F'0',AL2(NOPEND-NOPWTO),XL2'8000'
+         DC    C'COBC370: FILE IS NOT OPEN, DD '
+NOPDD    DC    CL8' '
+NOPEND   DC    AL2(0,32)           descriptor and routing codes: 11
 *
 * COBWTO -- DISPLAY UPON CONSOLE. R1 -> A(text), A(halfword length).
 * The text goes into a WTO list whose length halfword is set

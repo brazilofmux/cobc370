@@ -168,11 +168,19 @@ T0009    DS    0H
          MVC   D0006(1),S0006      literal move, space padded
 T0010    DS    0H
 * START RRDS-FILE
+         CLI   FD000E,X'01'        open, with no records?
+         BE    L0020
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0020
+         LA    1,=CL8'RRDSF01'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0020    DS    0H
          CLI   FD000E,X'01'        a file with no records?
-         BNE   L0021
+         BNE   L0022
          MVC   D0003(2),=C'23'     FILE STATUS
-         B     L0020
-L0021    DS    0H
+         B     L0021
+L0022    DS    0H
          DROP  8
          MODCB RPL=FD000R,OPTCD=(KEQ)  equal to
          LTR   15,15
@@ -213,10 +221,10 @@ G0007    DS    0H
 G0011    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0022
+         BE    L0023
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0022    DS    0H
+L0023    DS    0H
 G0008    DS    0H
          B     L0002
 L0001    DS    0H                  INVALID KEY
@@ -252,12 +260,12 @@ G0012    DS    0H
 G0016    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0023
+         BE    L0024
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0023    DS    0H
+L0024    DS    0H
 G0013    DS    0H
-L0020    DS    0H
+L0021    DS    0H
 T0011    DS    0H
 * MOVE Y -> START-FAILED-SWITCH
          L     8,BL0000            base locator
@@ -293,11 +301,19 @@ T0015    DS    0H
          MVC   D0006(1),S0006      literal move, space padded
 T0016    DS    0H
 * START RRDS-FILE
-         CLI   FD000E,X'01'        a file with no records?
-         BNE   L0027
-         MVC   D0003(2),=C'23'     FILE STATUS
-         B     L0026
+         CLI   FD000E,X'01'        open, with no records?
+         BE    L0027
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0027
+         LA    1,=CL8'RRDSF01'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
 L0027    DS    0H
+         CLI   FD000E,X'01'        a file with no records?
+         BNE   L0029
+         MVC   D0003(2),=C'23'     FILE STATUS
+         B     L0028
+L0029    DS    0H
          DROP  8
          MODCB RPL=FD000R,OPTCD=(KEQ)  equal to
          LTR   15,15
@@ -338,10 +354,10 @@ G0017    DS    0H
 G0021    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0028
+         BE    L0030
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0028    DS    0H
+L0030    DS    0H
 G0018    DS    0H
          B     L0004
 L0003    DS    0H                  INVALID KEY
@@ -377,12 +393,12 @@ G0022    DS    0H
 G0026    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0029
+         BE    L0031
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0029    DS    0H
+L0031    DS    0H
 G0023    DS    0H
-L0026    DS    0H
+L0028    DS    0H
 T0017    DS    0H
 * MOVE Y -> START-FAILED-SWITCH
          L     8,BL0000            base locator
@@ -390,9 +406,6 @@ T0017    DS    0H
          MVC   D0006(1),S0004      literal move, space padded
          DROP  8
 L0004    DS    0H
-         BALR  12,0                a new code block: the paragraph is l
-B0005    EQU   *
-         USING B0005,12
 T0018    DS    0H
 * PERFORM 120-START-AND-READ THRU 129-EXIT
          L     14,X0006            what the exit cell holds
@@ -402,7 +415,7 @@ T0018    DS    0H
          L     15,PA0005
          BR    15
 R0003    DS    0H
-         L     12,CB0005           this block's base again
+         L     12,CB0004           this block's base again
          L     15,SV0003           what the cell held before
          ST    15,X0006
 T0019    DS    0H
@@ -421,11 +434,19 @@ T0021    DS    0H
          MVC   D0006(1),S0006      literal move, space padded
 T0022    DS    0H
 * START RRDS-FILE
+         CLI   FD000E,X'01'        open, with no records?
+         BE    L0034
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0034
+         LA    1,=CL8'RRDSF01'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0034    DS    0H
          CLI   FD000E,X'01'        a file with no records?
-         BNE   L0033
+         BNE   L0036
          MVC   D0003(2),=C'23'     FILE STATUS
-         B     L0032
-L0033    DS    0H
+         B     L0035
+L0036    DS    0H
          DROP  8
          MODCB RPL=FD000R,OPTCD=(KGE)  not less than
          LTR   15,15
@@ -466,10 +487,10 @@ G0027    DS    0H
 G0031    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0034
+         BE    L0037
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0034    DS    0H
+L0037    DS    0H
 G0028    DS    0H
          B     L0006
 L0005    DS    0H                  INVALID KEY
@@ -505,12 +526,12 @@ G0032    DS    0H
 G0036    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0035
+         BE    L0038
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0035    DS    0H
+L0038    DS    0H
 G0033    DS    0H
-L0032    DS    0H
+L0035    DS    0H
 T0023    DS    0H
 * MOVE Y -> START-FAILED-SWITCH
          L     8,BL0000            base locator
@@ -527,7 +548,7 @@ T0024    DS    0H
          L     15,PA0005
          BR    15
 R0004    DS    0H
-         L     12,CB0005           this block's base again
+         L     12,CB0004           this block's base again
          L     15,SV0004           what the cell held before
          ST    15,X0006
 T0025    DS    0H
@@ -546,11 +567,19 @@ T0027    DS    0H
          MVC   D0006(1),S0006      literal move, space padded
 T0028    DS    0H
 * START RRDS-FILE
+         CLI   FD000E,X'01'        open, with no records?
+         BE    L0041
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0041
+         LA    1,=CL8'RRDSF01'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0041    DS    0H
          CLI   FD000E,X'01'        a file with no records?
-         BNE   L0039
+         BNE   L0043
          MVC   D0003(2),=C'23'     FILE STATUS
-         B     L0038
-L0039    DS    0H
+         B     L0042
+L0043    DS    0H
          DROP  8
          MODCB RPL=FD000R,OPTCD=(KGE)  not less than
          LTR   15,15
@@ -591,10 +620,10 @@ G0037    DS    0H
 G0041    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0040
+         BE    L0044
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0040    DS    0H
+L0044    DS    0H
 G0038    DS    0H
          B     L0008
 L0007    DS    0H                  INVALID KEY
@@ -630,12 +659,12 @@ G0042    DS    0H
 G0046    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0041
+         BE    L0045
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0041    DS    0H
+L0045    DS    0H
 G0043    DS    0H
-L0038    DS    0H
+L0042    DS    0H
 T0029    DS    0H
 * MOVE Y -> START-FAILED-SWITCH
          L     8,BL0000            base locator
@@ -644,8 +673,8 @@ T0029    DS    0H
          DROP  8
 L0008    DS    0H
          BALR  12,0                a new code block: the paragraph is l
-B0006    EQU   *
-         USING B0006,12
+B0005    EQU   *
+         USING B0005,12
 T0030    DS    0H
 * PERFORM 120-START-AND-READ THRU 129-EXIT
          L     14,X0006            what the exit cell holds
@@ -655,7 +684,7 @@ T0030    DS    0H
          L     15,PA0005
          BR    15
 R0005    DS    0H
-         L     12,CB0006           this block's base again
+         L     12,CB0005           this block's base again
          L     15,SV0005           what the cell held before
          ST    15,X0006
 T0031    DS    0H
@@ -667,8 +696,8 @@ T0031    DS    0H
 * 119-EXIT.
 P0004    DS    0H
          BALR  12,0                this paragraph's code base
-B0007    EQU   *
-         USING B0007,12
+B0006    EQU   *
+         USING B0006,12
 T0032    DS    0H
 * EXIT
 * end of a PERFORM range: return through its cell
@@ -678,8 +707,8 @@ F0004    DS    0H                  fall-through when not performed
 * 120-START-AND-READ.
 P0005    DS    0H
          BALR  12,0                this paragraph's code base
-B0008    EQU   *
-         USING B0008,12
+B0007    EQU   *
+         USING B0007,12
 T0033    DS    0H
 * IF
          L     8,BL0000            base locator
@@ -710,7 +739,7 @@ T0036    DS    0H
          L     15,PA0007
          BR    15
 R0006    DS    0H
-         L     12,CB0008           this block's base again
+         L     12,CB0007           this block's base again
          DROP  8
          L     15,SV0006           what the cell held before
          ST    15,X0008
@@ -718,8 +747,8 @@ L0010    DS    0H
 * 129-EXIT.
 P0006    DS    0H
          BALR  12,0                this paragraph's code base
-B0009    EQU   *
-         USING B0009,12
+B0008    EQU   *
+         USING B0008,12
 T0037    DS    0H
 * EXIT
 * end of a PERFORM range: return through its cell
@@ -729,8 +758,8 @@ F0006    DS    0H                  fall-through when not performed
 * 122-READ-FIVE.
 P0007    DS    0H
          BALR  12,0                this paragraph's code base
-B0010    EQU   *
-         USING B0010,12
+B0009    EQU   *
+         USING B0009,12
 T0038    DS    0H
 * MOVE WS-RRN -> SLOT-COUNTER
          L     8,BL0000            base locator
@@ -745,16 +774,16 @@ T0039    DS    0H
          UNPK  D0008(8),PWK1(16)   packed -> zoned
 T0040    DS    0H
 * PERFORM 130-READ-AND-DISPLAY THRU 139-EXIT
-L0046    DS    0H
+L0050    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0004(1),S0004      alphanumeric compare
-         BE    L0047
+         BE    L0051
          PACK  WK0+11(5),D0008(8)  zoned -> packed
          ZAP   WK1+15(1),K0002+15(1)  literal
          CP    WK0+11(5),WK1+15(1)  numeric compare
-         BH    L0047
+         BH    L0051
          L     14,X0010            what the exit cell holds
          ST    14,SV0007           kept for the return
          LA    15,R0007            return here
@@ -762,12 +791,12 @@ L0046    DS    0H
          L     15,PA0009
          BR    15
 R0007    DS    0H
-         L     12,CB0010           this block's base again
+         L     12,CB0009           this block's base again
          DROP  8
          L     15,SV0007           what the cell held before
          ST    15,X0010
-         B     L0046
-L0047    DS    0H
+         B     L0050
+L0051    DS    0H
 T0041    DS    0H
 * MOVE N -> END-OF-FILE-SWITCH
          L     8,BL0000            base locator
@@ -777,8 +806,8 @@ T0041    DS    0H
 * 123-EXIT.
 P0008    DS    0H
          BALR  12,0                this paragraph's code base
-B0011    EQU   *
-         USING B0011,12
+B0010    EQU   *
+         USING B0010,12
 T0042    DS    0H
 * EXIT
 * end of a PERFORM range: return through its cell
@@ -788,17 +817,25 @@ F0008    DS    0H                  fall-through when not performed
 * 130-READ-AND-DISPLAY.
 P0009    DS    0H
          BALR  12,0                this paragraph's code base
-B0012    EQU   *
-         USING B0012,12
+B0011    EQU   *
+         USING B0011,12
 T0043    DS    0H
 * READ RRDS-FILE
+         CLI   FD000E,X'01'        open, with no records?
+         BE    L0052
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0052
+         LA    1,=CL8'RRDSF01'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0052    DS    0H
          CLI   FD000E,X'01'        a file with no records?
-         BNE   L0048
+         BNE   L0053
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0003(2),=C'10'     FILE STATUS
          B     G0047
-L0048    DS    0H
+L0053    DS    0H
          DROP  8
          GET   RPL=FD000R          VSAM sequential retrieval
          MVI   FD000RA,X'01'       the RPL has carried a request
@@ -828,10 +865,10 @@ G0048    DS    0H
 G0051    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0049
+         BE    L0054
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0049    DS    0H
+L0054    DS    0H
 G0049    DS    0H
          B     L0012
 L0011    DS    0H                  AT END
@@ -859,10 +896,10 @@ G0052    DS    0H
 G0055    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0050
+         BE    L0055
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0050    DS    0H
+L0055    DS    0H
 G0053    DS    0H
 G0047    DS    0H
 T0044    DS    0H
@@ -914,8 +951,8 @@ T0049    DS    0H
 * 139-EXIT.
 P0010    DS    0H
          BALR  12,0                this paragraph's code base
-B0013    EQU   *
-         USING B0013,12
+B0012    EQU   *
+         USING B0012,12
 T0050    DS    0H
 * EXIT
 * end of a PERFORM range: return through its cell
@@ -927,12 +964,12 @@ F0010    DS    0H                  fall-through when not performed
          L     14,4(13)            the caller's save area
          L     14,12(14)           where this program returns to
          CLI   0(14),X'0A'         an SVC 3: the system started it
-         BNE   L0051
+         BNE   L0056
          CLI   1(14),X'03'
-         BNE   L0051
+         BNE   L0056
          L     15,VTERM            close anything the runtime opened
          BALR  14,15
-L0051    DS    0H
+L0056    DS    0H
          L     13,4(13)            restore caller's save area
          LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0
@@ -974,6 +1011,7 @@ PARM0009 DC    A(DSPBUF)
 LEN0009  DC    H'92'
 * work areas for decimal arithmetic
 DWK      DS    D                   CVD/CVB doubleword
+VNOP     DC    V(COBNOP)
 PWK1     DS    PL16
 PWK2     DS    PL16
 EDSRC    DS    PL16                ED source, sized to the selectors
@@ -1095,7 +1133,6 @@ CB0009   DC    A(B0009)            a code block's base
 CB0010   DC    A(B0010)            a code block's base
 CB0011   DC    A(B0011)            a code block's base
 CB0012   DC    A(B0012)            a code block's base
-CB0013   DC    A(B0013)            a code block's base
 PA0003   DC    A(P0003)            110-PROCESS-DATA
 PA0005   DC    A(P0005)            120-START-AND-READ
 PA0007   DC    A(P0007)            122-READ-FIVE
@@ -1188,7 +1225,7 @@ D0010    DC    CL10' '             COUNTER-EDIT edited, 10 chars
 COBRT    CSECT
          ENTRY COBDISP,COBTERM,COBWRL,COBDATE,COBACC,COBUPSI
          ENTRY COBADV,COBSTR,COBUNS,COBWTO,COBWTOR,COBADT,COBMVL
-         ENTRY COBDCAL,COBCANC
+         ENTRY COBDCAL,COBCANC,COBNOP
 *
 * COBDISP -- write one line to SYSOUT.
 *   R1 -> A(text), A(halfword length).  Opens SYSOUT on demand.
@@ -1946,6 +1983,19 @@ UNSPAD   MVC   1(0,14),0(14)       executed: propagate the space
 UNSZER   MVC   0(0,14),UNSZ        executed
 UNSZ     DC    18C'0'
 RTSAVE9  DS    18F
+*
+* COBNOP -- a statement names a file that is not open. R1 -> its
+* ddname. Says so on the console and in the job log, and ends.
+COBNOP   BALR  12,0
+         USING *,12
+         MVC   NOPDD(8),0(1)
+         WTO   MF=(E,NOPWTO)
+         ABEND 35
+         DROP  12
+NOPWTO   DC    0F'0',AL2(NOPEND-NOPWTO),XL2'8000'
+         DC    C'COBC370: FILE IS NOT OPEN, DD '
+NOPDD    DC    CL8' '
+NOPEND   DC    AL2(0,32)           descriptor and routing codes: 11
 *
 * COBWTO -- DISPLAY UPON CONSOLE. R1 -> A(text), A(halfword length).
 * The text goes into a WTO list whose length halfword is set

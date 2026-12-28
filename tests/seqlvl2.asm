@@ -58,6 +58,12 @@ T0001    DS    0H
          MVC   D0003(10),S0001     literal move, space padded
 T0002    DS    0H
 * WRITE PRT-REC
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0028
+         LA    1,=CL8'LINFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0028    DS    0H
          LA    1,1                 AFTER
          STH   1,FP000Q            this line's request
          LA    1,FP000P
@@ -80,6 +86,12 @@ T0004    DS    0H
          MVC   D0003(10),S0003     literal move, space padded
 T0005    DS    0H
 * WRITE PRT-REC
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0029
+         LA    1,=CL8'LINFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0029    DS    0H
          LA    1,1                 AFTER
          STH   1,FP000Q            this line's request
          LA    1,FP000P
@@ -102,6 +114,12 @@ T0007    DS    0H
          MVC   D0003(10),S0005     literal move, space padded
 T0008    DS    0H
 * WRITE PRT-REC
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0030
+         LA    1,=CL8'LINFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0030    DS    0H
          LA    1,1                 AFTER
          STH   1,FP000Q            this line's request
          LA    1,FP000P
@@ -130,6 +148,12 @@ T0010    DS    0H
          MVC   D0003(10),S0006     literal move, space padded
 T0011    DS    0H
 * WRITE PRT-REC
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0033
+         LA    1,=CL8'LINFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0033    DS    0H
          LA    1,1                 AFTER
          STH   1,FP000Q            this line's request
          LA    1,FP000P
@@ -158,6 +182,12 @@ T0013    DS    0H
          MVC   D0003(10),S0007     literal move, space padded
 T0014    DS    0H
 * WRITE PRT-REC
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0036
+         LA    1,=CL8'LINFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0036    DS    0H
          LA    1,1                 AFTER
          STH   1,FP000Q            this line's request
          LA    1,FP000P
@@ -200,6 +230,12 @@ T0018    DS    0H
          MVC   D0003(10),S0009     literal move, space padded
 T0019    DS    0H
 * WRITE PRT-REC
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0039
+         LA    1,=CL8'LINFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0039    DS    0H
          PACK  PWK1(16),D0017(1)   zoned -> packed
          ZAP   DWK(8),PWK1(16)
          CVB   1,DWK               ADVANCING identifier LINES
@@ -230,6 +266,12 @@ T0022    DS    0H
          MVC   D0003(10),S0011     literal move, space padded
 T0023    DS    0H
 * WRITE PRT-REC
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0040
+         LA    1,=CL8'LINFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0040    DS    0H
          LA    1,1001              AFTER
          STH   1,FP000Q            this line's request
          LA    1,FP000P
@@ -260,13 +302,13 @@ T0027    DS    0H
 * OPEN INPUT RAW-FILE
          OPEN  (FD001,INPUT)
          TM    FD001+48,X'10'      DCBOFLGS: did it open?
-         BO    L0034
+         BO    L0041
          WTO   'COBC370: OPEN FAILED, DD LINFILE',ROUTCDE=11
          ABEND 35
-         B     L0035
-L0034    DS    0H
+         B     L0042
+L0041    DS    0H
          DROP  8
-L0035    DS    0H
+L0042    DS    0H
 * RAW-LOOP.
 P0001    DS    0H
          BALR  12,0                this paragraph's code base
@@ -274,6 +316,12 @@ B0002    EQU   *
          USING B0002,12
 T0028    DS    0H
 * READ RAW-FILE
+         TM    FD001+48,X'10'      is the file open?
+         BO    L0043
+         LA    1,=CL8'LINFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0043    DS    0H
          LA    1,L0010             this READ's AT END
          STCM  1,7,FD001+33        into DCBEODAD
          L     8,BL0000            base locator
@@ -349,18 +397,26 @@ T0038    DS    0H
          MVI   FD002A,X'00'        present
          BZ    *+12
          MVI   FD002A,X'01'        absent: the file is empty
-         B     L0036
+         B     L0044
          OPEN  (FD002,INPUT)
          TM    FD002+48,X'10'      DCBOFLGS: did it open?
-         BO    L0037
+         BO    L0045
          WTO   'COBC370: OPEN FAILED, DD OPTFILE',ROUTCDE=11
          ABEND 35
-         B     L0038
-L0037    DS    0H
-L0036    DS    0H
-L0038    DS    0H
+         B     L0046
+L0045    DS    0H
+L0044    DS    0H
+L0046    DS    0H
 T0039    DS    0H
 * READ OPT-FILE
+         CLI   FD002A,X'01'        OPTIONAL, and absent?
+         BE    L0047
+         TM    FD002+48,X'10'      is the file open?
+         BO    L0047
+         LA    1,=CL8'OPTFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0047    DS    0H
          CLI   FD002A,X'01'        absent OPTIONAL file?
          BE    L0014               then it is at end
          LA    1,L0014             this READ's AT END
@@ -381,9 +437,9 @@ L0015    DS    0H
 T0041    DS    0H
 * CLOSE OPT-FILE
          CLI   FD002A,X'01'        absent?
-         BE    L0039               nothing to close
+         BE    L0048               nothing to close
          CLOSE (FD002)
-L0039    DS    0H
+L0048    DS    0H
 T0042    DS    0H
 * OPEN INPUT OPT2-FILE
          DEVTYPE FD003N,DVAREA     is the DD there?
@@ -391,18 +447,26 @@ T0042    DS    0H
          MVI   FD003A,X'00'        present
          BZ    *+12
          MVI   FD003A,X'01'        absent: the file is empty
-         B     L0040
+         B     L0049
          OPEN  (FD003,INPUT)
          TM    FD003+48,X'10'      DCBOFLGS: did it open?
-         BO    L0041
+         BO    L0050
          WTO   'COBC370: OPEN FAILED, DD OPTFILE2',ROUTCDE=11
          ABEND 35
-         B     L0042
-L0041    DS    0H
-L0040    DS    0H
-L0042    DS    0H
+         B     L0051
+L0050    DS    0H
+L0049    DS    0H
+L0051    DS    0H
 T0043    DS    0H
 * READ OPT2-FILE
+         CLI   FD003A,X'01'        OPTIONAL, and absent?
+         BE    L0052
+         TM    FD003+48,X'10'      is the file open?
+         BO    L0052
+         LA    1,=CL8'OPTFILE2'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0052    DS    0H
          CLI   FD003A,X'01'        absent OPTIONAL file?
          BE    L0016               then it is at end
          LA    1,L0016             this READ's AT END
@@ -420,9 +484,6 @@ T0044    DS    0H
          L     15,VDISP
          BALR  14,15
 L0017    DS    0H
-         BALR  12,0                a new code block: the paragraph is l
-B0004    EQU   *
-         USING B0004,12
 T0045    DS    0H
 * MOVE OPT2-REC -> CARD-SHOW
          L     8,BL0000            base locator
@@ -439,20 +500,20 @@ T0046    DS    0H
 T0047    DS    0H
 * CLOSE OPT2-FILE
          CLI   FD003A,X'01'        absent?
-         BE    L0043               nothing to close
+         BE    L0053               nothing to close
          CLOSE (FD003)
-L0043    DS    0H
+L0053    DS    0H
          DROP  8
 T0048    DS    0H
 * OPEN OUTPUT EXT-FILE
          OPEN  (FD004,OUTPUT)
          TM    FD004+48,X'10'      DCBOFLGS: did it open?
-         BO    L0044
+         BO    L0054
          WTO   'COBC370: OPEN FAILED, DD EXTFILE',ROUTCDE=11
          ABEND 35
-         B     L0045
-L0044    DS    0H
-L0045    DS    0H
+         B     L0055
+L0054    DS    0H
+L0055    DS    0H
 T0049    DS    0H
 * MOVE E1 -> EXT-REC
          L     8,BL0000            base locator
@@ -460,6 +521,12 @@ T0049    DS    0H
          MVC   D0013(10),S0018     literal move, space padded
 T0050    DS    0H
 * WRITE EXT-REC
+         TM    FD004+48,X'10'      is the file open?
+         BO    L0056
+         LA    1,=CL8'EXTFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0056    DS    0H
          PUT   FD004,D0013
          DROP  8
 L0019    DS    0H
@@ -470,6 +537,12 @@ T0051    DS    0H
          MVC   D0013(10),S0019     literal move, space padded
 T0052    DS    0H
 * WRITE EXT-REC
+         TM    FD004+48,X'10'      is the file open?
+         BO    L0057
+         LA    1,=CL8'EXTFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0057    DS    0H
          PUT   FD004,D0013
          DROP  8
 L0021    DS    0H
@@ -480,12 +553,15 @@ T0054    DS    0H
 * OPEN EXTEND EXT-FILE
          OPEN  (FD004,EXTEND)      append
          TM    FD004+48,X'10'      DCBOFLGS: did it open?
-         BO    L0046
+         BO    L0058
          WTO   'COBC370: OPEN FAILED, DD EXTFILE',ROUTCDE=11
          ABEND 35
-         B     L0047
-L0046    DS    0H
-L0047    DS    0H
+         B     L0059
+L0058    DS    0H
+L0059    DS    0H
+         BALR  12,0                a new code block: the paragraph is l
+B0004    EQU   *
+         USING B0004,12
 T0055    DS    0H
 * MOVE E3 -> EXT-REC
          L     8,BL0000            base locator
@@ -493,32 +569,41 @@ T0055    DS    0H
          MVC   D0013(10),S0020     literal move, space padded
 T0056    DS    0H
 * WRITE EXT-REC
+         TM    FD004+48,X'10'      is the file open?
+         BO    L0060
+         LA    1,=CL8'EXTFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0060    DS    0H
          PUT   FD004,D0013
          DROP  8
 L0023    DS    0H
 T0057    DS    0H
 * CLOSE EXT-FILE
          CLOSE (FD004)
-         BALR  12,0                a new code block: the paragraph is l
-B0005    EQU   *
-         USING B0005,12
 T0058    DS    0H
 * OPEN INPUT EXT-IN
          OPEN  (FD005,INPUT)
          TM    FD005+48,X'10'      DCBOFLGS: did it open?
-         BO    L0048
+         BO    L0061
          WTO   'COBC370: OPEN FAILED, DD EXTFILE',ROUTCDE=11
          ABEND 35
-         B     L0049
-L0048    DS    0H
-L0049    DS    0H
+         B     L0062
+L0061    DS    0H
+L0062    DS    0H
 * EXT-LOOP.
 P0003    DS    0H
          BALR  12,0                this paragraph's code base
-B0006    EQU   *
-         USING B0006,12
+B0005    EQU   *
+         USING B0005,12
 T0059    DS    0H
 * READ EXT-IN
+         TM    FD005+48,X'10'      is the file open?
+         BO    L0063
+         LA    1,=CL8'EXTFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0063    DS    0H
          LA    1,L0024             this READ's AT END
          STCM  1,7,FD005+33        into DCBEODAD
          L     8,BL0000            base locator
@@ -543,13 +628,13 @@ T0061    DS    0H
          OI    D0019+0,X'F0'       unsigned: force an F zone
 T0062    DS    0H
 * GO TO EXT-LOOP
-         B     B0006
+         B     B0005
          DROP  8
 * EXT-DONE.
 P0004    DS    0H
          BALR  12,0                this paragraph's code base
-B0007    EQU   *
-         USING B0007,12
+B0006    EQU   *
+         USING B0006,12
 T0063    DS    0H
 * CLOSE EXT-IN
          CLOSE (FD005)
@@ -572,8 +657,8 @@ T0065    DS    0H
 * SHOW-LC.
 P0005    DS    0H
          BALR  12,0                this paragraph's code base
-B0008    EQU   *
-         USING B0008,12
+B0007    EQU   *
+         USING B0007,12
 T0066    DS    0H
 * MOVE LINAGE-COUNTER -> LC-SHOW
          L     8,BL0000            base locator
@@ -599,12 +684,12 @@ F0005    DS    0H                  fall-through when not performed
          L     14,4(13)            the caller's save area
          L     14,12(14)           where this program returns to
          CLI   0(14),X'0A'         an SVC 3: the system started it
-         BNE   L0050
+         BNE   L0064
          CLI   1(14),X'03'
-         BNE   L0050
+         BNE   L0064
          L     15,VTERM            close anything the runtime opened
          BALR  14,15
-L0050    DS    0H
+L0064    DS    0H
          L     13,4(13)            restore caller's save area
          LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0
@@ -653,6 +738,7 @@ PARM0012 DC    A(DSPBUF)
 LEN0012  DC    H'11'
 * work areas for decimal arithmetic
 DWK      DS    D                   CVD/CVB doubleword
+VNOP     DC    V(COBNOP)
 PWK1     DS    PL16
 PWK2     DS    PL16
 EDSRC    DS    PL16                ED source, sized to the selectors
@@ -789,7 +875,6 @@ CB0004   DC    A(B0004)            a code block's base
 CB0005   DC    A(B0005)            a code block's base
 CB0006   DC    A(B0006)            a code block's base
 CB0007   DC    A(B0007)            a code block's base
-CB0008   DC    A(B0008)            a code block's base
 PA0002   DC    A(P0002)            RAW-DONE
 PA0004   DC    A(P0004)            EXT-DONE
 PA0005   DC    A(P0005)            SHOW-LC
@@ -921,7 +1006,7 @@ D0026    DC    HL2'1'              LINAGE-COUNTER PIC 9(4)v0 COMP
 COBRT    CSECT
          ENTRY COBDISP,COBTERM,COBWRL,COBDATE,COBACC,COBUPSI
          ENTRY COBADV,COBSTR,COBUNS,COBWTO,COBWTOR,COBADT,COBMVL
-         ENTRY COBDCAL,COBCANC
+         ENTRY COBDCAL,COBCANC,COBNOP
 *
 * COBDISP -- write one line to SYSOUT.
 *   R1 -> A(text), A(halfword length).  Opens SYSOUT on demand.
@@ -1679,6 +1764,19 @@ UNSPAD   MVC   1(0,14),0(14)       executed: propagate the space
 UNSZER   MVC   0(0,14),UNSZ        executed
 UNSZ     DC    18C'0'
 RTSAVE9  DS    18F
+*
+* COBNOP -- a statement names a file that is not open. R1 -> its
+* ddname. Says so on the console and in the job log, and ends.
+COBNOP   BALR  12,0
+         USING *,12
+         MVC   NOPDD(8),0(1)
+         WTO   MF=(E,NOPWTO)
+         ABEND 35
+         DROP  12
+NOPWTO   DC    0F'0',AL2(NOPEND-NOPWTO),XL2'8000'
+         DC    C'COBC370: FILE IS NOT OPEN, DD '
+NOPDD    DC    CL8' '
+NOPEND   DC    AL2(0,32)           descriptor and routing codes: 11
 *
 * COBWTO -- DISPLAY UPON CONSOLE. R1 -> A(text), A(halfword length).
 * The text goes into a WTO list whose length halfword is set

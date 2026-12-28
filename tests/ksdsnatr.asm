@@ -108,9 +108,6 @@ G0001    DS    0H
 G0003    DS    0H
          DROP  8
 G0002    DS    0H
-         BALR  12,0                a new code block: the paragraph is l
-B0002    EQU   *
-         USING B0002,12
 T0005    DS    0H
 * IF
          L     8,BL0000            base locator
@@ -132,8 +129,8 @@ L0001    DS    0H
 * 010-PROCESS.
 P0001    DS    0H
          BALR  12,0                this paragraph's code base
-B0003    EQU   *
-         USING B0003,12
+B0002    EQU   *
+         USING B0002,12
 T0008    DS    0H
 * PERFORM 110-PROCESS-UPDATES THRU 119-EXIT
 L0032    DS    0H
@@ -148,7 +145,7 @@ L0032    DS    0H
          L     15,PA0003
          BR    15
 R0001    DS    0H
-         L     12,CB0003           this block's base again
+         L     12,CB0002           this block's base again
          DROP  8
          L     15,SV0001           what the cell held before
          ST    15,X0004
@@ -157,8 +154,8 @@ L0033    DS    0H
 * 020-TERMINATE.
 P0002    DS    0H
          BALR  12,0                this paragraph's code base
-B0004    EQU   *
-         USING B0004,12
+B0003    EQU   *
+         USING B0003,12
 T0009    DS    0H
 * CLOSE RECORD-IMAGES
          CLOSE (FD000)
@@ -189,10 +186,16 @@ T0011    DS    0H
 * 110-PROCESS-UPDATES.
 P0003    DS    0H
          BALR  12,0                this paragraph's code base
-B0005    EQU   *
-         USING B0005,12
+B0004    EQU   *
+         USING B0004,12
 T0012    DS    0H
 * READ RECORD-IMAGES
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0034
+         LA    1,=CL8'CARDIN'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0034    DS    0H
          LA    1,L0002             this READ's AT END
          STCM  1,7,FD000+33        into DCBEODAD
          L     8,BL0000            base locator
@@ -223,7 +226,7 @@ T0015    DS    0H
          L     15,PA0005
          BR    15
 R0002    DS    0H
-         L     12,CB0005           this block's base again
+         L     12,CB0004           this block's base again
          DROP  8
          L     15,SV0002           what the cell held before
          ST    15,X0006
@@ -231,8 +234,8 @@ L0004    DS    0H
 * 119-EXIT.
 P0004    DS    0H
          BALR  12,0                this paragraph's code base
-B0006    EQU   *
-         USING B0006,12
+B0005    EQU   *
+         USING B0005,12
 T0016    DS    0H
 * EXIT
 * end of a PERFORM range: return through its cell
@@ -242,8 +245,8 @@ F0004    DS    0H                  fall-through when not performed
 * 111-DISPATCH.
 P0005    DS    0H
          BALR  12,0                this paragraph's code base
-B0007    EQU   *
-         USING B0007,12
+B0006    EQU   *
+         USING B0006,12
 T0017    DS    0H
 * IF
          L     8,BL0000            base locator
@@ -259,7 +262,7 @@ T0018    DS    0H
          L     15,PA0007
          BR    15
 R0003    DS    0H
-         L     12,CB0007           this block's base again
+         L     12,CB0006           this block's base again
          DROP  8
          L     15,SV0003           what the cell held before
          ST    15,X0008
@@ -279,7 +282,7 @@ T0020    DS    0H
          L     15,PA0009
          BR    15
 R0004    DS    0H
-         L     12,CB0007           this block's base again
+         L     12,CB0006           this block's base again
          DROP  8
          L     15,SV0004           what the cell held before
          ST    15,X0010
@@ -299,7 +302,7 @@ T0022    DS    0H
          L     15,PA0013
          BR    15
 R0005    DS    0H
-         L     12,CB0007           this block's base again
+         L     12,CB0006           this block's base again
          DROP  8
          L     15,SV0005           what the cell held before
          ST    15,X0014
@@ -307,8 +310,8 @@ L0007    DS    0H
 * 112-EXIT.
 P0006    DS    0H
          BALR  12,0                this paragraph's code base
-B0008    EQU   *
-         USING B0008,12
+B0007    EQU   *
+         USING B0007,12
 T0023    DS    0H
 * EXIT
 * end of a PERFORM range: return through its cell
@@ -318,8 +321,8 @@ F0006    DS    0H                  fall-through when not performed
 * 120-ADD-PROCESS.
 P0007    DS    0H
          BALR  12,0                this paragraph's code base
-B0009    EQU   *
-         USING B0009,12
+B0008    EQU   *
+         USING B0008,12
 T0024    DS    0H
 * MOVE RI-IMAGE -> KSDS-RECORD
          L     8,BL0000            base locator
@@ -339,11 +342,17 @@ T0026    DS    0H
          MVC   D0014(1),S0011      literal move, space padded
 T0027    DS    0H
 * WRITE KSDS-RECORD
+         TM    FD001+48,X'10'      is the file open?
+         BO    L0043
+         LA    1,=CL8'KSDSF01'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0043    DS    0H
          CLI   FD001RA,X'00'       ever used?
-         BE    L0042
+         BE    L0044
          ENDREQ RPL=FD001R         let go what a READ held
          MVI   FD001RA,X'00'
-L0042    DS    0H
+L0044    DS    0H
          PUT   RPL=FD001N          VSAM insert by key
          MVI   FD001NA,X'01'       the RPL has carried a request
          LTR   15,15               stored?
@@ -386,10 +395,10 @@ G0007    DS    0H
 G0012    DS    0H
          DROP  8
          CLI   FD001NA,X'00'       ever used?
-         BE    L0043
+         BE    L0045
          ENDREQ RPL=FD001N         the failed request is over
          MVI   FD001NA,X'00'
-L0043    DS    0H
+L0045    DS    0H
 G0008    DS    0H
          B     L0009
 L0008    DS    0H                  INVALID KEY
@@ -433,10 +442,10 @@ G0013    DS    0H
 G0018    DS    0H
          DROP  8
          CLI   FD001NA,X'00'       ever used?
-         BE    L0044
+         BE    L0046
          ENDREQ RPL=FD001N         the failed request is over
          MVI   FD001NA,X'00'
-L0044    DS    0H
+L0046    DS    0H
 G0014    DS    0H
 T0028    DS    0H
 * MOVE Y -> OP-FAILED-SWITCH
@@ -501,8 +510,8 @@ T0035    DS    0H
 * 129-EXIT.
 P0008    DS    0H
          BALR  12,0                this paragraph's code base
-B0010    EQU   *
-         USING B0010,12
+B0009    EQU   *
+         USING B0009,12
 T0036    DS    0H
 * EXIT
 * end of a PERFORM range: return through its cell
@@ -512,8 +521,8 @@ F0008    DS    0H                  fall-through when not performed
 * 130-CHANGE-PROCESS.
 P0009    DS    0H
          BALR  12,0                this paragraph's code base
-B0011    EQU   *
-         USING B0011,12
+B0010    EQU   *
+         USING B0010,12
 T0037    DS    0H
 * PERFORM 150-READ-RECORD THRU 159-EXIT
          L     14,X0018            what the exit cell holds
@@ -523,7 +532,7 @@ T0037    DS    0H
          L     15,PA0017
          BR    15
 R0006    DS    0H
-         L     12,CB0011           this block's base again
+         L     12,CB0010           this block's base again
          L     15,SV0006           what the cell held before
          ST    15,X0018
 T0038    DS    0H
@@ -561,7 +570,7 @@ T0042    DS    0H
          L     15,PA0011
          BR    15
 R0007    DS    0H
-         L     12,CB0011           this block's base again
+         L     12,CB0010           this block's base again
          DROP  8
          L     15,SV0007           what the cell held before
          ST    15,X0012
@@ -569,8 +578,8 @@ L0014    DS    0H
 * 139-EXIT.
 P0010    DS    0H
          BALR  12,0                this paragraph's code base
-B0012    EQU   *
-         USING B0012,12
+B0011    EQU   *
+         USING B0011,12
 T0043    DS    0H
 * EXIT
 * end of a PERFORM range: return through its cell
@@ -580,8 +589,8 @@ F0010    DS    0H                  fall-through when not performed
 * 132-DO-CHANGE.
 P0011    DS    0H
          BALR  12,0                this paragraph's code base
-B0013    EQU   *
-         USING B0013,12
+B0012    EQU   *
+         USING B0012,12
 T0044    DS    0H
 * DISPLAY
          L     8,BL0000            base locator
@@ -606,6 +615,12 @@ T0047    DS    0H
          MVC   D0014(1),S0011      literal move, space padded
 T0048    DS    0H
 * REWRITE KSDS-RECORD
+         TM    FD001+48,X'10'      is the file open?
+         BO    L0051
+         LA    1,=CL8'KSDSF01'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0051    DS    0H
          MVC   FD001S(80),D0006    keep the record area
          GET   RPL=FD001R          hold the record the key names
          MVI   FD001RA,X'01'       the RPL has carried a request
@@ -663,10 +678,10 @@ G0019    DS    0H
 G0025    DS    0H
          DROP  8
          CLI   FD001RA,X'00'       ever used?
-         BE    L0049
+         BE    L0052
          ENDREQ RPL=FD001R         the failed request is over
          MVI   FD001RA,X'00'
-L0049    DS    0H
+L0052    DS    0H
 G0020    DS    0H
          B     L0016
 L0015    DS    0H                  INVALID KEY
@@ -718,10 +733,10 @@ G0026    DS    0H
 G0032    DS    0H
          DROP  8
          CLI   FD001RA,X'00'       ever used?
-         BE    L0050
+         BE    L0053
          ENDREQ RPL=FD001R         the failed request is over
          MVI   FD001RA,X'00'
-L0050    DS    0H
+L0053    DS    0H
 G0027    DS    0H
 T0049    DS    0H
 * MOVE Y -> OP-FAILED-SWITCH
@@ -774,8 +789,8 @@ T0055    DS    0H
 * 133-EXIT.
 P0012    DS    0H
          BALR  12,0                this paragraph's code base
-B0014    EQU   *
-         USING B0014,12
+B0013    EQU   *
+         USING B0013,12
 T0056    DS    0H
 * EXIT
 * end of a PERFORM range: return through its cell
@@ -785,8 +800,8 @@ F0012    DS    0H                  fall-through when not performed
 * 140-DELETE-PROCESS.
 P0013    DS    0H
          BALR  12,0                this paragraph's code base
-B0015    EQU   *
-         USING B0015,12
+B0014    EQU   *
+         USING B0014,12
 T0057    DS    0H
 * PERFORM 150-READ-RECORD THRU 159-EXIT
          L     14,X0018            what the exit cell holds
@@ -796,7 +811,7 @@ T0057    DS    0H
          L     15,PA0017
          BR    15
 R0008    DS    0H
-         L     12,CB0015           this block's base again
+         L     12,CB0014           this block's base again
          L     15,SV0008           what the cell held before
          ST    15,X0018
 T0058    DS    0H
@@ -834,7 +849,7 @@ T0062    DS    0H
          L     15,PA0015
          BR    15
 R0009    DS    0H
-         L     12,CB0015           this block's base again
+         L     12,CB0014           this block's base again
          DROP  8
          L     15,SV0009           what the cell held before
          ST    15,X0016
@@ -842,8 +857,8 @@ L0020    DS    0H
 * 149-EXIT.
 P0014    DS    0H
          BALR  12,0                this paragraph's code base
-B0016    EQU   *
-         USING B0016,12
+B0015    EQU   *
+         USING B0015,12
 T0063    DS    0H
 * EXIT
 * end of a PERFORM range: return through its cell
@@ -853,8 +868,8 @@ F0014    DS    0H                  fall-through when not performed
 * 142-DO-DELETE.
 P0015    DS    0H
          BALR  12,0                this paragraph's code base
-B0017    EQU   *
-         USING B0017,12
+B0016    EQU   *
+         USING B0016,12
 T0064    DS    0H
 * DISPLAY
          L     8,BL0000            base locator
@@ -874,6 +889,12 @@ T0066    DS    0H
          MVC   D0014(1),S0011      literal move, space padded
 T0067    DS    0H
 * DELETE KSDS-FILE
+         TM    FD001+48,X'10'      is the file open?
+         BO    L0058
+         LA    1,=CL8'KSDSF01'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0058    DS    0H
          MVC   FD001S(80),D0006    keep the record area
          GET   RPL=FD001R          hold the record the key names
          MVI   FD001RA,X'01'       the RPL has carried a request
@@ -931,10 +952,10 @@ G0033    DS    0H
 G0039    DS    0H
          DROP  8
          CLI   FD001RA,X'00'       ever used?
-         BE    L0055
+         BE    L0059
          ENDREQ RPL=FD001R         the failed request is over
          MVI   FD001RA,X'00'
-L0055    DS    0H
+L0059    DS    0H
 G0034    DS    0H
          B     L0022
 L0021    DS    0H                  INVALID KEY
@@ -986,10 +1007,10 @@ G0040    DS    0H
 G0046    DS    0H
          DROP  8
          CLI   FD001RA,X'00'       ever used?
-         BE    L0056
+         BE    L0060
          ENDREQ RPL=FD001R         the failed request is over
          MVI   FD001RA,X'00'
-L0056    DS    0H
+L0060    DS    0H
 G0041    DS    0H
 T0068    DS    0H
 * MOVE Y -> OP-FAILED-SWITCH
@@ -1036,8 +1057,8 @@ T0073    DS    0H
 * 143-EXIT.
 P0016    DS    0H
          BALR  12,0                this paragraph's code base
-B0018    EQU   *
-         USING B0018,12
+B0017    EQU   *
+         USING B0017,12
 T0074    DS    0H
 * EXIT
 * end of a PERFORM range: return through its cell
@@ -1047,8 +1068,8 @@ F0016    DS    0H                  fall-through when not performed
 * 150-READ-RECORD.
 P0017    DS    0H
          BALR  12,0                this paragraph's code base
-B0019    EQU   *
-         USING B0019,12
+B0018    EQU   *
+         USING B0018,12
 T0075    DS    0H
 * MOVE RI-IMAGE -> KSDS-RECORD
          L     8,BL0000            base locator
@@ -1068,6 +1089,12 @@ T0077    DS    0H
          MVC   D0012(1),S0006      literal move, space padded
 T0078    DS    0H
 * READ KSDS-FILE
+         TM    FD001+48,X'10'      is the file open?
+         BO    L0061
+         LA    1,=CL8'KSDSF01'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0061    DS    0H
          GET   RPL=FD001R          VSAM retrieval by key
          MVI   FD001RA,X'01'       the RPL has carried a request
          LTR   15,15               got a record?
@@ -1094,10 +1121,10 @@ G0047    DS    0H
 G0050    DS    0H
          DROP  8
          CLI   FD001RA,X'00'       ever used?
-         BE    L0057
+         BE    L0062
          ENDREQ RPL=FD001R         the failed request is over
          MVI   FD001RA,X'00'
-L0057    DS    0H
+L0062    DS    0H
 G0048    DS    0H
          B     L0026
 L0025    DS    0H                  INVALID KEY
@@ -1125,10 +1152,10 @@ G0051    DS    0H
 G0054    DS    0H
          DROP  8
          CLI   FD001RA,X'00'       ever used?
-         BE    L0058
+         BE    L0063
          ENDREQ RPL=FD001R         the failed request is over
          MVI   FD001RA,X'00'
-L0058    DS    0H
+L0063    DS    0H
 G0052    DS    0H
 T0079    DS    0H
 * MOVE N -> FOUND-SWITCH
@@ -1157,8 +1184,8 @@ L0027    DS    0H
 * 159-EXIT.
 P0018    DS    0H
          BALR  12,0                this paragraph's code base
-B0020    EQU   *
-         USING B0020,12
+B0019    EQU   *
+         USING B0019,12
 T0082    DS    0H
 * EXIT
 * end of a PERFORM range: return through its cell
@@ -1170,12 +1197,12 @@ F0018    DS    0H                  fall-through when not performed
          L     14,4(13)            the caller's save area
          L     14,12(14)           where this program returns to
          CLI   0(14),X'0A'         an SVC 3: the system started it
-         BNE   L0059
+         BNE   L0064
          CLI   1(14),X'03'
-         BNE   L0059
+         BNE   L0064
          L     15,VTERM            close anything the runtime opened
          BALR  14,15
-L0059    DS    0H
+L0064    DS    0H
          L     13,4(13)            restore caller's save area
          LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0
@@ -1272,6 +1299,7 @@ PARM0026 DC    A(DSPBUF)
 LEN0026  DC    H'29'
 * work areas for decimal arithmetic
 DWK      DS    D                   CVD/CVB doubleword
+VNOP     DC    V(COBNOP)
 PWK1     DS    PL16
 PWK2     DS    PL16
 EDSRC    DS    PL16                ED source, sized to the selectors
@@ -1409,7 +1437,6 @@ CB0016   DC    A(B0016)            a code block's base
 CB0017   DC    A(B0017)            a code block's base
 CB0018   DC    A(B0018)            a code block's base
 CB0019   DC    A(B0019)            a code block's base
-CB0020   DC    A(B0020)            a code block's base
 PA0003   DC    A(P0003)            110-PROCESS-UPDATES
 PA0005   DC    A(P0005)            111-DISPATCH
 PA0007   DC    A(P0007)            120-ADD-PROCESS
@@ -1544,7 +1571,7 @@ D0014    DC    CL1'N'              OP-FAILED-SWITCH PIC X(1)
 COBRT    CSECT
          ENTRY COBDISP,COBTERM,COBWRL,COBDATE,COBACC,COBUPSI
          ENTRY COBADV,COBSTR,COBUNS,COBWTO,COBWTOR,COBADT,COBMVL
-         ENTRY COBDCAL,COBCANC
+         ENTRY COBDCAL,COBCANC,COBNOP
 *
 * COBDISP -- write one line to SYSOUT.
 *   R1 -> A(text), A(halfword length).  Opens SYSOUT on demand.
@@ -2302,6 +2329,19 @@ UNSPAD   MVC   1(0,14),0(14)       executed: propagate the space
 UNSZER   MVC   0(0,14),UNSZ        executed
 UNSZ     DC    18C'0'
 RTSAVE9  DS    18F
+*
+* COBNOP -- a statement names a file that is not open. R1 -> its
+* ddname. Says so on the console and in the job log, and ends.
+COBNOP   BALR  12,0
+         USING *,12
+         MVC   NOPDD(8),0(1)
+         WTO   MF=(E,NOPWTO)
+         ABEND 35
+         DROP  12
+NOPWTO   DC    0F'0',AL2(NOPEND-NOPWTO),XL2'8000'
+         DC    C'COBC370: FILE IS NOT OPEN, DD '
+NOPDD    DC    CL8' '
+NOPEND   DC    AL2(0,32)           descriptor and routing codes: 11
 *
 * COBWTO -- DISPLAY UPON CONSOLE. R1 -> A(text), A(halfword length).
 * The text goes into a WTO list whose length halfword is set

@@ -182,6 +182,12 @@ B0003    EQU   *
          USING B0003,12
 T0011    DS    0H
 * READ RAW-FILE
+         TM    FD001+48,X'10'      is the file open?
+         BO    L0017
+         LA    1,=CL8'PROUT'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0017    DS    0H
          LA    1,L0001             this READ's AT END
          STCM  1,7,FD001+33        into DCBEODAD
          L     8,BL0000            base locator
@@ -256,12 +262,12 @@ F0002    DS    0H                  fall-through when not performed
          L     14,4(13)            the caller's save area
          L     14,12(14)           where this program returns to
          CLI   0(14),X'0A'         an SVC 3: the system started it
-         BNE   L0017
+         BNE   L0018
          CLI   1(14),X'03'
-         BNE   L0017
+         BNE   L0018
          L     15,VTERM            close anything the runtime opened
          BALR  14,15
-L0017    DS    0H
+L0018    DS    0H
          L     13,4(13)            restore caller's save area
          LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0
@@ -289,19 +295,19 @@ RG000    ST    14,RGS000           save the return
 * report group DL
 RG001    ST    14,RGS001           save the return
          CLI   RBODY000,X'00'      a body group on this page yet?
-         BE    L0020
+         BE    L0021
          L     8,BL0000            base locator
          USING WSC0000,8
          L     2,D0011             LINE-COUNTER
          A     2,FC001             plus every LINE integer
          C     2,FC002             against the lower limit
-         BNH   L0019               fits
+         BNH   L0020               fits
          BAL   14,RADV000          page advance processing
          DROP  8
-L0020    DS    0H
+L0021    DS    0H
          L     2,RSNG000           the saved next group integer
          LTR   2,2
-         BZ    L0019               none: the first group on a page fits
+         BZ    L0020               none: the first group on a page fits
          L     8,BL0000            base locator
          USING WSC0000,8
          ST    2,D0011             into LINE-COUNTER
@@ -309,24 +315,24 @@ L0020    DS    0H
          ST    3,RSNG000           and cleared
          LA    2,1(2)              plus one, plus the later LINE intege
          C     2,FC002             against the lower limit
-         BNH   L0019               fits
+         BNH   L0020               fits
          BAL   14,RADV000          page advance processing
          DROP  8
-L0019    DS    0H
+L0020    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          L     2,D0011             LINE-COUNTER
          CLI   RBODY000,X'00'      a body group on this page yet?
-         BE    L0021
+         BE    L0022
          LA    2,1(2)              LINE PLUS n
-         B     L0022
-L0021    DS    0H
+         B     L0023
+L0022    DS    0H
          C     2,FC003             the heading ran past FIRST DETAIL?
          BNL   *+12
          LA    2,3                 no: the first line is FIRST DETAIL
-         B     L0022
+         B     L0023
          LA    2,1(2)              yes: the line after it
-L0022    DS    0H
+L0023    DS    0H
          ST    2,RTGT
          ST    2,D0011             LINE-COUNTER
          MVI   RBUF+1,C' '
@@ -412,6 +418,7 @@ PARM0003 DC    A(DSPBUF)
 LEN0003  DC    H'31'
 * work areas for decimal arithmetic
 DWK      DS    D                   CVD/CVB doubleword
+VNOP     DC    V(COBNOP)
 PWK1     DS    PL16
 PWK2     DS    PL16
 EDSRC    DS    PL16                ED source, sized to the selectors
@@ -579,7 +586,7 @@ D0018    DC    CL2'00'             RPT3 PIC 9(2)v0 DISP
 COBRT    CSECT
          ENTRY COBDISP,COBTERM,COBWRL,COBDATE,COBACC,COBUPSI
          ENTRY COBADV,COBSTR,COBUNS,COBWTO,COBWTOR,COBADT,COBMVL
-         ENTRY COBDCAL,COBCANC
+         ENTRY COBDCAL,COBCANC,COBNOP
 *
 * COBDISP -- write one line to SYSOUT.
 *   R1 -> A(text), A(halfword length).  Opens SYSOUT on demand.
@@ -1337,6 +1344,19 @@ UNSPAD   MVC   1(0,14),0(14)       executed: propagate the space
 UNSZER   MVC   0(0,14),UNSZ        executed
 UNSZ     DC    18C'0'
 RTSAVE9  DS    18F
+*
+* COBNOP -- a statement names a file that is not open. R1 -> its
+* ddname. Says so on the console and in the job log, and ends.
+COBNOP   BALR  12,0
+         USING *,12
+         MVC   NOPDD(8),0(1)
+         WTO   MF=(E,NOPWTO)
+         ABEND 35
+         DROP  12
+NOPWTO   DC    0F'0',AL2(NOPEND-NOPWTO),XL2'8000'
+         DC    C'COBC370: FILE IS NOT OPEN, DD '
+NOPDD    DC    CL8' '
+NOPEND   DC    AL2(0,32)           descriptor and routing codes: 11
 *
 * COBWTO -- DISPLAY UPON CONSOLE. R1 -> A(text), A(halfword length).
 * The text goes into a WTO list whose length halfword is set

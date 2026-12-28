@@ -212,9 +212,6 @@ R0002    DS    0H
          L     15,SV0002           what the cell held before
          ST    15,X0003
 G0005    DS    0H
-         BALR  12,0                a new code block: the paragraph is l
-B0007    EQU   *
-         USING B0007,12
 T0006    DS    0H
 * MOVE ALL literal -> KR-KEY
          L     8,BL0000            base locator
@@ -224,8 +221,16 @@ T0006    DS    0H
          MVC   1(9,1),0(1)         propagate across the item
 T0007    DS    0H
 * READ KSDS-FILE
+         CLI   FD000E,X'01'        open, with no records?
+         BE    L0014
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0014
+         LA    1,=CL8'KSDSF01'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0014    DS    0H
          CLI   FD000E,X'01'        a file with no records?
-         BNE   L0014
+         BNE   L0015
          MVC   D0006(2),=C'23'     FILE STATUS
 *  no phrase for this: the USE procedure
          L     14,X0001            what the exit cell holds
@@ -235,12 +240,12 @@ T0007    DS    0H
          L     15,PA0000
          BR    15
 R0003    DS    0H
-         L     12,CB0007           this block's base again
+         L     12,CB0006           this block's base again
          DROP  8
          L     15,SV0003           what the cell held before
          ST    15,X0001
          B     G0007
-L0014    DS    0H
+L0015    DS    0H
          GET   RPL=FD000R          VSAM retrieval by key
          MVI   FD000RA,X'01'       the RPL has carried a request
          LTR   15,15               got a record?
@@ -269,10 +274,10 @@ G0008    DS    0H
 G0011    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0015
+         BE    L0016
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0015    DS    0H
+L0016    DS    0H
 *  no phrase for this: the USE procedure
          L     14,X0001            what the exit cell holds
          ST    14,SV0004           kept for the return
@@ -281,7 +286,7 @@ L0015    DS    0H
          L     15,PA0000
          BR    15
 R0004    DS    0H
-         L     12,CB0007           this block's base again
+         L     12,CB0006           this block's base again
          L     15,SV0004           what the cell held before
          ST    15,X0001
 G0009    DS    0H
@@ -311,10 +316,10 @@ G0012    DS    0H
 G0015    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0016
+         BE    L0017
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0016    DS    0H
+L0017    DS    0H
 *  no phrase for this: the USE procedure
          L     14,X0001            what the exit cell holds
          ST    14,SV0005           kept for the return
@@ -323,7 +328,7 @@ L0016    DS    0H
          L     15,PA0000
          BR    15
 R0005    DS    0H
-         L     12,CB0007           this block's base again
+         L     12,CB0006           this block's base again
          L     15,SV0005           what the cell held before
          ST    15,X0001
 G0013    DS    0H
@@ -345,6 +350,12 @@ T0009    DS    0H
          MVC   D0008(4),FC001      a binary constant
 T0010    DS    0H
 * READ RRDS-FILE
+         TM    FD001+48,X'10'      is the file open?
+         BO    L0018
+         LA    1,=CL8'RRDSF01'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0018    DS    0H
          GET   RPL=FD001R          VSAM retrieval by key
          MVI   FD001RA,X'01'       the RPL has carried a request
          LTR   15,15               got a record?
@@ -371,10 +382,10 @@ G0016    DS    0H
 G0019    DS    0H
          DROP  8
          CLI   FD001RA,X'00'       ever used?
-         BE    L0017
+         BE    L0019
          ENDREQ RPL=FD001R         the failed request is over
          MVI   FD001RA,X'00'
-L0017    DS    0H
+L0019    DS    0H
 *  no phrase for this: the USE procedure
          L     14,X0003            what the exit cell holds
          ST    14,SV0006           kept for the return
@@ -383,7 +394,7 @@ L0017    DS    0H
          L     15,PA0002
          BR    15
 R0006    DS    0H
-         L     12,CB0007           this block's base again
+         L     12,CB0006           this block's base again
          L     15,SV0006           what the cell held before
          ST    15,X0003
 G0017    DS    0H
@@ -413,10 +424,10 @@ G0020    DS    0H
 G0023    DS    0H
          DROP  8
          CLI   FD001RA,X'00'       ever used?
-         BE    L0018
+         BE    L0020
          ENDREQ RPL=FD001R         the failed request is over
          MVI   FD001RA,X'00'
-L0018    DS    0H
+L0020    DS    0H
 *  no phrase for this: the USE procedure
          L     14,X0003            what the exit cell holds
          ST    14,SV0007           kept for the return
@@ -425,14 +436,11 @@ L0018    DS    0H
          L     15,PA0002
          BR    15
 R0007    DS    0H
-         L     12,CB0007           this block's base again
+         L     12,CB0006           this block's base again
          L     15,SV0007           what the cell held before
          ST    15,X0003
 G0021    DS    0H
 L0004    DS    0H
-         BALR  12,0                a new code block: the paragraph is l
-B0008    EQU   *
-         USING B0008,12
 T0011    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(29),S0006
@@ -449,6 +457,12 @@ T0012    DS    0H
          MVC   D0008(4),FC002      a binary constant
 T0013    DS    0H
 * READ RRDS-FILE
+         TM    FD001+48,X'10'      is the file open?
+         BO    L0021
+         LA    1,=CL8'RRDSF01'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0021    DS    0H
          GET   RPL=FD001R          VSAM retrieval by key
          MVI   FD001RA,X'01'       the RPL has carried a request
          LTR   15,15               got a record?
@@ -475,10 +489,10 @@ G0024    DS    0H
 G0027    DS    0H
          DROP  8
          CLI   FD001RA,X'00'       ever used?
-         BE    L0019
+         BE    L0022
          ENDREQ RPL=FD001R         the failed request is over
          MVI   FD001RA,X'00'
-L0019    DS    0H
+L0022    DS    0H
 *  no phrase for this: the USE procedure
          L     14,X0003            what the exit cell holds
          ST    14,SV0008           kept for the return
@@ -487,7 +501,7 @@ L0019    DS    0H
          L     15,PA0002
          BR    15
 R0008    DS    0H
-         L     12,CB0008           this block's base again
+         L     12,CB0006           this block's base again
          L     15,SV0008           what the cell held before
          ST    15,X0003
 G0025    DS    0H
@@ -517,10 +531,10 @@ G0028    DS    0H
 G0031    DS    0H
          DROP  8
          CLI   FD001RA,X'00'       ever used?
-         BE    L0020
+         BE    L0023
          ENDREQ RPL=FD001R         the failed request is over
          MVI   FD001RA,X'00'
-L0020    DS    0H
+L0023    DS    0H
 *  no phrase for this: the USE procedure
          L     14,X0003            what the exit cell holds
          ST    14,SV0009           kept for the return
@@ -529,11 +543,14 @@ L0020    DS    0H
          L     15,PA0002
          BR    15
 R0009    DS    0H
-         L     12,CB0008           this block's base again
+         L     12,CB0006           this block's base again
          L     15,SV0009           what the cell held before
          ST    15,X0003
 G0029    DS    0H
 L0006    DS    0H
+         BALR  12,0                a new code block: the paragraph is l
+B0007    EQU   *
+         USING B0007,12
 T0014    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(28),S0007
@@ -552,11 +569,19 @@ T0015    DS    0H
          MVC   1(9,1),0(1)         propagate across the item
 T0016    DS    0H
 * READ KSDS-FILE
+         CLI   FD000E,X'01'        open, with no records?
+         BE    L0024
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0024
+         LA    1,=CL8'KSDSF01'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0024    DS    0H
          CLI   FD000E,X'01'        a file with no records?
-         BNE   L0021
+         BNE   L0025
          MVC   D0006(2),=C'23'     FILE STATUS
          B     G0032
-L0021    DS    0H
+L0025    DS    0H
          DROP  8
          GET   RPL=FD000R          VSAM retrieval by key
          MVI   FD000RA,X'01'       the RPL has carried a request
@@ -586,10 +611,10 @@ G0033    DS    0H
 G0036    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0022
+         BE    L0026
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0022    DS    0H
+L0026    DS    0H
 G0034    DS    0H
          B     L0008
 L0007    DS    0H                  INVALID KEY
@@ -617,10 +642,10 @@ G0037    DS    0H
 G0040    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0023
+         BE    L0027
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0023    DS    0H
+L0027    DS    0H
 G0038    DS    0H
 G0032    DS    0H
 T0017    DS    0H
@@ -630,9 +655,6 @@ T0017    DS    0H
          L     15,VDISP
          BALR  14,15
 L0008    DS    0H
-         BALR  12,0                a new code block: the paragraph is l
-B0009    EQU   *
-         USING B0009,12
 T0018    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(19),S0009
@@ -646,10 +668,10 @@ T0019    DS    0H
 * CLOSE KSDS-FILE
          CLOSE (FD000)
          CLI   FD000E,X'01'        a file with no records?
-         BNE   L0024
+         BNE   L0028
          MVI   FD000E,X'00'
          SR    15,15               it is closed, either way
-L0024    DS    0H
+L0028    DS    0H
          LTR   15,15               VSAM request succeeded?
          BZ    G0041
          MVC   D0006(2),=C'30'     permanent error
@@ -670,7 +692,7 @@ G0043    DS    0H
          L     15,PA0000
          BR    15
 R0010    DS    0H
-         L     12,CB0009           this block's base again
+         L     12,CB0007           this block's base again
          L     15,SV0010           what the cell held before
          ST    15,X0001
 G0042    DS    0H
@@ -699,7 +721,7 @@ G0046    DS    0H
          L     15,PA0002
          BR    15
 R0011    DS    0H
-         L     12,CB0009           this block's base again
+         L     12,CB0007           this block's base again
          L     15,SV0011           what the cell held before
          ST    15,X0003
 G0045    DS    0H
@@ -714,12 +736,12 @@ T0021    DS    0H
          L     14,4(13)            the caller's save area
          L     14,12(14)           where this program returns to
          CLI   0(14),X'0A'         an SVC 3: the system started it
-         BNE   L0025
+         BNE   L0029
          CLI   1(14),X'03'
-         BNE   L0025
+         BNE   L0029
          L     15,VTERM            close anything the runtime opened
          BALR  14,15
-L0025    DS    0H
+L0029    DS    0H
          L     13,4(13)            restore caller's save area
          LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0
@@ -753,6 +775,7 @@ PARM0007 DC    A(DSPBUF)
 LEN0007  DC    H'20'
 * work areas for decimal arithmetic
 DWK      DS    D                   CVD/CVB doubleword
+VNOP     DC    V(COBNOP)
 PWK1     DS    PL16
 PWK2     DS    PL16
 EDSRC    DS    PL16                ED source, sized to the selectors
@@ -867,8 +890,6 @@ CB0004   DC    A(B0004)            a code block's base
 CB0005   DC    A(B0005)            a code block's base
 CB0006   DC    A(B0006)            a code block's base
 CB0007   DC    A(B0007)            a code block's base
-CB0008   DC    A(B0008)            a code block's base
-CB0009   DC    A(B0009)            a code block's base
 PA0000   DC    A(P0000)            K-ERR
 PA0002   DC    A(P0002)            R-ERR
 PA0004   DC    A(P0004)            MAIN
@@ -940,7 +961,7 @@ D0011    DC    CL10' '             SAVE-KEY PIC X(10)
 COBRT    CSECT
          ENTRY COBDISP,COBTERM,COBWRL,COBDATE,COBACC,COBUPSI
          ENTRY COBADV,COBSTR,COBUNS,COBWTO,COBWTOR,COBADT,COBMVL
-         ENTRY COBDCAL,COBCANC
+         ENTRY COBDCAL,COBCANC,COBNOP
 *
 * COBDISP -- write one line to SYSOUT.
 *   R1 -> A(text), A(halfword length).  Opens SYSOUT on demand.
@@ -1698,6 +1719,19 @@ UNSPAD   MVC   1(0,14),0(14)       executed: propagate the space
 UNSZER   MVC   0(0,14),UNSZ        executed
 UNSZ     DC    18C'0'
 RTSAVE9  DS    18F
+*
+* COBNOP -- a statement names a file that is not open. R1 -> its
+* ddname. Says so on the console and in the job log, and ends.
+COBNOP   BALR  12,0
+         USING *,12
+         MVC   NOPDD(8),0(1)
+         WTO   MF=(E,NOPWTO)
+         ABEND 35
+         DROP  12
+NOPWTO   DC    0F'0',AL2(NOPEND-NOPWTO),XL2'8000'
+         DC    C'COBC370: FILE IS NOT OPEN, DD '
+NOPDD    DC    CL8' '
+NOPEND   DC    AL2(0,32)           descriptor and routing codes: 11
 *
 * COBWTO -- DISPLAY UPON CONSOLE. R1 -> A(text), A(halfword length).
 * The text goes into a WTO list whose length halfword is set

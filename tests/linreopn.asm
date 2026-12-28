@@ -58,6 +58,12 @@ T0001    DS    0H
          MVC   D0001(20),S0001     literal move, space padded
 T0002    DS    0H
 * WRITE P-LINE
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0013
+         LA    1,=CL8'PRTOUT'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0013    DS    0H
          LA    1,1                 AFTER
          STH   1,FP000Q            this line's request
          LA    1,FP000P
@@ -72,6 +78,12 @@ T0003    DS    0H
          MVC   D0001(20),S0002     literal move, space padded
 T0004    DS    0H
 * WRITE P-LINE
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0014
+         LA    1,=CL8'PRTOUT'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0014    DS    0H
          LA    1,1                 AFTER
          STH   1,FP000Q            this line's request
          LA    1,FP000P
@@ -86,6 +98,12 @@ T0005    DS    0H
          MVC   D0001(20),S0003     literal move, space padded
 T0006    DS    0H
 * WRITE P-LINE
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0015
+         LA    1,=CL8'PRTOUT'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0015    DS    0H
          LA    1,1                 AFTER
          STH   1,FP000Q            this line's request
          LA    1,FP000P
@@ -116,18 +134,18 @@ T0010    DS    0H
 * OPEN OUTPUT P-FILE
          OPEN  (FD000,OUTPUT)
          TM    FD000+48,X'10'      DCBOFLGS: did it open?
-         BO    L0013
+         BO    L0016
          WTO   'COBC370: OPEN FAILED, DD PRTOUT',ROUTCDE=11
          ABEND 35
-         B     L0014
-L0013    DS    0H
+         B     L0017
+L0016    DS    0H
          DROP  8
          MVC   FP000G(8),FP000G+8  the first page's sizes
          MVC   FP000G+16(2),FP000G+4  its top margin is still to come
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0003(2),=H'1'      LINAGE-COUNTER = 1 at OPEN
-L0014    DS    0H
+L0017    DS    0H
          DROP  8
 T0011    DS    0H
 * MOVE LINAGE-COUNTER -> LC-SHOW
@@ -150,6 +168,12 @@ T0013    DS    0H
          MVC   D0001(20),S0006     literal move, space padded
 T0014    DS    0H
 * WRITE P-LINE
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0018
+         LA    1,=CL8'PRTOUT'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0018    DS    0H
          LA    1,1                 AFTER
          STH   1,FP000Q            this line's request
          LA    1,FP000P
@@ -164,6 +188,12 @@ T0015    DS    0H
          MVC   D0001(20),S0007     literal move, space padded
 T0016    DS    0H
 * WRITE P-LINE
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0019
+         LA    1,=CL8'PRTOUT'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0019    DS    0H
          LA    1,1                 AFTER
          STH   1,FP000Q            this line's request
          LA    1,FP000P
@@ -201,12 +231,12 @@ T0020    DS    0H
          L     14,4(13)            the caller's save area
          L     14,12(14)           where this program returns to
          CLI   0(14),X'0A'         an SVC 3: the system started it
-         BNE   L0015
+         BNE   L0020
          CLI   1(14),X'03'
-         BNE   L0015
+         BNE   L0020
          L     15,VTERM            close anything the runtime opened
          BALR  14,15
-L0015    DS    0H
+L0020    DS    0H
          L     13,4(13)            restore caller's save area
          LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0
@@ -227,6 +257,7 @@ PARM0003 DC    A(DSPBUF)
 LEN0003  DC    H'18'
 * work areas for decimal arithmetic
 DWK      DS    D                   CVD/CVB doubleword
+VNOP     DC    V(COBNOP)
 PWK1     DS    PL16
 PWK2     DS    PL16
 EDSRC    DS    PL16                ED source, sized to the selectors
@@ -373,7 +404,7 @@ D0003    DC    HL2'1'              LINAGE-COUNTER PIC 9(4)v0 COMP
 COBRT    CSECT
          ENTRY COBDISP,COBTERM,COBWRL,COBDATE,COBACC,COBUPSI
          ENTRY COBADV,COBSTR,COBUNS,COBWTO,COBWTOR,COBADT,COBMVL
-         ENTRY COBDCAL,COBCANC
+         ENTRY COBDCAL,COBCANC,COBNOP
 *
 * COBDISP -- write one line to SYSOUT.
 *   R1 -> A(text), A(halfword length).  Opens SYSOUT on demand.
@@ -1131,6 +1162,19 @@ UNSPAD   MVC   1(0,14),0(14)       executed: propagate the space
 UNSZER   MVC   0(0,14),UNSZ        executed
 UNSZ     DC    18C'0'
 RTSAVE9  DS    18F
+*
+* COBNOP -- a statement names a file that is not open. R1 -> its
+* ddname. Says so on the console and in the job log, and ends.
+COBNOP   BALR  12,0
+         USING *,12
+         MVC   NOPDD(8),0(1)
+         WTO   MF=(E,NOPWTO)
+         ABEND 35
+         DROP  12
+NOPWTO   DC    0F'0',AL2(NOPEND-NOPWTO),XL2'8000'
+         DC    C'COBC370: FILE IS NOT OPEN, DD '
+NOPDD    DC    CL8' '
+NOPEND   DC    AL2(0,32)           descriptor and routing codes: 11
 *
 * COBWTO -- DISPLAY UPON CONSOLE. R1 -> A(text), A(halfword length).
 * The text goes into a WTO list whose length halfword is set

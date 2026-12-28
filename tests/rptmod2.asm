@@ -626,9 +626,6 @@ R0004    DS    0H
          L     12,CB0006           this block's base again
          L     15,SV0004           what the cell held before
          ST    15,X0006
-         BALR  12,0                a new code block: the paragraph is l
-B0007    EQU   *
-         USING B0007,12
 T0040    DS    0H
 * MOVE 3 -> C1
          L     8,BL0000            base locator
@@ -661,7 +658,7 @@ T0045    DS    0H
          CLI   RBRK000,1           the break is at least this major?
          BH    L0043               no: this level did not break
          BAL   14,RG000            CONTROL HEADING
-         L     12,CB0007           this block's base again
+         L     12,CB0006           this block's base again
 L0043    DS    0H
          B     L0042
 L0041    DS    0H
@@ -682,7 +679,7 @@ L0044    DS    0H
          CLI   RBRK000,1           the break is at least this major?
          BH    L0046               no: this level did not break
          BAL   14,RG004            CONTROL FOOTING
-         L     12,CB0007           this block's base again
+         L     12,CB0006           this block's base again
 * sum counters reset at this level
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -698,7 +695,7 @@ L0046    DS    0H
          CLI   RBRK000,1           the break is at least this major?
          BH    L0047               no: this level did not break
          BAL   14,RG000            CONTROL HEADING
-         L     12,CB0007           this block's base again
+         L     12,CB0006           this block's base again
 L0047    DS    0H
 L0042    DS    0H
 * subtotalling
@@ -746,7 +743,7 @@ L0042    DS    0H
          NI    D0040,X'0F'         an even number of digits
          DROP  8
          BAL   14,RG002
-         L     12,CB0007           this block's base again
+         L     12,CB0006           this block's base again
 T0046    DS    0H
 * PERFORM SHOW-IT
          L     14,X0006            what the exit cell holds
@@ -756,9 +753,12 @@ T0046    DS    0H
          L     15,PA0006
          BR    15
 R0005    DS    0H
-         L     12,CB0007           this block's base again
+         L     12,CB0006           this block's base again
          L     15,SV0005           what the cell held before
          ST    15,X0006
+         BALR  12,0                a new code block: the paragraph is l
+B0007    EQU   *
+         USING B0007,12
 T0047    DS    0H
 * MOVE 3 -> C1
          L     8,BL0000            base locator
@@ -1319,9 +1319,6 @@ R0010    DS    0H
          L     12,CB0007           this block's base again
          L     15,SV0010           what the cell held before
          ST    15,X0006
-         BALR  12,0                a new code block: the paragraph is l
-B0008    EQU   *
-         USING B0008,12
 T0082    DS    0H
 * MOVE 2 -> C1
          L     8,BL0000            base locator
@@ -1354,7 +1351,7 @@ T0087    DS    0H
          CLI   RBRK000,1           the break is at least this major?
          BH    L0097               no: this level did not break
          BAL   14,RG000            CONTROL HEADING
-         L     12,CB0008           this block's base again
+         L     12,CB0007           this block's base again
 L0097    DS    0H
          B     L0096
 L0095    DS    0H
@@ -1375,7 +1372,7 @@ L0098    DS    0H
          CLI   RBRK000,1           the break is at least this major?
          BH    L0100               no: this level did not break
          BAL   14,RG004            CONTROL FOOTING
-         L     12,CB0008           this block's base again
+         L     12,CB0007           this block's base again
 * sum counters reset at this level
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -1391,7 +1388,7 @@ L0100    DS    0H
          CLI   RBRK000,1           the break is at least this major?
          BH    L0101               no: this level did not break
          BAL   14,RG000            CONTROL HEADING
-         L     12,CB0008           this block's base again
+         L     12,CB0007           this block's base again
 L0101    DS    0H
 L0096    DS    0H
 * subtotalling
@@ -1421,7 +1418,7 @@ L0096    DS    0H
          NI    D0038,X'0F'         an even number of digits
          DROP  8
          BAL   14,RG001
-         L     12,CB0008           this block's base again
+         L     12,CB0007           this block's base again
 T0088    DS    0H
 * PERFORM SHOW-IT
          L     14,X0006            what the exit cell holds
@@ -1431,9 +1428,12 @@ T0088    DS    0H
          L     15,PA0006
          BR    15
 R0011    DS    0H
-         L     12,CB0008           this block's base again
+         L     12,CB0007           this block's base again
          L     15,SV0011           what the cell held before
          ST    15,X0006
+         BALR  12,0                a new code block: the paragraph is l
+B0008    EQU   *
+         USING B0008,12
 T0089    DS    0H
 * MOVE 2 -> C1
          L     8,BL0000            base locator
@@ -2842,7 +2842,7 @@ D0048    DC    CL1'0'              RPT24 PIC 9(1)v0 DISP
 COBRT    CSECT
          ENTRY COBDISP,COBTERM,COBWRL,COBDATE,COBACC,COBUPSI
          ENTRY COBADV,COBSTR,COBUNS,COBWTO,COBWTOR,COBADT,COBMVL
-         ENTRY COBDCAL,COBCANC
+         ENTRY COBDCAL,COBCANC,COBNOP
 *
 * COBDISP -- write one line to SYSOUT.
 *   R1 -> A(text), A(halfword length).  Opens SYSOUT on demand.
@@ -3600,6 +3600,19 @@ UNSPAD   MVC   1(0,14),0(14)       executed: propagate the space
 UNSZER   MVC   0(0,14),UNSZ        executed
 UNSZ     DC    18C'0'
 RTSAVE9  DS    18F
+*
+* COBNOP -- a statement names a file that is not open. R1 -> its
+* ddname. Says so on the console and in the job log, and ends.
+COBNOP   BALR  12,0
+         USING *,12
+         MVC   NOPDD(8),0(1)
+         WTO   MF=(E,NOPWTO)
+         ABEND 35
+         DROP  12
+NOPWTO   DC    0F'0',AL2(NOPEND-NOPWTO),XL2'8000'
+         DC    C'COBC370: FILE IS NOT OPEN, DD '
+NOPDD    DC    CL8' '
+NOPEND   DC    AL2(0,32)           descriptor and routing codes: 11
 *
 * COBWTO -- DISPLAY UPON CONSOLE. R1 -> A(text), A(halfword length).
 * The text goes into a WTO list whose length halfword is set

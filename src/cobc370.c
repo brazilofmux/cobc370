@@ -978,7 +978,16 @@ static int op_len(const char *op, const char *operand)
         if (operand && operand[0] == '0') return 3;
         return 64;
     }
-    return 160;                 /* a macro: GET, PUT, OPEN, LINK, ... */
+    /* The I/O macros, as SYS1.MACLIB expands them (18, 10 + 4 a data set,
+     * 40 + 8 an operand, 50), with a margin. */
+    int commas = 0;
+    for (const char *p = operand ? operand : ""; *p; p++) commas += *p == ',';
+    if (!strcmp(op, "GET") || !strcmp(op, "PUT") || !strcmp(op, "PUTX") || !strcmp(op, "POINT")
+        || !strcmp(op, "ERASE") || !strcmp(op, "ENDREQ")) return 24;
+    if (!strcmp(op, "OPEN") || !strcmp(op, "CLOSE")) return 16 + 4 * (commas + 1);
+    if (!strcmp(op, "SHOWCB")) return 64;
+    if (!strcmp(op, "MODCB")) return 56 + 8 * (commas + 1);
+    return 160;                 /* another macro: LINK, WTO, SPIE, ... */
 }
 
 /* The bytes a DC or DS defines, near enough: duplication, type, explicit
@@ -1053,7 +1062,7 @@ static const char *const plain_labels[] = {
     "AREA", "BADADD", "CANFIND", "CANX", "CLSALF", "CLSNUM", "CLSSGN",
     "COBACC", "COBADT", "COBADV", "COBAMVC", "COBBEG", "COBCANC", "COBCON",
     "COBDATE", "COBDCAL", "COBDISP", "COBDMVC", "COBFDS", "COBFPK",
-    "COBFPW", "COBMVL", "COBPKF", "COBRT", "COBSPIE", "COBSTR", "COBTERM",
+    "COBFPW", "COBMVL", "COBNOP", "COBPKF", "COBRT", "COBSPIE", "COBSTR", "COBTERM",
     "COBUNS", "COBUPSI", "COBWRL", "COBWS", "COBWTO", "COBWTOR", "DCAERR",
     "DCFIND", "DCTAB", "DONE", "DSPAPP", "DSPBUF", "DSPEND", "DSPFIL",
     "DSPMVC", "DSPOUT", "DSPPRM", "DSPRTN", "DSPSV", "DTDW", "DTMON",
@@ -1068,7 +1077,8 @@ static const char *const plain_labels[] = {
     "HVALS", "INSFLG", "INSNXT", "INSOPA", "INSOPB", "INSRHI", "INSRLO",
     "INSTLY", "ISDCB", "ISFLG", "ISYNAD", "LVALS", "MRGBST", "MRGNXT",
     "MRGRET", "MRGRSV", "MRGRT", "MSGBAD", "MSGNO", "MSGOK", "MVLLEN",
-    "MVLMVC", "MVLPAD", "MVLPARM", "MVLX", "NOOPEN", "NTWK", "OUTDCB",
+    "MVLMVC", "MVLPAD", "MVLPARM", "MVLX", "NOOPEN", "NOPDD",
+    "NOPEND", "NOPWTO", "NTWK", "OUTDCB",
     "PROCON", "PROSUB", "QTMP", "QVALS", "RBUF", "REC", "RSUPPR", "RTBLNK",
     "RTDCB", "RTEJCT", "RTGT", "RTLINE", "RTMAX", "RTOPEN", "RTUPSI",
     "RWONE", "SAVE", "SAVEAREA", "SEGCUR", "SPCS", "SPIEADR", "SPIEARMD",
@@ -1079,7 +1089,7 @@ static const char *const plain_labels[] = {
     "STRRET", "STRX", "SZFLG", "TRCFLG", "TRID", "TRWK", "UNSBAD", "UNSCLC",
     "UNSEND", "UNSMVC", "UNSNUM", "UNSPAD", "UNSX", "UNSZ", "UNSZER",
     "UPSIB", "UPSIMIN", "UPSITAG", "UPSX", "VACC", "VADT", "VADV", "VCANC",
-    "VDATE", "VDCAL", "VDISP", "VFDS", "VFPK", "VFPW", "VMVL", "VPKF",
+    "VDATE", "VDCAL", "VDISP", "VFDS", "VFPK", "VFPW", "VMVL", "VNOP", "VPKF",
     "VSFB", "VSFOUR", "VSTR", "VTERM", "VUNS", "VUPSI", "VWRL", "VWTO",
     "VWTOR", "WTOLEN", "WTOLST", "WTOMAX", "WTOMVC", "WTOPARM", "WTORECB",
     "WTORMAX", "WTORMVC", "WTORRPL", "WTOTXT", "ZWK", 0
@@ -1815,9 +1825,39 @@ static int npara;
  * range ends. */
 static int section_end(int i);
 
-static int para_index(const char *n)
+/* The procedure a reference means, "P" or "P OF S", for a statement in
+ * section `from` (-1 for none); -1 when there is none, -2 when more than one
+ * section has it. A paragraph's name is unique within its section only, and
+ * a reference from that section needs no qualifier (I-88, rule 4). */
+static int para_find(const char *ref, int from)
 {
-    for (int i = 0; i < npara; i++) if (!strcmp(paras[i].name, n)) return i;
+    char n[31];
+    const char *of = strstr(ref, " OF ");
+    int len = of ? (int)(of - ref) : (int)strlen(ref), sect = -1, hit = -1;
+    snprintf(n, sizeof n, "%.*s", len, ref);
+    for (int i = 0; i < npara; i++) {
+        if (paras[i].is_section) sect = i;
+        if (strcmp(paras[i].name, n)) continue;
+        if (of) {
+            if (!paras[i].is_section && sect >= 0 && !strcmp(paras[sect].name, of + 4)) return i;
+            continue;
+        }
+        if (paras[i].is_section || sect == from) return i;
+        hit = hit == -1 ? i : -2;
+    }
+    return hit;
+}
+
+/* The same, for the statement being resolved; an error when it fails. */
+static int ref_sect, ref_line;
+static int para_index(const char *ref, const char *what)
+{
+    int i = para_find(ref, ref_sect);
+    if (i >= 0) return i;
+    char m[200];
+    if (i == -1) snprintf(m, sizeof m, "%s names an unknown procedure '%s'", what, ref);
+    else snprintf(m, sizeof m, "%s names '%s', which is in more than one section: write %s OF section-name", what, ref, ref);
+    die_at(ref_line, m);
     return -1;
 }
 
@@ -2012,7 +2052,7 @@ static int use_sort;
 #define MAXMRGIN 16
 typedef struct {
     int sd, n, f[MAXMRGIN], lab_rd[MAXMRGIN], lab_step, lab_go, sti;
-    const char *osect, *othru;      /* OUTPUT PROCEDURE, for the RELEASE check */
+    const Stmt *out;                /* the PERFORM of OUTPUT PROCEDURE, for the RELEASE check */
 } Merge;
 static Merge merges[MAXMERGE];
 static int nmerge, use_merge;
@@ -2453,7 +2493,7 @@ static void parse_program_id(void)
     if (!tok.text[0] || is(".")) die("PROGRAM-ID has no name");
     strcpy(progid, ext_name(tok.text, tok.literal ? tok.len : (int)strlen(tok.text),
                             "PROGRAM-ID"));
-    static const char *const routines[] = { "COBRT", "COBADV", "COBCANC", "COBDATE", "COBDCAL", "COBDISP",
+    static const char *const routines[] = { "COBRT", "COBADV", "COBCANC", "COBDATE", "COBDCAL", "COBDISP", "COBNOP",
         "COBFDS", "COBFPK", "COBFPW", "COBPKF", "COBSTR", "COBTERM", "COBUNS", 0 };
     for (int i = 0; routines[i]; i++)
         if (!strcmp(progid, routines[i])) die("PROGRAM-ID is the name of one of this compiler's run-time routines; choose another");
@@ -5961,14 +6001,24 @@ static void eat_period(void);
  * ST_SRTEND 15; the output part at lab2 ending in ST_SRTEND 35. The parts are
  * reached only through the exits, by address, so statement_order puts them
  * after the sentence, where they can take as many code blocks as they need. */
+/* A procedure-name as a statement refers to it: P, or P OF (IN) S. */
+static const char *proc_ref(void)
+{
+    char n[80];
+    if (tok.eof || tok.literal || is(".")) die("a paragraph-name or section-name is expected here");
+    int l = snprintf(n, sizeof n, "%s", tok.text);
+    next();
+    if (is("OF") || is("IN")) { next(); l += snprintf(n + l, sizeof n - l, " OF %s", tok.text); next(); }
+    return pool_str(n, l);
+}
+
 static void sort_perform(void)
 {
     /* INPUT/OUTPUT PROCEDURE IS section [THRU section]: a PERFORM of it. */
     if (is("IS")) next();
     Stmt *p = new_stmt(ST_PERFORM);
-    p->para = pool_str(tok.text, tok.len);
-    next();
-    if (is("THRU") || is("THROUGH")) { next(); p->thru = pool_str(tok.text, tok.len); next(); }
+    p->para = proc_ref();
+    if (is("THRU") || is("THROUGH")) { next(); p->thru = proc_ref(); }
     else p->thru = p->para;
     p->vary2_sym = p->vary3_sym = -1;
 }
@@ -6175,7 +6225,7 @@ static void parse_merge(void)
         next(); expect("PROCEDURE");
         int p0 = nstmt;
         sort_perform();
-        mg->osect = stmts[p0]->para; mg->othru = stmts[p0]->thru;
+        mg->out = stmts[p0];
     } else if (is("GIVING")) {
         next();
         int f = file_index(tok.text);
@@ -7079,10 +7129,9 @@ static void parse_one_statement_body(void)
             die("an inline PERFORM, statements ended by END-PERFORM, is "
                 "COBOL-85, not COBOL-74; PERFORM names a paragraph or section");
         Stmt *st = new_stmt(ST_PERFORM);
-        st->para = pool_str(tok.text, tok.len);
-        next();
+        st->para = proc_ref();
         if (is("THRU") || is("THROUGH")) {
-            next(); st->thru = pool_str(tok.text, tok.len); next();
+            next(); st->thru = proc_ref();
         } else st->thru = st->para;
 
         st->vary2_sym = st->vary3_sym = -1;
@@ -7135,8 +7184,7 @@ static void parse_one_statement_body(void)
             eat_period();
             return;
         }
-        st->para = pool_str(tok.text, tok.len);
-        next();
+        st->para = proc_ref();
         if (is("DEPENDING") || (!is(".") && !starts_statement())) {
             /* GO TO procedure-name series DEPENDING ON identifier: the value 1
              * selects the first name, 2 the second, and a value outside the
@@ -7149,8 +7197,7 @@ static void parse_one_statement_body(void)
             while (!is("DEPENDING")) {
                 if (tok.eof || is(".")) die("GO TO names several procedures but has no DEPENDING ON");
                 dop_add(st);
-                st->dop[st->ndop++].lit = pool_str(tok.text, tok.len);
-                next();
+                st->dop[st->ndop++].lit = proc_ref();
             }
             next();
             if (is("ON")) next();
@@ -7176,6 +7223,8 @@ static void parse_one_statement_body(void)
                 if (fi < 0) die("OPEN names something that is not a file");
                 if (mode == 4 && files[fi].isam)
                     die("OPEN EXTEND on an ISAM file is not implemented");
+                if (mode == 4 && files[fi].org)
+                    die("OPEN EXTEND is for ORGANIZATION SEQUENTIAL in COBOL-74; open an INDEXED or RELATIVE file I-O to add records");
                 if (mode == 3 && !files[fi].vsam && files[fi].isam)
                     die("OPEN I-O on an ISAM file is not implemented");
                 if (mode == 1) files[fi].opened_input = 1;
@@ -7808,12 +7857,10 @@ static void parse_one_statement_body(void)
         do {
             Stmt *st = new_stmt(ST_ALTER);
             st->segno = cur_segno;
-            st->para = pool_str(tok.text, tok.len);
-            next();
+            st->para = proc_ref();
             expect("TO");
             if (is("PROCEED")) { next(); expect("TO"); }
-            st->thru = pool_str(tok.text, tok.len);
-            next();
+            st->thru = proc_ref();
         } while (!tok.eof && !is(".") && !starts_statement());
         eat_period();
         return;
@@ -8155,7 +8202,12 @@ static void parse_one_statement_body(void)
         }
         if (is(".")) {
             next(); at_period = 1;
-            if (para_index(nm) >= 0)
+            /* A section's name is unique; a paragraph's, within its section. */
+            int sect = -1, dup = 0;
+            for (int k = 0; k < npara; k++) if (paras[k].is_section) sect = k;
+            for (int k = 0; k < npara; k++)
+                if (!strcmp(paras[k].name, nm) && (a_section || paras[k].is_section || k > sect)) dup = 1;
+            if (dup)
                 die(a_section ? "duplicate section name" : "duplicate paragraph name");
             if (npara >= MAXPARA) limit("too many paragraphs");
             check_user_word(nm, a_section ? "a section-name" : "a paragraph-name");
@@ -8297,11 +8349,12 @@ static void parse_procedure(void)
         if (stmts[i]->op == ST_STOP || (is_subprogram && stmts[i]->op == ST_EXITPGM))
             stopped = 1;
     (void)stopped;   /* no STOP RUN is fine: falling off the end is one (#39) */
+    ref_sect = -1;
     for (int i = 0; i < nstmt; i++) {
+        if (stmts[i]->op == ST_PARA && paras[stmts[i]->dst].is_section) ref_sect = stmts[i]->dst;
+        ref_line = stmts[i]->line;
         if (stmts[i]->op == ST_ALTER) {
-            int a = para_index(stmts[i]->para), b = para_index(stmts[i]->thru);
-            if (a < 0) { char m[96]; snprintf(m, sizeof m, "ALTER names an unknown paragraph '%s'", stmts[i]->para); die(m); }
-            if (b < 0) { char m[96]; snprintf(m, sizeof m, "ALTER ... TO names an unknown procedure '%s'", stmts[i]->thru); die(m); }
+            int a = para_index(stmts[i]->para, "ALTER"), b = para_index(stmts[i]->thru, "ALTER ... TO");
             if (paras[a].segno >= 50 && paras[a].segno != stmts[i]->segno) {
                 /* II-58, general rule 2; IKFCBL00 refuses it too (IKF4098I-E). */
                 char m[200];
@@ -8316,23 +8369,16 @@ static void parse_procedure(void)
         }
         if (stmts[i]->op == ST_GOTO) {
             if (!stmts[i]->para[0]) { stmts[i]->dst = -1; continue; }   /* bare: an ALTER supplies it */
-            int a = para_index(stmts[i]->para);
-            if (a < 0) { char m[96]; snprintf(m, sizeof m, "GO TO names an unknown paragraph '%s'", stmts[i]->para); die(m); }
-            stmts[i]->dst = a;
+            stmts[i]->dst = para_index(stmts[i]->para, "GO TO");
             continue;
         }
         if (stmts[i]->op == ST_GODEP) {
-            for (int k = 0; k < stmts[i]->ndop; k++) {
-                int a = para_index(stmts[i]->dop[k].lit);
-                if (a < 0) { char m[96]; snprintf(m, sizeof m, "GO TO ... DEPENDING names an unknown paragraph '%s'", stmts[i]->dop[k].lit); die(m); }
-                stmts[i]->dop[k].sym = a;
-            }
+            for (int k = 0; k < stmts[i]->ndop; k++)
+                stmts[i]->dop[k].sym = para_index(stmts[i]->dop[k].lit, "GO TO ... DEPENDING");
             continue;
         }
         if (stmts[i]->op != ST_PERFORM) continue;
-        int a = para_index(stmts[i]->para), b = para_index(stmts[i]->thru);
-        if (a < 0) { char m[96]; snprintf(m, sizeof m, "PERFORM names an unknown paragraph '%s'", stmts[i]->para); die(m); }
-        if (b < 0) { char m[96]; snprintf(m, sizeof m, "PERFORM THRU names an unknown paragraph '%s'", stmts[i]->thru); die(m); }
+        int a = para_index(stmts[i]->para, "PERFORM"), b = para_index(stmts[i]->thru, "PERFORM THRU");
         /* b may stand before a: control may get there by GO TO (II-79). */
         /* Naming a section means all of it. Without THRU the range end is the
          * same name, so this one line covers PERFORM SECT and
@@ -8344,10 +8390,8 @@ static void parse_procedure(void)
     /* A merge takes no records from the program: RELEASE in its output
      * procedure has nowhere to go. */
     for (int m = 0; m < nmerge; m++) {
-        if (!merges[m].osect) continue;
-        int a = para_index(merges[m].osect), b = para_index(merges[m].othru);
-        if (a < 0 || b < 0) continue;            /* the PERFORM check has said so */
-        if (paras[b].is_section) b = section_end(b);
+        if (!merges[m].out) continue;
+        int a = merges[m].out->dst, b = merges[m].out->src;
         int cur = -1;
         for (int i = 0; i < nstmt; i++) {
             if (stmts[i]->op == ST_PARA) cur = stmts[i]->dst;
@@ -9885,7 +9929,7 @@ static void gen_rescale_t(const char *wk, int len, int from, int to, int round)
  * the work areas, where the permanent base covers them. */
 static struct { const char *lab, *op, *opd, *cmt; } pend_dc[MAXSOP * 4];
 static int npend_dc;
-static int use_str, use_uns, use_inspect, max_insops, use_wto, use_wtor, use_adt, use_mvl, use_devtype, use_dcal;
+static int use_str, use_uns, use_inspect, max_insops, use_wto, use_wtor, use_adt, use_mvl, use_devtype, use_dcal, use_nop;
 static void pend(const char *lab, const char *op, const char *opd, const char *cmt)
 {
     if (npend_dc >= MAXSOP * 4) limit("too many STRING/UNSTRING blocks");
@@ -11777,7 +11821,7 @@ static void emit_runtime(void)
     asm_line("COBRT", "CSECT", "", "");
     asm_line("", "ENTRY", "COBDISP,COBTERM,COBWRL,COBDATE,COBACC,COBUPSI", "");
     asm_line("", "ENTRY", "COBADV,COBSTR,COBUNS,COBWTO,COBWTOR,COBADT,COBMVL", "");
-    asm_line("", "ENTRY", "COBDCAL,COBCANC", "");
+    asm_line("", "ENTRY", "COBDCAL,COBCANC,COBNOP", "");
     if (use_float) asm_line("", "ENTRY", "COBPKF,COBFPK,COBFPW,COBFDS", "");
     asm_comment("");
     asm_comment(" COBDISP -- write one line to SYSOUT.");
@@ -12274,6 +12318,19 @@ static void emit_runtime(void)
      * once the CSECT passed 4K. */
     emit_string_runtime();
     if (use_float) emit_float_runtime();
+    asm_comment("");
+    asm_comment(" COBNOP -- a statement names a file that is not open. R1 -> its");
+    asm_comment(" ddname. Says so on the console and in the job log, and ends.");
+    asm_line("COBNOP", "BALR", "12,0", "");
+    asm_line("", "USING", "*,12", "");
+    asm_line("", "MVC", "NOPDD(8),0(1)", "");
+    asm_line("", "WTO", "MF=(E,NOPWTO)", "");
+    asm_line("", "ABEND", "35", "");
+    asm_line("", "DROP", "12", "");
+    asm_line("NOPWTO", "DC", "0F'0',AL2(NOPEND-NOPWTO),XL2'8000'", "");
+    asm_line("", "DC", "C'COBC370: FILE IS NOT OPEN, DD '", "");
+    asm_line("NOPDD", "DC", "CL8' '", "");
+    asm_line("NOPEND", "DC", "AL2(0,32)", "descriptor and routing codes: 11");
     asm_comment("");
     asm_comment(" COBWTO -- DISPLAY UPON CONSOLE. R1 -> A(text), A(halfword length).");
     asm_comment(" The text goes into a WTO list whose length halfword is set");
@@ -14295,6 +14352,33 @@ static void gen_if_empty(const File *f, const char *code, const char *out)
     reset_bases();
 }
 
+/* READ, WRITE, REWRITE, DELETE or START of a file that is not open: closed
+ * already, or its OPEN failed. Going on would branch through a DCB or ACB that
+ * is not filled in, to an 0C1 somewhere outside the program; COBNOP says which
+ * file it is and ends the program. DCBOFLGS and ACBOFLGS are both at +48. */
+static void gen_open_check(const File *f)
+{
+    char b[64], lok[16];
+    snprintf(lok, sizeof lok, "L%04d", ++genlabel);
+    if (may_be_empty(f)) {
+        snprintf(b, sizeof b, "%sE,X'01'", f->label); asm_line("", "CLI", b, "open, with no records?");
+        asm_line("", "BE", lok, "");
+    }
+    if (f->optional && !f->vsam) {
+        snprintf(b, sizeof b, "%sA,X'01'", f->label); asm_line("", "CLI", b, "OPTIONAL, and absent?");
+        asm_line("", "BE", lok, "");
+    }
+    snprintf(b, sizeof b, "%s+48,X'10'", f->label);
+    asm_line("", "TM", b, "is the file open?");
+    asm_line("", "BO", lok, "");
+    snprintf(b, sizeof b, "1,=CL8'%s'", f->ddname);
+    asm_line("", "LA", b, "");
+    asm_line("", "L", "15,VNOP", "no: say so and end");
+    asm_line("", "BALR", "14,15", "COBNOP");
+    asm_line(lok, "DS", "0H", "");
+    use_nop = 1;
+}
+
 /* OPEN I-O of a cluster that has never held a record: VSAM will only load it,
  * and refuses any request by key, though COBOL may WRITE to it or READ it by
  * key like any other file. So a record is loaded -- the record area as it is
@@ -15168,6 +15252,7 @@ static void generate(void)
             snprintf(lc, sizeof lc, "L%04d", st->lab2);
             snprintf(b, sizeof b, " READ %s", f->name);
             asm_comment(b);
+            gen_open_check(f);
             if (f->isam == 2) {
                 /* BISAM, hand-built rather than via the READ macro so that the
                  * DECB lives in the data area and its area pointer can be the
@@ -16381,6 +16466,7 @@ static void generate(void)
             const Sym *wrec = syms[st->rec >= 0 ? st->rec : f->rec_sym];
             snprintf(b, sizeof b, " WRITE %s", wrec->name);
             asm_comment(b);
+            gen_open_check(f);
             if (st->src >= 0) {
                 const Sym *sv = syms[st->src];
                 asm_comment("  FROM: fill the record area first");
@@ -16750,6 +16836,7 @@ static void generate(void)
             snprintf(slc, sizeof slc, "L%04d", st->lab2);
             snprintf(b, sizeof b, " START %s", f->name);
             asm_comment(b);
+            gen_open_check(f);
             char lemp[16] = "";
             if (may_be_empty(f)) { snprintf(lemp, sizeof lemp, "L%04d", ++genlabel); gen_if_empty(f, "23", lemp); }
             char sn[10]; rpl_name(f, 0, sn, sizeof sn);
@@ -16877,6 +16964,7 @@ static void generate(void)
             snprintf(b, sizeof b, " %s %s", erase ? "DELETE" : "REWRITE",
                      erase ? f->name : syms[f->rec_sym]->name);
             asm_comment(b);
+            gen_open_check(f);
             if (!f->opened_io)
                 die("REWRITE and DELETE need the file opened I-O");
             if (f->update) {
@@ -18481,6 +18569,7 @@ static void generate(void)
         if (use_szflg) asm_line("SZFLG", "DS", "X", "ON SIZE ERROR: set by any receiver of a series");
         if (use_str) asm_line("VSTR", "DC", "V(COBSTR)", "");
         if (use_uns) asm_line("VUNS", "DC", "V(COBUNS)", "");
+        if (use_nop) asm_line("VNOP", "DC", "V(COBNOP)", "");
         if (use_float) {
             asm_line("", "DS", "0D", "");
             asm_line("FSTK", "DS", "8D", "floating-point operands waiting, one per nesting level");
@@ -19500,7 +19589,7 @@ static void generate(void)
        reports, and a program that printed without displaying anything
        linked with COBADV unresolved and branched to zero. */
     int need_rt = has_display || nreport || curdate_sym >= 0 || use_str || use_uns || use_float
-                  || use_wto || use_wtor || use_dcal || use_mvl || use_adt
+                  || use_wto || use_wtor || use_dcal || use_mvl || use_adt || use_nop
                   || (uses_switches && !is_subprogram);
     for (int i = 0; i < nfile; i++) if (files[i].print) need_rt = 1;
     for (int i = 0; i < nstmt; i++) if (stmts[i]->op == ST_ACCEPT) need_rt = 1;

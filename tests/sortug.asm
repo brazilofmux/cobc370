@@ -85,6 +85,12 @@ L0019    DS    0H
 L0003    DS    0H
 T0002    DS    0H
 * READ IN-FILE
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0020
+         LA    1,=CL8'INFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0020    DS    0H
          LA    1,L0005             this READ's AT END
          STCM  1,7,FD000+33        into DCBEODAD
          L     8,BL0000            base locator
@@ -103,13 +109,13 @@ T0004    DS    0H
          MVC   D0005(80),D0001     alphanumeric move
 T0005    DS    0H
 * RELEASE: the record to the sort, and back here for the next
-         LA    14,L0020
+         LA    14,L0021
          ST    14,SRTRES
          ST    12,SRTR12
          LA    1,D0005             the record
          LA    15,12               E15: insert it
          B     SRTYLD
-L0020    DS    0H
+L0021    DS    0H
          DROP  8
 T0006    DS    0H
          B     L0003
@@ -129,24 +135,24 @@ T0009    DS    0H
 * OPEN OUTPUT OUT-FILE
          OPEN  (FD001,OUTPUT)
          TM    FD001+48,X'10'      DCBOFLGS: did it open?
-         BO    L0021
+         BO    L0022
          WTO   'COBC370: OPEN FAILED, DD OUTFILE',ROUTCDE=11
          ABEND 35
-         B     L0022
-L0021    DS    0H
+         B     L0023
 L0022    DS    0H
+L0023    DS    0H
 L0007    DS    0H
 T0010    DS    0H
 * RETURN SORT-FILE
          CLI   SRTHAVE,1           a record the sort handed over?
-         BE    L0024
-         LA    14,L0023
+         BE    L0025
+         LA    14,L0024
          ST    14,SRTRES
          ST    12,SRTR12
          LA    15,4                E35: taken; the next one, please
          B     SRTYLD
-L0023    DS    0H
 L0024    DS    0H
+L0025    DS    0H
          MVI   SRTHAVE,0
          L     1,SRTREC
          LTR   1,1                 zero: the sort has no more
@@ -167,6 +173,12 @@ T0012    DS    0H
          MVC   D0003(80),D0005     alphanumeric move
 T0013    DS    0H
 * WRITE OUT-REC
+         TM    FD001+48,X'10'      is the file open?
+         BO    L0026
+         LA    1,=CL8'OUTFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0026    DS    0H
          PUT   FD001,D0003
 T0014    DS    0H
          B     L0007
@@ -177,16 +189,16 @@ T0015    DS    0H
          CLOSE (FD001)
 T0016    DS    0H
 * end of the SORT's output: any records left are dropped
-L0025    DS    0H
+L0027    DS    0H
          L     1,SRTREC
          LTR   1,1
-         BZ    L0026               the sort has no more
-         LA    15,L0025
+         BZ    L0028               the sort has no more
+         LA    15,L0027
          ST    15,SRTRES
          ST    12,SRTR12
          LA    15,4                E35: taken; the next one
          B     SRTYLD
-L0026    DS    0H                  E35 says no more
+L0028    DS    0H                  E35 says no more
          LA    15,8
          B     SRTYLD
 L0017    DS    0H
@@ -212,15 +224,21 @@ T0019    DS    0H
 * OPEN INPUT OUT-FILE
          OPEN  (FD001,INPUT)
          TM    FD001+48,X'10'      DCBOFLGS: did it open?
-         BO    L0027
+         BO    L0029
          WTO   'COBC370: OPEN FAILED, DD OUTFILE',ROUTCDE=11
          ABEND 35
-         B     L0028
-L0027    DS    0H
+         B     L0030
+L0029    DS    0H
          DROP  8
-L0028    DS    0H
+L0030    DS    0H
 T0020    DS    0H
 * READ OUT-FILE
+         TM    FD001+48,X'10'      is the file open?
+         BO    L0031
+         LA    1,=CL8'OUTFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0031    DS    0H
          LA    1,L0011             this READ's AT END
          STCM  1,7,FD001+33        into DCBEODAD
          L     8,BL0000            base locator
@@ -238,11 +256,11 @@ T0021    DS    0H
 L0012    DS    0H
 T0022    DS    0H
 * PERFORM SHOW-ONE
-L0029    DS    0H
+L0032    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0009(1),S0002      alphanumeric compare
-         BE    L0030
+         BE    L0033
          L     14,X0001            what the exit cell holds
          ST    14,SV0001           kept for the return
          LA    15,R0001            return here
@@ -254,8 +272,8 @@ R0001    DS    0H
          DROP  8
          L     15,SV0001           what the cell held before
          ST    15,X0001
-         B     L0029
-L0030    DS    0H
+         B     L0032
+L0033    DS    0H
 T0023    DS    0H
 * CLOSE OUT-FILE
          CLOSE (FD001)
@@ -286,6 +304,12 @@ T0026    DS    0H
          BALR  14,15
 T0027    DS    0H
 * READ OUT-FILE
+         TM    FD001+48,X'10'      is the file open?
+         BO    L0034
+         LA    1,=CL8'OUTFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0034    DS    0H
          LA    1,L0013             this READ's AT END
          STCM  1,7,FD001+33        into DCBEODAD
          GET   FD001,D0003         QSAM move mode
@@ -308,12 +332,12 @@ F0001    DS    0H                  fall-through when not performed
          L     14,4(13)            the caller's save area
          L     14,12(14)           where this program returns to
          CLI   0(14),X'0A'         an SVC 3: the system started it
-         BNE   L0031
+         BNE   L0035
          CLI   1(14),X'03'
-         BNE   L0031
+         BNE   L0035
          L     15,VTERM            close anything the runtime opened
          BALR  14,15
-L0031    DS    0H
+L0035    DS    0H
          L     13,4(13)            restore caller's save area
          LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0
@@ -357,6 +381,7 @@ PARM0003 DC    A(DSPBUF)
 LEN0003  DC    H'80'
 * work areas for decimal arithmetic
 DWK      DS    D                   CVD/CVB doubleword
+VNOP     DC    V(COBNOP)
 SRTSAVE  DS    18F                 the save area the sort is called wit
 SRTR13   DS    F                   the sort's save area, inside an exit
 SRTR12   DS    F                   the code block SRTRES is in
@@ -534,7 +559,7 @@ D0012    DC    FL4'0'              SORT-FILE-SIZE PIC S9(8)v0 COMP
 COBRT    CSECT
          ENTRY COBDISP,COBTERM,COBWRL,COBDATE,COBACC,COBUPSI
          ENTRY COBADV,COBSTR,COBUNS,COBWTO,COBWTOR,COBADT,COBMVL
-         ENTRY COBDCAL,COBCANC
+         ENTRY COBDCAL,COBCANC,COBNOP
 *
 * COBDISP -- write one line to SYSOUT.
 *   R1 -> A(text), A(halfword length).  Opens SYSOUT on demand.
@@ -1292,6 +1317,19 @@ UNSPAD   MVC   1(0,14),0(14)       executed: propagate the space
 UNSZER   MVC   0(0,14),UNSZ        executed
 UNSZ     DC    18C'0'
 RTSAVE9  DS    18F
+*
+* COBNOP -- a statement names a file that is not open. R1 -> its
+* ddname. Says so on the console and in the job log, and ends.
+COBNOP   BALR  12,0
+         USING *,12
+         MVC   NOPDD(8),0(1)
+         WTO   MF=(E,NOPWTO)
+         ABEND 35
+         DROP  12
+NOPWTO   DC    0F'0',AL2(NOPEND-NOPWTO),XL2'8000'
+         DC    C'COBC370: FILE IS NOT OPEN, DD '
+NOPDD    DC    CL8' '
+NOPEND   DC    AL2(0,32)           descriptor and routing codes: 11
 *
 * COBWTO -- DISPLAY UPON CONSOLE. R1 -> A(text), A(halfword length).
 * The text goes into a WTO list whose length halfword is set

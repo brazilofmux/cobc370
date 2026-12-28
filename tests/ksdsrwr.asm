@@ -188,9 +188,6 @@ G0007    DS    0H
 G0009    DS    0H
          DROP  8
 G0008    DS    0H
-         BALR  12,0                a new code block: the paragraph is l
-B0002    EQU   *
-         USING B0002,12
 T0006    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(5),S0001
@@ -205,6 +202,12 @@ T0007    DS    0H
          MVC   D0002(10),S0002     literal move, space padded
 T0008    DS    0H
 * READ KF
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0015
+         LA    1,=CL8'KSDSF01'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0015    DS    0H
          GET   RPL=FD000R          VSAM retrieval by key
          MVI   FD000RA,X'01'       the RPL has carried a request
          LTR   15,15               got a record?
@@ -231,10 +234,10 @@ G0010    DS    0H
 G0013    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0015
+         BE    L0016
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0015    DS    0H
+L0016    DS    0H
 G0011    DS    0H
          B     L0002
 L0001    DS    0H                  INVALID KEY
@@ -262,10 +265,10 @@ G0014    DS    0H
 G0017    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0016
+         BE    L0017
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0016    DS    0H
+L0017    DS    0H
 G0015    DS    0H
 T0009    DS    0H
 * DISPLAY
@@ -293,12 +296,18 @@ T0011    DS    0H
          MVC   D0002(10),S0005     literal move, space padded
 T0012    DS    0H
 * WRITE KR
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0018
+         LA    1,=CL8'KSDSF01'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0018    DS    0H
          CLI   FD000RA,X'00'       ever used?
-         BE    L0017
+         BE    L0019
          ENDREQ RPL=FD000R         let go what a READ held
          MVI   FD000RA,X'00'
-L0017    DS    0H
-L0018    DS    0H
+L0019    DS    0H
+L0020    DS    0H
          PUT   RPL=FD000N          VSAM insert by key
          MVI   FD000NA,X'01'       the RPL has carried a request
          LTR   15,15               stored?
@@ -341,10 +350,10 @@ G0018    DS    0H
 G0023    DS    0H
          DROP  8
          CLI   FD000NA,X'00'       ever used?
-         BE    L0019
+         BE    L0021
          ENDREQ RPL=FD000N         the failed request is over
          MVI   FD000NA,X'00'
-L0019    DS    0H
+L0021    DS    0H
 G0019    DS    0H
          CLI   FD000G,X'01'        the load's first record?
          BNE   L0004
@@ -352,15 +361,15 @@ G0019    DS    0H
          B     L0004
 L0003    DS    0H                  INVALID KEY
          CLI   FD000G,X'02'        loading, in ascending order?
-         BNE   L0020
+         BNE   L0022
          MVI   FD000G,X'00'        from here on, in any order
          CLOSE (FD000)
          MODCB ACB=FD000,MACRF=(KEY,SEQ,DIR,OUT,NRS)  what is in stays
          MODCB RPL=FD000N,OPTCD=(DIR)  insert by key
          OPEN  (FD000)
          CH    15,VSFOUR
-         BNH   L0018               this record again
-L0020    DS    0H
+         BNH   L0020               this record again
+L0022    DS    0H
          LTR   15,15               VSAM request succeeded?
          BZ    G0024
          SHOWCB RPL=FD000N,FIELDS=FDBK,AREA=VSFB,LENGTH=4  why did it f
@@ -401,10 +410,10 @@ G0024    DS    0H
 G0029    DS    0H
          DROP  8
          CLI   FD000NA,X'00'       ever used?
-         BE    L0021
+         BE    L0023
          ENDREQ RPL=FD000N         the failed request is over
          MVI   FD000NA,X'00'
-L0021    DS    0H
+L0023    DS    0H
 G0025    DS    0H
 T0013    DS    0H
 * DISPLAY
@@ -418,8 +427,8 @@ T0013    DS    0H
          DROP  8
 L0004    DS    0H
          BALR  12,0                a new code block: the paragraph is l
-B0003    EQU   *
-         USING B0003,12
+B0002    EQU   *
+         USING B0002,12
 T0014    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(14),S0007
@@ -454,8 +463,8 @@ T0016    DS    0H
 * LOAD-P.
 P0001    DS    0H
          BALR  12,0                this paragraph's code base
-B0004    EQU   *
-         USING B0004,12
+B0003    EQU   *
+         USING B0003,12
 T0017    DS    0H
 * MOVE N -> KR-KEY
          L     8,BL0000            base locator
@@ -468,12 +477,18 @@ T0018    DS    0H
          MVC   D0003(70),S0008     literal move, space padded
 T0019    DS    0H
 * WRITE KR
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0024
+         LA    1,=CL8'KSDSF01'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0024    DS    0H
          CLI   FD000RA,X'00'       ever used?
-         BE    L0022
+         BE    L0025
          ENDREQ RPL=FD000R         let go what a READ held
          MVI   FD000RA,X'00'
-L0022    DS    0H
-L0023    DS    0H
+L0025    DS    0H
+L0026    DS    0H
          PUT   RPL=FD000N          VSAM insert by key
          MVI   FD000NA,X'01'       the RPL has carried a request
          LTR   15,15               stored?
@@ -516,10 +531,10 @@ G0033    DS    0H
 G0038    DS    0H
          DROP  8
          CLI   FD000NA,X'00'       ever used?
-         BE    L0024
+         BE    L0027
          ENDREQ RPL=FD000N         the failed request is over
          MVI   FD000NA,X'00'
-L0024    DS    0H
+L0027    DS    0H
 G0034    DS    0H
          CLI   FD000G,X'01'        the load's first record?
          BNE   L0006
@@ -527,15 +542,15 @@ G0034    DS    0H
          B     L0006
 L0005    DS    0H                  INVALID KEY
          CLI   FD000G,X'02'        loading, in ascending order?
-         BNE   L0025
+         BNE   L0028
          MVI   FD000G,X'00'        from here on, in any order
          CLOSE (FD000)
          MODCB ACB=FD000,MACRF=(KEY,SEQ,DIR,OUT,NRS)  what is in stays
          MODCB RPL=FD000N,OPTCD=(DIR)  insert by key
          OPEN  (FD000)
          CH    15,VSFOUR
-         BNH   L0023               this record again
-L0025    DS    0H
+         BNH   L0026               this record again
+L0028    DS    0H
          LTR   15,15               VSAM request succeeded?
          BZ    G0039
          SHOWCB RPL=FD000N,FIELDS=FDBK,AREA=VSFB,LENGTH=4  why did it f
@@ -576,10 +591,10 @@ G0039    DS    0H
 G0044    DS    0H
          DROP  8
          CLI   FD000NA,X'00'       ever used?
-         BE    L0026
+         BE    L0029
          ENDREQ RPL=FD000N         the failed request is over
          MVI   FD000NA,X'00'
-L0026    DS    0H
+L0029    DS    0H
 G0040    DS    0H
 T0020    DS    0H
 * DISPLAY
@@ -601,12 +616,12 @@ F0001    DS    0H                  fall-through when not performed
          L     14,4(13)            the caller's save area
          L     14,12(14)           where this program returns to
          CLI   0(14),X'0A'         an SVC 3: the system started it
-         BNE   L0027
+         BNE   L0030
          CLI   1(14),X'03'
-         BNE   L0027
+         BNE   L0030
          L     15,VTERM            close anything the runtime opened
          BALR  14,15
-L0027    DS    0H
+L0030    DS    0H
          L     13,4(13)            restore caller's save area
          LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0
@@ -639,6 +654,7 @@ PARM0007 DC    A(DSPBUF)
 LEN0007  DC    H'7'
 * work areas for decimal arithmetic
 DWK      DS    D                   CVD/CVB doubleword
+VNOP     DC    V(COBNOP)
 PWK1     DS    PL16
 PWK2     DS    PL16
 EDSRC    DS    PL16                ED source, sized to the selectors
@@ -749,7 +765,6 @@ CB0000   DC    A(B0000)            a code block's base
 CB0001   DC    A(B0001)            a code block's base
 CB0002   DC    A(B0002)            a code block's base
 CB0003   DC    A(B0003)            a code block's base
-CB0004   DC    A(B0004)            a code block's base
 PA0001   DC    A(P0001)            LOAD-P
 SV0001   DS    F                   a PERFORM site's saved exit cell
 SV0002   DS    F                   a PERFORM site's saved exit cell
@@ -800,7 +815,7 @@ D0006    DC    CL24' '             WHAT PIC X(24)
 COBRT    CSECT
          ENTRY COBDISP,COBTERM,COBWRL,COBDATE,COBACC,COBUPSI
          ENTRY COBADV,COBSTR,COBUNS,COBWTO,COBWTOR,COBADT,COBMVL
-         ENTRY COBDCAL,COBCANC
+         ENTRY COBDCAL,COBCANC,COBNOP
 *
 * COBDISP -- write one line to SYSOUT.
 *   R1 -> A(text), A(halfword length).  Opens SYSOUT on demand.
@@ -1558,6 +1573,19 @@ UNSPAD   MVC   1(0,14),0(14)       executed: propagate the space
 UNSZER   MVC   0(0,14),UNSZ        executed
 UNSZ     DC    18C'0'
 RTSAVE9  DS    18F
+*
+* COBNOP -- a statement names a file that is not open. R1 -> its
+* ddname. Says so on the console and in the job log, and ends.
+COBNOP   BALR  12,0
+         USING *,12
+         MVC   NOPDD(8),0(1)
+         WTO   MF=(E,NOPWTO)
+         ABEND 35
+         DROP  12
+NOPWTO   DC    0F'0',AL2(NOPEND-NOPWTO),XL2'8000'
+         DC    C'COBC370: FILE IS NOT OPEN, DD '
+NOPDD    DC    CL8' '
+NOPEND   DC    AL2(0,32)           descriptor and routing codes: 11
 *
 * COBWTO -- DISPLAY UPON CONSOLE. R1 -> A(text), A(halfword length).
 * The text goes into a WTO list whose length halfword is set

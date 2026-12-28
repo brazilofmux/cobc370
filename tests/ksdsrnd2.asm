@@ -102,6 +102,12 @@ T0004    DS    0H
          MVC   D0003(5),S0003      literal move, space padded
 T0005    DS    0H
 * REWRITE K-REC
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0015
+         LA    1,=CL8'KSDSF01'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0015    DS    0H
          MVC   FD000S(80),D0001    keep the record area
          GET   RPL=FD000R          hold the record the key names
          MVI   FD000RA,X'01'       the RPL has carried a request
@@ -159,10 +165,10 @@ G0004    DS    0H
 G0010    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0015
+         BE    L0016
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0015    DS    0H
+L0016    DS    0H
 G0005    DS    0H
          B     L0002
 L0001    DS    0H                  INVALID KEY
@@ -214,10 +220,10 @@ G0011    DS    0H
 G0017    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0016
+         BE    L0017
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0016    DS    0H
+L0017    DS    0H
 G0012    DS    0H
 T0006    DS    0H
 * DISPLAY
@@ -230,9 +236,6 @@ T0006    DS    0H
          BALR  14,15
          DROP  8
 L0002    DS    0H
-         BALR  12,0                a new code block: the paragraph is l
-B0002    EQU   *
-         USING B0002,12
 T0007    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(10),S0005
@@ -247,6 +250,12 @@ T0008    DS    0H
          MVC   D0002(10),S0006     literal move, space padded
 T0009    DS    0H
 * DELETE K-FILE
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0018
+         LA    1,=CL8'KSDSF01'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0018    DS    0H
          MVC   FD000S(80),D0001    keep the record area
          GET   RPL=FD000R          hold the record the key names
          MVI   FD000RA,X'01'       the RPL has carried a request
@@ -304,10 +313,10 @@ G0018    DS    0H
 G0024    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0017
+         BE    L0019
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0017    DS    0H
+L0019    DS    0H
 G0019    DS    0H
          B     L0004
 L0003    DS    0H                  INVALID KEY
@@ -359,10 +368,10 @@ G0025    DS    0H
 G0031    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0018
+         BE    L0020
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0018    DS    0H
+L0020    DS    0H
 G0026    DS    0H
 T0010    DS    0H
 * DISPLAY
@@ -392,6 +401,12 @@ T0013    DS    0H
          MVC   D0003(5),S0010      literal move, space padded
 T0014    DS    0H
 * REWRITE K-REC
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0021
+         LA    1,=CL8'KSDSF01'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0021    DS    0H
          MVC   FD000S(80),D0001    keep the record area
          GET   RPL=FD000R          hold the record the key names
          MVI   FD000RA,X'01'       the RPL has carried a request
@@ -449,10 +464,10 @@ G0032    DS    0H
 G0038    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0019
+         BE    L0022
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0019    DS    0H
+L0022    DS    0H
 G0033    DS    0H
          B     L0006
 L0005    DS    0H                  INVALID KEY
@@ -504,10 +519,10 @@ G0039    DS    0H
 G0045    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0020
+         BE    L0023
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0020    DS    0H
+L0023    DS    0H
 G0040    DS    0H
 T0015    DS    0H
 * DISPLAY
@@ -521,8 +536,8 @@ T0015    DS    0H
          DROP  8
 L0006    DS    0H
          BALR  12,0                a new code block: the paragraph is l
-B0003    EQU   *
-         USING B0003,12
+B0002    EQU   *
+         USING B0002,12
 T0016    DS    0H
 * MOVE 0000000002 -> K-KEY
          L     8,BL0000            base locator
@@ -530,6 +545,12 @@ T0016    DS    0H
          MVC   D0002(10),S0012     literal move, space padded
 T0017    DS    0H
 * READ K-FILE
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0024
+         LA    1,=CL8'KSDSF01'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0024    DS    0H
          GET   RPL=FD000R          VSAM retrieval by key
          MVI   FD000RA,X'01'       the RPL has carried a request
          LTR   15,15               got a record?
@@ -556,10 +577,10 @@ G0046    DS    0H
 G0049    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0021
+         BE    L0025
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0021    DS    0H
+L0025    DS    0H
 G0047    DS    0H
          B     L0008
 L0007    DS    0H                  INVALID KEY
@@ -587,10 +608,10 @@ G0050    DS    0H
 G0053    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0022
+         BE    L0026
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0022    DS    0H
+L0026    DS    0H
 G0051    DS    0H
 T0018    DS    0H
 * DISPLAY
@@ -619,6 +640,12 @@ T0020    DS    0H
          MVC   D0002(10),S0002     literal move, space padded
 T0021    DS    0H
 * READ K-FILE
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0027
+         LA    1,=CL8'KSDSF01'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0027    DS    0H
          GET   RPL=FD000R          VSAM retrieval by key
          MVI   FD000RA,X'01'       the RPL has carried a request
          LTR   15,15               got a record?
@@ -645,10 +672,10 @@ G0054    DS    0H
 G0057    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0023
+         BE    L0028
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0023    DS    0H
+L0028    DS    0H
 G0055    DS    0H
          B     L0010
 L0009    DS    0H                  INVALID KEY
@@ -676,10 +703,10 @@ G0058    DS    0H
 G0061    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0024
+         BE    L0029
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0024    DS    0H
+L0029    DS    0H
 G0059    DS    0H
 T0022    DS    0H
 * DISPLAY
@@ -692,9 +719,6 @@ T0022    DS    0H
          BALR  14,15
          DROP  8
 L0010    DS    0H
-         BALR  12,0                a new code block: the paragraph is l
-B0004    EQU   *
-         USING B0004,12
 T0023    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(5),S0014
@@ -711,6 +735,12 @@ T0024    DS    0H
          MVC   D0002(10),S0006     literal move, space padded
 T0025    DS    0H
 * READ K-FILE
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0030
+         LA    1,=CL8'KSDSF01'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0030    DS    0H
          GET   RPL=FD000R          VSAM retrieval by key
          MVI   FD000RA,X'01'       the RPL has carried a request
          LTR   15,15               got a record?
@@ -737,10 +767,10 @@ G0062    DS    0H
 G0065    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0025
+         BE    L0031
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0025    DS    0H
+L0031    DS    0H
 G0063    DS    0H
          B     L0012
 L0011    DS    0H                  INVALID KEY
@@ -768,10 +798,10 @@ G0066    DS    0H
 G0069    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0026
+         BE    L0032
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0026    DS    0H
+L0032    DS    0H
 G0067    DS    0H
 T0026    DS    0H
 * DISPLAY
@@ -813,12 +843,12 @@ T0028    DS    0H
          L     14,4(13)            the caller's save area
          L     14,12(14)           where this program returns to
          CLI   0(14),X'0A'         an SVC 3: the system started it
-         BNE   L0027
+         BNE   L0033
          CLI   1(14),X'03'
-         BNE   L0027
+         BNE   L0033
          L     15,VTERM            close anything the runtime opened
          BALR  14,15
-L0027    DS    0H
+L0033    DS    0H
          L     13,4(13)            restore caller's save area
          LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0
@@ -862,6 +892,7 @@ PARM0011 DC    A(DSPBUF)
 LEN0011  DC    H'17'
 * work areas for decimal arithmetic
 DWK      DS    D                   CVD/CVB doubleword
+VNOP     DC    V(COBNOP)
 PWK1     DS    PL16
 PWK2     DS    PL16
 EDSRC    DS    PL16                ED source, sized to the selectors
@@ -969,8 +1000,6 @@ SPIEOFF  EQU   SPIEWTO+49,7        the offset from COBBEG, in hex
 CB0000   DC    A(B0000)            a code block's base
 CB0001   DC    A(B0001)            a code block's base
 CB0002   DC    A(B0002)            a code block's base
-CB0003   DC    A(B0003)            a code block's base
-CB0004   DC    A(B0004)            a code block's base
          LTORG
 * statement offsets, ascending, paired with source lines
 SPIELTB  DS    0F
@@ -1023,7 +1052,7 @@ D0005    DC    CL2'00'             K-STATUS PIC X(2)
 COBRT    CSECT
          ENTRY COBDISP,COBTERM,COBWRL,COBDATE,COBACC,COBUPSI
          ENTRY COBADV,COBSTR,COBUNS,COBWTO,COBWTOR,COBADT,COBMVL
-         ENTRY COBDCAL,COBCANC
+         ENTRY COBDCAL,COBCANC,COBNOP
 *
 * COBDISP -- write one line to SYSOUT.
 *   R1 -> A(text), A(halfword length).  Opens SYSOUT on demand.
@@ -1781,6 +1810,19 @@ UNSPAD   MVC   1(0,14),0(14)       executed: propagate the space
 UNSZER   MVC   0(0,14),UNSZ        executed
 UNSZ     DC    18C'0'
 RTSAVE9  DS    18F
+*
+* COBNOP -- a statement names a file that is not open. R1 -> its
+* ddname. Says so on the console and in the job log, and ends.
+COBNOP   BALR  12,0
+         USING *,12
+         MVC   NOPDD(8),0(1)
+         WTO   MF=(E,NOPWTO)
+         ABEND 35
+         DROP  12
+NOPWTO   DC    0F'0',AL2(NOPEND-NOPWTO),XL2'8000'
+         DC    C'COBC370: FILE IS NOT OPEN, DD '
+NOPDD    DC    CL8' '
+NOPEND   DC    AL2(0,32)           descriptor and routing codes: 11
 *
 * COBWTO -- DISPLAY UPON CONSOLE. R1 -> A(text), A(halfword length).
 * The text goes into a WTO list whose length halfword is set

@@ -155,7 +155,7 @@ test: cobc370
 	         bad-valoccurs bad-occurs01 bad-addlit \
 	         bad-mergein bad-merge1 bad-mergerel bad-mergekey bad-text-fraction \
 	         bad-mergein bad-merge1 bad-mergerel bad-mergekey bad-mixfrac \
-	         bad-seglimit bad-onident bad-transform bad-segalter bad-reserved bad-longlit bad-rptvsam bad-rptgen bad-fdclause; do \
+	         bad-seglimit bad-onident bad-transform bad-segalter bad-reserved bad-longlit bad-rptvsam bad-rptgen bad-fdclause bad-relextend bad-pqual; do \
 	   if ./cobc370 $(T)/$$t.cbl -o /dev/null >/dev/null 2>&1; then \
 	     echo "  $$t ACCEPTED -- it should have been rejected"; exit 1; \
 	   else echo "  $$t rejected"; fi; \

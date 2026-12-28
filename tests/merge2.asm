@@ -147,6 +147,12 @@ T0009    DS    0H
          MVC   D0005(80),D0007     alphanumeric move
 T0010    DS    0H
 * WRITE OUT-REC
+         TM    FD002+48,X'10'      is the file open?
+         BO    L0030
+         LA    1,=CL8'OUTFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0030    DS    0H
          PUT   FD002,D0005
 T0011    DS    0H
          B     L0006
@@ -179,6 +185,12 @@ B0004    EQU   *
          USING B0004,12
 T0016    DS    0H
 * READ IN1-FILE
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0031
+         LA    1,=CL8'INFILE1'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0031    DS    0H
          LA    1,L0010             this READ's AT END
          STCM  1,7,FD000+33        into DCBEODAD
          L     8,BL0000            base locator
@@ -202,6 +214,12 @@ B0005    EQU   *
          USING B0005,12
 T0020    DS    0H
 * READ IN2-FILE
+         TM    FD001+48,X'10'      is the file open?
+         BO    L0032
+         LA    1,=CL8'INFILE2'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0032    DS    0H
          LA    1,L0012             this READ's AT END
          STCM  1,7,FD001+33        into DCBEODAD
          L     8,BL0000            base locator
@@ -228,33 +246,33 @@ B0006    EQU   *
          ST    14,MRGRT
          SR    4,4                 no record yet
          CLI   MRGF000+0,0         IN1-FILE
-         BNE   L0035               at end
+         BNE   L0038               at end
          L     5,MRGA000+0         its record
          LTR   4,4
-         BZ    L0036               the first candidate
-         BAL   14,L0032            compare
+         BZ    L0039               the first candidate
+         BAL   14,L0035            compare
          LTR   15,15
-         BZ    L0035               the best so far stays
-L0036    DS    0H
+         BZ    L0038               the best so far stays
+L0039    DS    0H
          LR    4,5
          LA    5,0
          ST    5,MRGBST            the file it came from
-L0035    DS    0H
+L0038    DS    0H
          CLI   MRGF000+1,0         IN2-FILE
-         BNE   L0037               at end
+         BNE   L0040               at end
          L     5,MRGA000+4         its record
          LTR   4,4
-         BZ    L0038               the first candidate
-         BAL   14,L0032            compare
+         BZ    L0041               the first candidate
+         BAL   14,L0035            compare
          LTR   15,15
-         BZ    L0037               the best so far stays
-L0038    DS    0H
+         BZ    L0040               the best so far stays
+L0041    DS    0H
          LR    4,5
          LA    5,1
          ST    5,MRGBST            the file it came from
-L0037    DS    0H
+L0040    DS    0H
          LTR   4,4
-         BZ    L0030               every file at end
+         BZ    L0033               every file at end
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0007+0(80),0(4)    into the SD's record
@@ -262,10 +280,10 @@ L0037    DS    0H
          L     15,MRGBST
          SLL   15,2
          L     15,MRGT000(15)      that file's READ
-         LA    14,L0031
+         LA    14,L0034
          ST    14,MRGRET
          BR    15                  read it again
-L0031    DS    0H
+L0034    DS    0H
          L     12,CB0006           this block's base again
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -274,24 +292,24 @@ L0031    DS    0H
          DROP  8
          L     14,MRGRT
          BR    14
-L0030    DS    0H
+L0033    DS    0H
          SR    1,1
          ST    1,SRTREC            no more
          L     14,MRGRT
          BR    14
-L0032    DS    0H                  candidate before the best?
+L0035    DS    0H                  candidate before the best?
          PACK  PWK1(16),10(2,4)    M-DEPT
          PACK  PWK2(16),10(2,5)
          CP    PWK1(16),PWK2(16)
-         BL    L0033               DESCENDING
-         BH    L0034
+         BL    L0036               DESCENDING
+         BH    L0037
          CLC   0(10,4),0(5)        M-NAME
-         BH    L0033               ASCENDING
-         BL    L0034
-L0034    DS    0H                  equal: the first-named file's
+         BH    L0036               ASCENDING
+         BL    L0037
+L0037    DS    0H                  equal: the first-named file's
          SR    15,15
          BR    14
-L0033    DS    0H
+L0036    DS    0H
          LA    15,1
          BR    14
 L0019    DS    0H
@@ -317,15 +335,21 @@ T0027    DS    0H
 * OPEN INPUT OUT-FILE
          OPEN  (FD002,INPUT)
          TM    FD002+48,X'10'      DCBOFLGS: did it open?
-         BO    L0039
+         BO    L0042
          WTO   'COBC370: OPEN FAILED, DD OUTFILE',ROUTCDE=11
          ABEND 35
-         B     L0040
-L0039    DS    0H
+         B     L0043
+L0042    DS    0H
          DROP  8
-L0040    DS    0H
+L0043    DS    0H
 T0028    DS    0H
 * READ OUT-FILE
+         TM    FD002+48,X'10'      is the file open?
+         BO    L0044
+         LA    1,=CL8'OUTFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0044    DS    0H
          LA    1,L0014             this READ's AT END
          STCM  1,7,FD002+33        into DCBEODAD
          L     8,BL0000            base locator
@@ -343,11 +367,11 @@ T0029    DS    0H
 L0015    DS    0H
 T0030    DS    0H
 * PERFORM SHOW-ONE
-L0041    DS    0H
+L0045    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0011(1),S0002      alphanumeric compare
-         BE    L0042
+         BE    L0046
          L     14,X0001            what the exit cell holds
          ST    14,SV0001           kept for the return
          LA    15,R0001            return here
@@ -359,8 +383,8 @@ R0001    DS    0H
          DROP  8
          L     15,SV0001           what the cell held before
          ST    15,X0001
-         B     L0041
-L0042    DS    0H
+         B     L0045
+L0046    DS    0H
 T0031    DS    0H
 * CLOSE OUT-FILE
          CLOSE (FD002)
@@ -391,6 +415,12 @@ T0034    DS    0H
          BALR  14,15
 T0035    DS    0H
 * READ OUT-FILE
+         TM    FD002+48,X'10'      is the file open?
+         BO    L0047
+         LA    1,=CL8'OUTFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0047    DS    0H
          LA    1,L0016             this READ's AT END
          STCM  1,7,FD002+33        into DCBEODAD
          GET   FD002,D0005         QSAM move mode
@@ -413,12 +443,12 @@ F0001    DS    0H                  fall-through when not performed
          L     14,4(13)            the caller's save area
          L     14,12(14)           where this program returns to
          CLI   0(14),X'0A'         an SVC 3: the system started it
-         BNE   L0043
+         BNE   L0048
          CLI   1(14),X'03'
-         BNE   L0043
+         BNE   L0048
          L     15,VTERM            close anything the runtime opened
          BALR  14,15
-L0043    DS    0H
+L0048    DS    0H
          L     13,4(13)            restore caller's save area
          LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0
@@ -462,6 +492,7 @@ PARM0003 DC    A(DSPBUF)
 LEN0003  DC    H'80'
 * work areas for decimal arithmetic
 DWK      DS    D                   CVD/CVB doubleword
+VNOP     DC    V(COBNOP)
 SRTSAVE  DS    18F                 the save area the sort is called wit
 SRTR13   DS    F                   the sort's save area, inside an exit
 SRTR12   DS    F                   the code block SRTRES is in
@@ -653,7 +684,7 @@ D0014    DC    FL4'0'              SORT-FILE-SIZE PIC S9(8)v0 COMP
 COBRT    CSECT
          ENTRY COBDISP,COBTERM,COBWRL,COBDATE,COBACC,COBUPSI
          ENTRY COBADV,COBSTR,COBUNS,COBWTO,COBWTOR,COBADT,COBMVL
-         ENTRY COBDCAL,COBCANC
+         ENTRY COBDCAL,COBCANC,COBNOP
 *
 * COBDISP -- write one line to SYSOUT.
 *   R1 -> A(text), A(halfword length).  Opens SYSOUT on demand.
@@ -1411,6 +1442,19 @@ UNSPAD   MVC   1(0,14),0(14)       executed: propagate the space
 UNSZER   MVC   0(0,14),UNSZ        executed
 UNSZ     DC    18C'0'
 RTSAVE9  DS    18F
+*
+* COBNOP -- a statement names a file that is not open. R1 -> its
+* ddname. Says so on the console and in the job log, and ends.
+COBNOP   BALR  12,0
+         USING *,12
+         MVC   NOPDD(8),0(1)
+         WTO   MF=(E,NOPWTO)
+         ABEND 35
+         DROP  12
+NOPWTO   DC    0F'0',AL2(NOPEND-NOPWTO),XL2'8000'
+         DC    C'COBC370: FILE IS NOT OPEN, DD '
+NOPDD    DC    CL8' '
+NOPEND   DC    AL2(0,32)           descriptor and routing codes: 11
 *
 * COBWTO -- DISPLAY UPON CONSOLE. R1 -> A(text), A(halfword length).
 * The text goes into a WTO list whose length halfword is set

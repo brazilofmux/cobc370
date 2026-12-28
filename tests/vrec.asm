@@ -55,6 +55,12 @@ T0002    DS    0H
          MVC   D0006(36),S0002     literal move, space padded
 T0003    DS    0H
 * WRITE VO-LONG
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0026
+         LA    1,=CL8'VRECF'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0026    DS    0H
          MVC   D0000(2),H0001      RDW: the length of this record
          XC    D0000+2(2),D0000+2
          PUT   FD000,D0000         variable-length record
@@ -70,6 +76,12 @@ T0005    DS    0H
          MVC   D0003(6),S0004      literal move, space padded
 T0006    DS    0H
 * WRITE VO-SHORT
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0027
+         LA    1,=CL8'VRECF'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0027    DS    0H
          MVC   D0000(2),H0002      RDW: the length of this record
          XC    D0000+2(2),D0000+2
          PUT   FD000,D0000         variable-length record
@@ -85,6 +97,12 @@ T0008    DS    0H
          MVC   D0006(36),S0006     literal move, space padded
 T0009    DS    0H
 * WRITE VO-LONG
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0028
+         LA    1,=CL8'VRECF'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0028    DS    0H
          MVC   D0000(2),H0001      RDW: the length of this record
          XC    D0000+2(2),D0000+2
          PUT   FD000,D0000         variable-length record
@@ -100,6 +118,12 @@ T0011    DS    0H
          MVC   D0003(6),S0008      literal move, space padded
 T0012    DS    0H
 * WRITE VO-SHORT
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0029
+         LA    1,=CL8'VRECF'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0029    DS    0H
          MVC   D0000(2),H0002      RDW: the length of this record
          XC    D0000+2(2),D0000+2
          PUT   FD000,D0000         variable-length record
@@ -115,6 +139,12 @@ T0014    DS    0H
          MVC   D0003(6),S0010      literal move, space padded
 T0015    DS    0H
 * WRITE VO-SHORT
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0030
+         LA    1,=CL8'VRECF'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0030    DS    0H
          MVC   D0000(2),H0002      RDW: the length of this record
          XC    D0000+2(2),D0000+2
          PUT   FD000,D0000         variable-length record
@@ -145,17 +175,20 @@ T0019    DS    0H
 * OPEN I-O VUPD
          OPEN  (FD001,UPDAT)       QSAM update mode
          TM    FD001+48,X'10'      DCBOFLGS: did it open?
-         BO    L0028
+         BO    L0033
          WTO   'COBC370: OPEN FAILED, DD VRECF',ROUTCDE=11
          ABEND 35
-         B     L0029
-L0028    DS    0H
-L0029    DS    0H
-         BALR  12,0                a new code block: the paragraph is l
-B0002    EQU   *
-         USING B0002,12
+         B     L0034
+L0033    DS    0H
+L0034    DS    0H
 T0020    DS    0H
 * READ VUPD
+         TM    FD001+48,X'10'      is the file open?
+         BO    L0035
+         LA    1,=CL8'VRECF'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0035    DS    0H
          LA    1,L0011             this READ's AT END
          STCM  1,7,FD001+33        into DCBEODAD
          L     8,BL0000            base locator
@@ -179,6 +212,12 @@ T0021    DS    0H
 L0012    DS    0H
 T0022    DS    0H
 * READ VUPD
+         TM    FD001+48,X'10'      is the file open?
+         BO    L0036
+         LA    1,=CL8'VRECF'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0036    DS    0H
          LA    1,L0013             this READ's AT END
          STCM  1,7,FD001+33        into DCBEODAD
          L     8,BL0000            base locator
@@ -207,6 +246,12 @@ T0024    DS    0H
          MVC   D0010(6),S0013      literal move, space padded
 T0025    DS    0H
 * REWRITE VU-SHORT
+         TM    FD001+48,X'10'      is the file open?
+         BO    L0037
+         LA    1,=CL8'VRECF'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0037    DS    0H
          L     1,U001              where the last READ left the record
          LR    2,1
          LH    3,0(0,1)            the length in the buffer's RDW
@@ -218,6 +263,12 @@ T0025    DS    0H
 L0016    DS    0H
 T0026    DS    0H
 * READ VUPD
+         TM    FD001+48,X'10'      is the file open?
+         BO    L0038
+         LA    1,=CL8'VRECF'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0038    DS    0H
          LA    1,L0017             this READ's AT END
          STCM  1,7,FD001+33        into DCBEODAD
          L     8,BL0000            base locator
@@ -246,6 +297,12 @@ T0028    DS    0H
          MVC   D0013(36),S0014     literal move, space padded
 T0029    DS    0H
 * REWRITE VU-SHORT
+         TM    FD001+48,X'10'      is the file open?
+         BO    L0039
+         LA    1,=CL8'VRECF'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0039    DS    0H
          L     1,U001              where the last READ left the record
          LR    2,1
          LH    3,0(0,1)            the length in the buffer's RDW
@@ -273,7 +330,7 @@ T0032    DS    0H
          L     15,PA0001
          BR    15
 R0002    DS    0H
-         L     12,CB0002           this block's base again
+         L     12,CB0001           this block's base again
          L     15,SV0002           what the cell held before
          ST    15,X0001
 T0033    DS    0H
@@ -285,18 +342,18 @@ T0033    DS    0H
 * READ-ALL.
 P0001    DS    0H
          BALR  12,0                this paragraph's code base
-B0003    EQU   *
-         USING B0003,12
+B0002    EQU   *
+         USING B0002,12
 T0034    DS    0H
 * OPEN INPUT VIN
          OPEN  (FD002,INPUT)
          TM    FD002+48,X'10'      DCBOFLGS: did it open?
-         BO    L0032
+         BO    L0042
          WTO   'COBC370: OPEN FAILED, DD VRECF',ROUTCDE=11
          ABEND 35
-         B     L0033
-L0032    DS    0H
-L0033    DS    0H
+         B     L0043
+L0042    DS    0H
+L0043    DS    0H
 T0035    DS    0H
 * MOVE N -> WS-EOF
          L     8,BL0000            base locator
@@ -309,12 +366,12 @@ T0036    DS    0H
          MVC   1(39,1),0(1)        propagate across the item
 T0037    DS    0H
 * PERFORM READ-ONE
-L0034    DS    0H
+L0044    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0021(1),S0012      alphanumeric compare
-         BE    L0035
+         BE    L0045
          L     14,X0002            what the exit cell holds
          ST    14,SV0003           kept for the return
          LA    15,R0003            return here
@@ -322,12 +379,12 @@ L0034    DS    0H
          L     15,PA0002
          BR    15
 R0003    DS    0H
-         L     12,CB0003           this block's base again
+         L     12,CB0002           this block's base again
          DROP  8
          L     15,SV0003           what the cell held before
          ST    15,X0002
-         B     L0034
-L0035    DS    0H
+         B     L0044
+L0045    DS    0H
 T0038    DS    0H
 * CLOSE VIN
          CLOSE (FD002)
@@ -338,10 +395,16 @@ F0001    DS    0H                  fall-through when not performed
 * READ-ONE.
 P0002    DS    0H
          BALR  12,0                this paragraph's code base
-B0004    EQU   *
-         USING B0004,12
+B0003    EQU   *
+         USING B0003,12
 T0039    DS    0H
 * READ VIN
+         TM    FD002+48,X'10'      is the file open?
+         BO    L0046
+         LA    1,=CL8'VRECF'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0046    DS    0H
          LA    1,L0021             this READ's AT END
          STCM  1,7,FD002+33        into DCBEODAD
          L     8,BL0000            base locator
@@ -383,12 +446,12 @@ F0002    DS    0H                  fall-through when not performed
          L     14,4(13)            the caller's save area
          L     14,12(14)           where this program returns to
          CLI   0(14),X'0A'         an SVC 3: the system started it
-         BNE   L0036
+         BNE   L0047
          CLI   1(14),X'03'
-         BNE   L0036
+         BNE   L0047
          L     15,VTERM            close anything the runtime opened
          BALR  14,15
-L0036    DS    0H
+L0047    DS    0H
          L     13,4(13)            restore caller's save area
          LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0
@@ -410,6 +473,7 @@ PARM0003 DC    A(DSPBUF)
 LEN0003  DC    H'43'
 * work areas for decimal arithmetic
 DWK      DS    D                   CVD/CVB doubleword
+VNOP     DC    V(COBNOP)
 PWK1     DS    PL16
 PWK2     DS    PL16
 EDSRC    DS    PL16                ED source, sized to the selectors
@@ -518,7 +582,6 @@ CB0000   DC    A(B0000)            a code block's base
 CB0001   DC    A(B0001)            a code block's base
 CB0002   DC    A(B0002)            a code block's base
 CB0003   DC    A(B0003)            a code block's base
-CB0004   DC    A(B0004)            a code block's base
 PA0001   DC    A(P0001)            READ-ALL
 PA0002   DC    A(P0002)            READ-ONE
 SV0001   DS    F                   a PERFORM site's saved exit cell
@@ -609,7 +672,7 @@ D0021    DC    CL1'N'              WS-EOF PIC X(1)
 COBRT    CSECT
          ENTRY COBDISP,COBTERM,COBWRL,COBDATE,COBACC,COBUPSI
          ENTRY COBADV,COBSTR,COBUNS,COBWTO,COBWTOR,COBADT,COBMVL
-         ENTRY COBDCAL,COBCANC
+         ENTRY COBDCAL,COBCANC,COBNOP
 *
 * COBDISP -- write one line to SYSOUT.
 *   R1 -> A(text), A(halfword length).  Opens SYSOUT on demand.
@@ -1367,6 +1430,19 @@ UNSPAD   MVC   1(0,14),0(14)       executed: propagate the space
 UNSZER   MVC   0(0,14),UNSZ        executed
 UNSZ     DC    18C'0'
 RTSAVE9  DS    18F
+*
+* COBNOP -- a statement names a file that is not open. R1 -> its
+* ddname. Says so on the console and in the job log, and ends.
+COBNOP   BALR  12,0
+         USING *,12
+         MVC   NOPDD(8),0(1)
+         WTO   MF=(E,NOPWTO)
+         ABEND 35
+         DROP  12
+NOPWTO   DC    0F'0',AL2(NOPEND-NOPWTO),XL2'8000'
+         DC    C'COBC370: FILE IS NOT OPEN, DD '
+NOPDD    DC    CL8' '
+NOPEND   DC    AL2(0,32)           descriptor and routing codes: 11
 *
 * COBWTO -- DISPLAY UPON CONSOLE. R1 -> A(text), A(halfword length).
 * The text goes into a WTO list whose length halfword is set

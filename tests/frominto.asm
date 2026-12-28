@@ -42,6 +42,12 @@ L0009    DS    0H
 L0010    DS    0H
 T0001    DS    0H
 * WRITE R
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0011
+         LA    1,=CL8'BLKFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0011    DS    0H
 *  FROM: fill the record area first
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -64,6 +70,12 @@ T0002    DS    0H
          BALR  14,15
 T0003    DS    0H
 * WRITE R
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0012
+         LA    1,=CL8'BLKFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0012    DS    0H
 *  FROM: fill the record area first
          ZAP   PWK1(16),D0003(4)
          SRP   PWK1(16),62,0       align scale (right)
@@ -88,15 +100,21 @@ T0006    DS    0H
 * OPEN INPUT F
          OPEN  (FD000,INPUT)
          TM    FD000+48,X'10'      DCBOFLGS: did it open?
-         BO    L0011
+         BO    L0013
          WTO   'COBC370: OPEN FAILED, DD BLKFILE',ROUTCDE=11
          ABEND 35
-         B     L0012
-L0011    DS    0H
+         B     L0014
+L0013    DS    0H
          DROP  8
-L0012    DS    0H
+L0014    DS    0H
 T0007    DS    0H
 * READ F
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0015
+         LA    1,=CL8'BLKFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0015    DS    0H
          LA    1,L0005             this READ's AT END
          STCM  1,7,FD000+33        into DCBEODAD
          L     8,BL0000            base locator
@@ -119,9 +137,6 @@ T0008    DS    0H
          L     15,VDISP
          BALR  14,15
 L0006    DS    0H
-         BALR  12,0                a new code block: the paragraph is l
-B0001    EQU   *
-         USING B0001,12
 T0009    DS    0H
 * MOVE XC -> SHOW
          L     8,BL0000            base locator
@@ -143,6 +158,12 @@ T0010    DS    0H
          BALR  14,15
 T0011    DS    0H
 * READ F
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0016
+         LA    1,=CL8'BLKFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0016    DS    0H
          LA    1,L0007             this READ's AT END
          STCM  1,7,FD000+33        into DCBEODAD
          GET   FD000,D0001         QSAM move mode
@@ -187,12 +208,12 @@ T0015    DS    0H
          L     14,4(13)            the caller's save area
          L     14,12(14)           where this program returns to
          CLI   0(14),X'0A'         an SVC 3: the system started it
-         BNE   L0013
+         BNE   L0017
          CLI   1(14),X'03'
-         BNE   L0013
+         BNE   L0017
          L     15,VTERM            close anything the runtime opened
          BALR  14,15
-L0013    DS    0H
+L0017    DS    0H
          L     13,4(13)            restore caller's save area
          LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0
@@ -221,6 +242,7 @@ PARM0006 DC    A(DSPBUF)
 LEN0006  DC    H'13'
 * work areas for decimal arithmetic
 DWK      DS    D                   CVD/CVB doubleword
+VNOP     DC    V(COBNOP)
 PWK1     DS    PL16
 PWK2     DS    PL16
 EDSRC    DS    PL16                ED source, sized to the selectors
@@ -310,7 +332,6 @@ SPIELINE EQU   SPIEWTO+36,5        the line number, likewise
 SPIEOFF  EQU   SPIEWTO+49,7        the offset from COBBEG, in hex
          DS    0F
 CB0000   DC    A(B0000)            a code block's base
-CB0001   DC    A(B0001)            a code block's base
          LTORG
 * statement offsets, ascending, paired with source lines
 SPIELTB  DS    0F
@@ -358,7 +379,7 @@ D0007    DC    CL10' '             SHOW edited, 10 chars
 COBRT    CSECT
          ENTRY COBDISP,COBTERM,COBWRL,COBDATE,COBACC,COBUPSI
          ENTRY COBADV,COBSTR,COBUNS,COBWTO,COBWTOR,COBADT,COBMVL
-         ENTRY COBDCAL,COBCANC
+         ENTRY COBDCAL,COBCANC,COBNOP
 *
 * COBDISP -- write one line to SYSOUT.
 *   R1 -> A(text), A(halfword length).  Opens SYSOUT on demand.
@@ -1116,6 +1137,19 @@ UNSPAD   MVC   1(0,14),0(14)       executed: propagate the space
 UNSZER   MVC   0(0,14),UNSZ        executed
 UNSZ     DC    18C'0'
 RTSAVE9  DS    18F
+*
+* COBNOP -- a statement names a file that is not open. R1 -> its
+* ddname. Says so on the console and in the job log, and ends.
+COBNOP   BALR  12,0
+         USING *,12
+         MVC   NOPDD(8),0(1)
+         WTO   MF=(E,NOPWTO)
+         ABEND 35
+         DROP  12
+NOPWTO   DC    0F'0',AL2(NOPEND-NOPWTO),XL2'8000'
+         DC    C'COBC370: FILE IS NOT OPEN, DD '
+NOPDD    DC    CL8' '
+NOPEND   DC    AL2(0,32)           descriptor and routing codes: 11
 *
 * COBWTO -- DISPLAY UPON CONSOLE. R1 -> A(text), A(halfword length).
 * The text goes into a WTO list whose length halfword is set

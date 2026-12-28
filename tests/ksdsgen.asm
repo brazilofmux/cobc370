@@ -246,9 +246,6 @@ G0008    DS    0H
          MVI   KM000,X'00'
          MVI   KZ000,X'00'
          MVI   KS000,X'01'
-         BALR  12,0                a new code block: the paragraph is l
-B0002    EQU   *
-         USING B0002,12
 T0015    DS    0H
 * MOVE EQUAL A002 -> WHAT
          L     8,BL0000            base locator
@@ -259,13 +256,19 @@ T0016    DS    0H
          MVC   D0002(10),S0008     literal move, space padded
 T0017    DS    0H
 * START KF
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0041
+         LA    1,=CL8'KSDSF01'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0041    DS    0H
          MODCB RPL=FD000R,OPTCD=(KEQ,GEN),KEYLEN=4  equal to
          LTR   15,15
          BNZ   L0001
          POINT RPL=FD000R          position by key
-         ST    15,SKG0041
+         ST    15,SKG0042
          MODCB RPL=FD000R,OPTCD=(FKS),KEYLEN=10  the whole key again
-         L     15,SKG0041
+         L     15,SKG0042
          MVI   FD000RA,X'01'       the RPL has carried a request
          LTR   15,15               positioned?
          BNZ   L0001
@@ -305,10 +308,10 @@ G0010    DS    0H
 G0014    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0042
+         BE    L0043
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0042    DS    0H
+L0043    DS    0H
 G0011    DS    0H
          B     L0002
 L0001    DS    0H                  INVALID KEY
@@ -344,10 +347,10 @@ G0015    DS    0H
 G0019    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0043
+         BE    L0044
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0043    DS    0H
+L0044    DS    0H
 G0016    DS    0H
 T0018    DS    0H
 * PERFORM BAD-P
@@ -358,10 +361,13 @@ T0018    DS    0H
          L     15,PA0002
          BR    15
 R0007    DS    0H
-         L     12,CB0002           this block's base again
+         L     12,CB0001           this block's base again
          L     15,SV0007           what the cell held before
          ST    15,X0002
 L0002    DS    0H
+         BALR  12,0                a new code block: the paragraph is l
+B0002    EQU   *
+         USING B0002,12
 T0019    DS    0H
 * PERFORM NEXT-P
          L     14,X0003            what the exit cell holds
@@ -396,27 +402,33 @@ T0022    DS    0H
          MVC   D0002(10),S0008     literal move, space padded
 T0023    DS    0H
 * START KF
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0051
+         LA    1,=CL8'KSDSF01'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0051    DS    0H
          MODCB RPL=FD000R,OPTCD=(KGE,GEN),KEYLEN=1  greater than: not l
          LTR   15,15
          BNZ   L0003
-         MVC   SKG0050(1),D0004    keep the key
+         MVC   SKG0052(1),D0004    keep the key
          LA    1,D0004+0           its last byte
          LA    2,1
-L0053    SR    0,0                 add one, carrying to the left
+L0055    SR    0,0                 add one, carrying to the left
          IC    0,0(0,1)
          A     0,=F'1'
          STC   0,0(0,1)
          C     0,=F'256'           a carry?
-         BL    L0054
+         BL    L0056
          BCTR  1,0
-         BCT   2,L0053
-         B     L0051               all X'FF': nothing is greater
-L0054    DS    0H
+         BCT   2,L0055
+         B     L0053               all X'FF': nothing is greater
+L0056    DS    0H
          POINT RPL=FD000R          position by key
-         ST    15,SKG0055
+         ST    15,SKG0057
          MODCB RPL=FD000R,OPTCD=(FKS),KEYLEN=10  the whole key again
-         L     15,SKG0055
-         MVC   D0004(1),SKG0050    the key as it was
+         L     15,SKG0057
+         MVC   D0004(1),SKG0052    the key as it was
          MVI   FD000RA,X'01'       the RPL has carried a request
          LTR   15,15               positioned?
          BNZ   L0003
@@ -456,10 +468,10 @@ G0020    DS    0H
 G0024    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0056
+         BE    L0058
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0056    DS    0H
+L0058    DS    0H
 G0021    DS    0H
          B     L0004
 L0003    DS    0H                  INVALID KEY
@@ -495,18 +507,18 @@ G0025    DS    0H
 G0029    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0057
+         BE    L0059
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0057    DS    0H
+L0059    DS    0H
 G0026    DS    0H
-         B     L0052
-L0051    DS    0H
+         B     L0054
+L0053    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0004(1),SKG0050    the key as it was
+         MVC   D0004(1),SKG0052    the key as it was
          MVC   D0008(2),=C'23'     FILE STATUS
-L0052    DS    0H
+L0054    DS    0H
          DROP  8
 T0024    DS    0H
 * PERFORM BAD-P
@@ -521,9 +533,6 @@ R0010    DS    0H
          L     15,SV0010           what the cell held before
          ST    15,X0002
 L0004    DS    0H
-         BALR  12,0                a new code block: the paragraph is l
-B0003    EQU   *
-         USING B0003,12
 T0025    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(10),S0010
@@ -542,7 +551,7 @@ T0026    DS    0H
          L     15,PA0003
          BR    15
 R0011    DS    0H
-         L     12,CB0003           this block's base again
+         L     12,CB0002           this block's base again
          DROP  8
          L     15,SV0011           what the cell held before
          ST    15,X0003
@@ -556,13 +565,19 @@ T0028    DS    0H
          MVC   D0002(10),S0012     literal move, space padded
 T0029    DS    0H
 * START KF
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0064
+         LA    1,=CL8'KSDSF01'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0064    DS    0H
          MODCB RPL=FD000R,OPTCD=(KGE,GEN),KEYLEN=4  not less than
          LTR   15,15
          BNZ   L0005
          POINT RPL=FD000R          position by key
-         ST    15,SKG0062
+         ST    15,SKG0065
          MODCB RPL=FD000R,OPTCD=(FKS),KEYLEN=10  the whole key again
-         L     15,SKG0062
+         L     15,SKG0065
          MVI   FD000RA,X'01'       the RPL has carried a request
          LTR   15,15               positioned?
          BNZ   L0005
@@ -602,10 +617,10 @@ G0030    DS    0H
 G0034    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0063
+         BE    L0066
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0063    DS    0H
+L0066    DS    0H
 G0031    DS    0H
          B     L0006
 L0005    DS    0H                  INVALID KEY
@@ -641,10 +656,10 @@ G0035    DS    0H
 G0039    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0064
+         BE    L0067
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0064    DS    0H
+L0067    DS    0H
 G0036    DS    0H
 T0030    DS    0H
 * PERFORM BAD-P
@@ -655,7 +670,7 @@ T0030    DS    0H
          L     15,PA0002
          BR    15
 R0012    DS    0H
-         L     12,CB0003           this block's base again
+         L     12,CB0002           this block's base again
          L     15,SV0012           what the cell held before
          ST    15,X0002
 L0006    DS    0H
@@ -668,7 +683,7 @@ T0031    DS    0H
          L     15,PA0003
          BR    15
 R0013    DS    0H
-         L     12,CB0003           this block's base again
+         L     12,CB0002           this block's base again
          L     15,SV0013           what the cell held before
          ST    15,X0003
 T0032    DS    0H
@@ -681,13 +696,19 @@ T0033    DS    0H
          MVC   D0002(10),S0014     literal move, space padded
 T0034    DS    0H
 * START KF
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0072
+         LA    1,=CL8'KSDSF01'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0072    DS    0H
          MODCB RPL=FD000R,OPTCD=(KEQ,GEN),KEYLEN=1  equal to
          LTR   15,15
          BNZ   L0007
          POINT RPL=FD000R          position by key
-         ST    15,SKG0069
+         ST    15,SKG0073
          MODCB RPL=FD000R,OPTCD=(FKS),KEYLEN=10  the whole key again
-         L     15,SKG0069
+         L     15,SKG0073
          MVI   FD000RA,X'01'       the RPL has carried a request
          LTR   15,15               positioned?
          BNZ   L0007
@@ -727,10 +748,10 @@ G0040    DS    0H
 G0044    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0070
+         BE    L0074
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0070    DS    0H
+L0074    DS    0H
 G0041    DS    0H
          B     L0008
 L0007    DS    0H                  INVALID KEY
@@ -766,10 +787,10 @@ G0045    DS    0H
 G0049    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0071
+         BE    L0075
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0071    DS    0H
+L0075    DS    0H
 G0046    DS    0H
 T0035    DS    0H
 * PERFORM BAD-P
@@ -780,13 +801,13 @@ T0035    DS    0H
          L     15,PA0002
          BR    15
 R0014    DS    0H
-         L     12,CB0003           this block's base again
+         L     12,CB0002           this block's base again
          L     15,SV0014           what the cell held before
          ST    15,X0002
 L0008    DS    0H
          BALR  12,0                a new code block: the paragraph is l
-B0004    EQU   *
-         USING B0004,12
+B0003    EQU   *
+         USING B0003,12
 T0036    DS    0H
 * MOVE GREATER D -> WHAT
          L     8,BL0000            base locator
@@ -797,27 +818,33 @@ T0037    DS    0H
          MVC   D0002(10),S0016     literal move, space padded
 T0038    DS    0H
 * START KF
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0078
+         LA    1,=CL8'KSDSF01'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0078    DS    0H
          MODCB RPL=FD000R,OPTCD=(KGE,GEN),KEYLEN=1  greater than: not l
          LTR   15,15
          BNZ   L0009
-         MVC   SKG0074(1),D0004    keep the key
+         MVC   SKG0079(1),D0004    keep the key
          LA    1,D0004+0           its last byte
          LA    2,1
-L0077    SR    0,0                 add one, carrying to the left
+L0082    SR    0,0                 add one, carrying to the left
          IC    0,0(0,1)
          A     0,=F'1'
          STC   0,0(0,1)
          C     0,=F'256'           a carry?
-         BL    L0078
+         BL    L0083
          BCTR  1,0
-         BCT   2,L0077
-         B     L0075               all X'FF': nothing is greater
-L0078    DS    0H
+         BCT   2,L0082
+         B     L0080               all X'FF': nothing is greater
+L0083    DS    0H
          POINT RPL=FD000R          position by key
-         ST    15,SKG0079
+         ST    15,SKG0084
          MODCB RPL=FD000R,OPTCD=(FKS),KEYLEN=10  the whole key again
-         L     15,SKG0079
-         MVC   D0004(1),SKG0074    the key as it was
+         L     15,SKG0084
+         MVC   D0004(1),SKG0079    the key as it was
          MVI   FD000RA,X'01'       the RPL has carried a request
          LTR   15,15               positioned?
          BNZ   L0009
@@ -857,10 +884,10 @@ G0050    DS    0H
 G0054    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0080
+         BE    L0085
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0080    DS    0H
+L0085    DS    0H
 G0051    DS    0H
          B     L0010
 L0009    DS    0H                  INVALID KEY
@@ -896,18 +923,18 @@ G0055    DS    0H
 G0059    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0081
+         BE    L0086
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0081    DS    0H
+L0086    DS    0H
 G0056    DS    0H
-         B     L0076
-L0075    DS    0H
+         B     L0081
+L0080    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0004(1),SKG0074    the key as it was
+         MVC   D0004(1),SKG0079    the key as it was
          MVC   D0008(2),=C'23'     FILE STATUS
-L0076    DS    0H
+L0081    DS    0H
          DROP  8
 T0039    DS    0H
 * PERFORM BAD-P
@@ -918,7 +945,7 @@ T0039    DS    0H
          L     15,PA0002
          BR    15
 R0015    DS    0H
-         L     12,CB0004           this block's base again
+         L     12,CB0003           this block's base again
          L     15,SV0015           what the cell held before
          ST    15,X0002
 L0010    DS    0H
@@ -932,6 +959,12 @@ T0041    DS    0H
          MVC   D0002(10),S0018     literal move, space padded
 T0042    DS    0H
 * READ KF
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0089
+         LA    1,=CL8'KSDSF01'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0089    DS    0H
          MODCB RPL=FD000R,OPTCD=(DIR,UPD,KEQ)  by key
          LTR   15,15
          BZ    G0060
@@ -972,10 +1005,10 @@ G0062    DS    0H
 G0065    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0084
+         BE    L0090
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0084    DS    0H
+L0090    DS    0H
 G0063    DS    0H
          B     L0012
 L0011    DS    0H                  INVALID KEY
@@ -1003,10 +1036,10 @@ G0066    DS    0H
 G0069    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0085
+         BE    L0091
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0085    DS    0H
+L0091    DS    0H
 G0067    DS    0H
 G0061    DS    0H
 T0043    DS    0H
@@ -1018,13 +1051,10 @@ T0043    DS    0H
          L     15,PA0002
          BR    15
 R0016    DS    0H
-         L     12,CB0004           this block's base again
+         L     12,CB0003           this block's base again
          L     15,SV0016           what the cell held before
          ST    15,X0002
 L0012    DS    0H
-         BALR  12,0                a new code block: the paragraph is l
-B0005    EQU   *
-         USING B0005,12
 T0044    DS    0H
 * MOVE EQUAL B, UPD -> WHAT
          L     8,BL0000            base locator
@@ -1035,13 +1065,19 @@ T0045    DS    0H
          MVC   D0002(10),S0018     literal move, space padded
 T0046    DS    0H
 * START KF
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0094
+         LA    1,=CL8'KSDSF01'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0094    DS    0H
          MODCB RPL=FD000R,OPTCD=(KEQ,GEN),KEYLEN=1  equal to
          LTR   15,15
          BNZ   L0013
          POINT RPL=FD000R          position by key
-         ST    15,SKG0088
+         ST    15,SKG0095
          MODCB RPL=FD000R,OPTCD=(FKS),KEYLEN=10  the whole key again
-         L     15,SKG0088
+         L     15,SKG0095
          MVI   FD000RA,X'01'       the RPL has carried a request
          LTR   15,15               positioned?
          BNZ   L0013
@@ -1081,10 +1117,10 @@ G0070    DS    0H
 G0074    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0089
+         BE    L0096
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0089    DS    0H
+L0096    DS    0H
 G0071    DS    0H
          B     L0014
 L0013    DS    0H                  INVALID KEY
@@ -1120,10 +1156,10 @@ G0075    DS    0H
 G0079    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0090
+         BE    L0097
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0090    DS    0H
+L0097    DS    0H
 G0076    DS    0H
 T0047    DS    0H
 * PERFORM BAD-P
@@ -1134,10 +1170,13 @@ T0047    DS    0H
          L     15,PA0002
          BR    15
 R0017    DS    0H
-         L     12,CB0005           this block's base again
+         L     12,CB0003           this block's base again
          L     15,SV0017           what the cell held before
          ST    15,X0002
 L0014    DS    0H
+         BALR  12,0                a new code block: the paragraph is l
+B0004    EQU   *
+         USING B0004,12
 T0048    DS    0H
 * MOVE D001000001 -> KR-KEY
          L     8,BL0000            base locator
@@ -1148,6 +1187,12 @@ T0049    DS    0H
          MVC   D0007(70),S0020     literal move, space padded
 T0050    DS    0H
 * REWRITE KR
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0100
+         LA    1,=CL8'KSDSF01'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0100    DS    0H
          MVC   FD000S(80),D0001    keep the record area
          BAL   14,KP000            which record START or OPEN found
          MVI   KZ000,X'01'         READ NEXT's place is lost here
@@ -1213,10 +1258,10 @@ G0080    DS    0H
 G0086    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0093
+         BE    L0101
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0093    DS    0H
+L0101    DS    0H
 G0081    DS    0H
          B     L0016
 L0015    DS    0H                  INVALID KEY
@@ -1268,10 +1313,10 @@ G0087    DS    0H
 G0093    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0094
+         BE    L0102
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0094    DS    0H
+L0102    DS    0H
 G0088    DS    0H
 T0051    DS    0H
 * PERFORM BAD-P
@@ -1282,13 +1327,10 @@ T0051    DS    0H
          L     15,PA0002
          BR    15
 R0018    DS    0H
-         L     12,CB0005           this block's base again
+         L     12,CB0004           this block's base again
          L     15,SV0018           what the cell held before
          ST    15,X0002
 L0016    DS    0H
-         BALR  12,0                a new code block: the paragraph is l
-B0006    EQU   *
-         USING B0006,12
 T0052    DS    0H
 * PERFORM NEXT-P
          L     14,X0003            what the exit cell holds
@@ -1298,7 +1340,7 @@ T0052    DS    0H
          L     15,PA0003
          BR    15
 R0019    DS    0H
-         L     12,CB0006           this block's base again
+         L     12,CB0004           this block's base again
          L     15,SV0019           what the cell held before
          ST    15,X0003
 T0053    DS    0H
@@ -1310,7 +1352,7 @@ T0053    DS    0H
          L     15,PA0003
          BR    15
 R0020    DS    0H
-         L     12,CB0006           this block's base again
+         L     12,CB0004           this block's base again
          L     15,SV0020           what the cell held before
          ST    15,X0003
 T0054    DS    0H
@@ -1322,7 +1364,7 @@ T0054    DS    0H
          L     15,PA0003
          BR    15
 R0021    DS    0H
-         L     12,CB0006           this block's base again
+         L     12,CB0004           this block's base again
          L     15,SV0021           what the cell held before
          ST    15,X0003
 T0055    DS    0H
@@ -1342,7 +1384,7 @@ T0056    DS    0H
          L     15,PA0003
          BR    15
 R0022    DS    0H
-         L     12,CB0006           this block's base again
+         L     12,CB0004           this block's base again
          DROP  8
          L     15,SV0022           what the cell held before
          ST    15,X0003
@@ -1356,13 +1398,19 @@ T0058    DS    0H
          MVC   D0002(10),S0022     literal move, space padded
 T0059    DS    0H
 * START KF
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0113
+         LA    1,=CL8'KSDSF01'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0113    DS    0H
          MODCB RPL=FD000R,OPTCD=(KEQ,GEN),KEYLEN=1  equal to
          LTR   15,15
          BNZ   L0017
          POINT RPL=FD000R          position by key
-         ST    15,SKG0105
+         ST    15,SKG0114
          MODCB RPL=FD000R,OPTCD=(FKS),KEYLEN=10  the whole key again
-         L     15,SKG0105
+         L     15,SKG0114
          MVI   FD000RA,X'01'       the RPL has carried a request
          LTR   15,15               positioned?
          BNZ   L0017
@@ -1402,10 +1450,10 @@ G0094    DS    0H
 G0098    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0106
+         BE    L0115
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0106    DS    0H
+L0115    DS    0H
 G0095    DS    0H
          B     L0018
 L0017    DS    0H                  INVALID KEY
@@ -1441,10 +1489,10 @@ G0099    DS    0H
 G0103    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0107
+         BE    L0116
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0107    DS    0H
+L0116    DS    0H
 G0100    DS    0H
 T0060    DS    0H
 * PERFORM BAD-P
@@ -1455,7 +1503,7 @@ T0060    DS    0H
          L     15,PA0002
          BR    15
 R0023    DS    0H
-         L     12,CB0006           this block's base again
+         L     12,CB0004           this block's base again
          L     15,SV0023           what the cell held before
          ST    15,X0002
 L0018    DS    0H
@@ -1466,15 +1514,21 @@ T0061    DS    0H
          MVC   D0002(10),S0023     literal move, space padded
 T0062    DS    0H
 * WRITE KR
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0119
+         LA    1,=CL8'KSDSF01'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0119    DS    0H
          BAL   14,KP000            which record START or OPEN found
          MVI   KZ000,X'01'         READ NEXT's place is lost here
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0110
+         BE    L0120
          ENDREQ RPL=FD000R         let go what a READ held
          MVI   FD000RA,X'00'
-L0110    DS    0H
-L0111    DS    0H
+L0120    DS    0H
+L0121    DS    0H
          PUT   RPL=FD000N          VSAM insert by key
          MVI   FD000NA,X'01'       the RPL has carried a request
          LTR   15,15               stored?
@@ -1519,10 +1573,10 @@ G0104    DS    0H
 G0109    DS    0H
          DROP  8
          CLI   FD000NA,X'00'       ever used?
-         BE    L0112
+         BE    L0122
          ENDREQ RPL=FD000N         the failed request is over
          MVI   FD000NA,X'00'
-L0112    DS    0H
+L0122    DS    0H
 G0105    DS    0H
          CLI   FD000G,X'01'        the load's first record?
          BNE   L0020
@@ -1530,15 +1584,15 @@ G0105    DS    0H
          B     L0020
 L0019    DS    0H                  INVALID KEY
          CLI   FD000G,X'02'        loading, in ascending order?
-         BNE   L0113
+         BNE   L0123
          MVI   FD000G,X'00'        from here on, in any order
          CLOSE (FD000)
          MODCB ACB=FD000,MACRF=(KEY,SEQ,DIR,OUT,NRS)  what is in stays
          MODCB RPL=FD000N,OPTCD=(DIR)  insert by key
          OPEN  (FD000)
          CH    15,VSFOUR
-         BNH   L0111               this record again
-L0113    DS    0H
+         BNH   L0121               this record again
+L0123    DS    0H
          LTR   15,15               VSAM request succeeded?
          BZ    G0110
          SHOWCB RPL=FD000N,FIELDS=FDBK,AREA=VSFB,LENGTH=4  why did it f
@@ -1579,10 +1633,10 @@ G0110    DS    0H
 G0115    DS    0H
          DROP  8
          CLI   FD000NA,X'00'       ever used?
-         BE    L0114
+         BE    L0124
          ENDREQ RPL=FD000N         the failed request is over
          MVI   FD000NA,X'00'
-L0114    DS    0H
+L0124    DS    0H
 G0111    DS    0H
 T0063    DS    0H
 * PERFORM BAD-P
@@ -1593,13 +1647,13 @@ T0063    DS    0H
          L     15,PA0002
          BR    15
 R0024    DS    0H
-         L     12,CB0006           this block's base again
+         L     12,CB0004           this block's base again
          L     15,SV0024           what the cell held before
          ST    15,X0002
 L0020    DS    0H
          BALR  12,0                a new code block: the paragraph is l
-B0007    EQU   *
-         USING B0007,12
+B0005    EQU   *
+         USING B0005,12
 T0064    DS    0H
 * PERFORM NEXT-P
          L     14,X0003            what the exit cell holds
@@ -1609,7 +1663,7 @@ T0064    DS    0H
          L     15,PA0003
          BR    15
 R0025    DS    0H
-         L     12,CB0007           this block's base again
+         L     12,CB0005           this block's base again
          L     15,SV0025           what the cell held before
          ST    15,X0003
 T0065    DS    0H
@@ -1639,8 +1693,8 @@ T0066    DS    0H
 * PUT-P.
 P0001    DS    0H
          BALR  12,0                this paragraph's code base
-B0008    EQU   *
-         USING B0008,12
+B0006    EQU   *
+         USING B0006,12
 T0067    DS    0H
 * MOVE LOADED -> KR-V
          L     8,BL0000            base locator
@@ -1648,15 +1702,21 @@ T0067    DS    0H
          MVC   D0007(70),S0024     literal move, space padded
 T0068    DS    0H
 * WRITE KR
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0129
+         LA    1,=CL8'KSDSF01'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0129    DS    0H
          BAL   14,KP000            which record START or OPEN found
          MVI   KZ000,X'01'         READ NEXT's place is lost here
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0119
+         BE    L0130
          ENDREQ RPL=FD000R         let go what a READ held
          MVI   FD000RA,X'00'
-L0119    DS    0H
-L0120    DS    0H
+L0130    DS    0H
+L0131    DS    0H
          PUT   RPL=FD000N          VSAM insert by key
          MVI   FD000NA,X'01'       the RPL has carried a request
          LTR   15,15               stored?
@@ -1701,10 +1761,10 @@ G0119    DS    0H
 G0124    DS    0H
          DROP  8
          CLI   FD000NA,X'00'       ever used?
-         BE    L0121
+         BE    L0132
          ENDREQ RPL=FD000N         the failed request is over
          MVI   FD000NA,X'00'
-L0121    DS    0H
+L0132    DS    0H
 G0120    DS    0H
          CLI   FD000G,X'01'        the load's first record?
          BNE   L0022
@@ -1712,15 +1772,15 @@ G0120    DS    0H
          B     L0022
 L0021    DS    0H                  INVALID KEY
          CLI   FD000G,X'02'        loading, in ascending order?
-         BNE   L0122
+         BNE   L0133
          MVI   FD000G,X'00'        from here on, in any order
          CLOSE (FD000)
          MODCB ACB=FD000,MACRF=(KEY,SEQ,DIR,OUT,NRS)  what is in stays
          MODCB RPL=FD000N,OPTCD=(DIR)  insert by key
          OPEN  (FD000)
          CH    15,VSFOUR
-         BNH   L0120               this record again
-L0122    DS    0H
+         BNH   L0131               this record again
+L0133    DS    0H
          LTR   15,15               VSAM request succeeded?
          BZ    G0125
          SHOWCB RPL=FD000N,FIELDS=FDBK,AREA=VSFB,LENGTH=4  why did it f
@@ -1761,10 +1821,10 @@ G0125    DS    0H
 G0130    DS    0H
          DROP  8
          CLI   FD000NA,X'00'       ever used?
-         BE    L0123
+         BE    L0134
          ENDREQ RPL=FD000N         the failed request is over
          MVI   FD000NA,X'00'
-L0123    DS    0H
+L0134    DS    0H
 G0126    DS    0H
 T0069    DS    0H
 * PERFORM BAD-P
@@ -1775,7 +1835,7 @@ T0069    DS    0H
          L     15,PA0002
          BR    15
 R0026    DS    0H
-         L     12,CB0008           this block's base again
+         L     12,CB0006           this block's base again
          L     15,SV0026           what the cell held before
          ST    15,X0002
 L0022    DS    0H
@@ -1786,8 +1846,8 @@ F0001    DS    0H                  fall-through when not performed
 * BAD-P.
 P0002    DS    0H
          BALR  12,0                this paragraph's code base
-B0009    EQU   *
-         USING B0009,12
+B0007    EQU   *
+         USING B0007,12
 T0070    DS    0H
 * DISPLAY
          L     8,BL0000            base locator
@@ -1806,10 +1866,16 @@ F0002    DS    0H                  fall-through when not performed
 * NEXT-P.
 P0003    DS    0H
          BALR  12,0                this paragraph's code base
-B0010    EQU   *
-         USING B0010,12
+B0008    EQU   *
+         USING B0008,12
 T0071    DS    0H
 * READ KF
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0137
+         LA    1,=CL8'KSDSF01'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0137    DS    0H
          MODCB RPL=FD000R,OPTCD=(SEQ,UPD)  next
          LTR   15,15
          BZ    G0131
@@ -1820,9 +1886,9 @@ T0071    DS    0H
 G0131    DS    0H
          DROP  8
          CLI   KZ000,X'00'         moved off by a keyed update?
-         BE    L0126
+         BE    L0138
          CLI   KM000,X'03'         no record there to go back to?
-         BE    L0128
+         BE    L0140
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   KT000,D0002
@@ -1835,32 +1901,32 @@ G0131    DS    0H
          USING WSC0000,8
          MVC   D0002(10),KT000
          LTR   2,2
-         BZ    L0127
-L0128    DS    0H
+         BZ    L0139
+L0140    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0008(2),=C'10'     FILE STATUS
          B     G0132               nothing at it or after it
-L0127    DS    0H
+L0139    DS    0H
          MVC   KZ000(1),KM000
-L0126    DS    0H
+L0138    DS    0H
          DROP  8
          GET   RPL=FD000R          VSAM sequential retrieval
          MVI   FD000RA,X'01'       the RPL has carried a request
          LTR   15,15               got a record?
          BNZ   L0023
          CLI   KZ000,X'02'
-         BNE   L0129
+         BNE   L0141
          MVI   KZ000,X'00'
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0002(10),KY000     the one read before?
-         BNE   L0129
+         BNE   L0141
          GET   RPL=FD000R          then the one after it
          LTR   15,15
          BNZ   L0023
-L0129    DS    0H
+L0141    DS    0H
          DROP  8
 *  READ NEXT goes on from here
          L     8,BL0000            base locator
@@ -1891,10 +1957,10 @@ G0133    DS    0H
 G0136    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0130
+         BE    L0142
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0130    DS    0H
+L0142    DS    0H
 G0134    DS    0H
          B     L0024
 L0023    DS    0H                  AT END
@@ -1922,10 +1988,10 @@ G0137    DS    0H
 G0140    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0131
+         BE    L0143
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0131    DS    0H
+L0143    DS    0H
 G0138    DS    0H
 G0132    DS    0H
 T0072    DS    0H
@@ -1956,12 +2022,12 @@ F0003    DS    0H                  fall-through when not performed
          L     14,4(13)            the caller's save area
          L     14,12(14)           where this program returns to
          CLI   0(14),X'0A'         an SVC 3: the system started it
-         BNE   L0132
+         BNE   L0144
          CLI   1(14),X'03'
-         BNE   L0132
+         BNE   L0144
          L     15,VTERM            close anything the runtime opened
          BALR  14,15
-L0132    DS    0H
+L0144    DS    0H
          L     13,4(13)            restore caller's save area
          LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0
@@ -2016,20 +2082,21 @@ PARM0004 DC    A(DSPBUF)
 LEN0004  DC    H'28'
 * work areas for decimal arithmetic
 DWK      DS    D                   CVD/CVB doubleword
+VNOP     DC    V(COBNOP)
 KY000    DS    CL10                READ NEXT's place: the key,
 KT000    DS    CL10
 KM000    DC    X'00'               0 the next is at it, 2 after it, 3 n
 KZ000    DC    X'00'               1: a keyed update has moved VSAM off
 KS000    DC    X'00'               1: START or OPEN found it, not yet r
-SKG0041  DS    F                   what POINT returned
-SKG0050  DS    CL1                 START GREATER: the key, kept
-SKG0055  DS    F                   what POINT returned
-SKG0062  DS    F                   what POINT returned
-SKG0069  DS    F                   what POINT returned
-SKG0074  DS    CL1                 START GREATER: the key, kept
-SKG0079  DS    F                   what POINT returned
-SKG0088  DS    F                   what POINT returned
-SKG0105  DS    F                   what POINT returned
+SKG0042  DS    F                   what POINT returned
+SKG0052  DS    CL1                 START GREATER: the key, kept
+SKG0057  DS    F                   what POINT returned
+SKG0065  DS    F                   what POINT returned
+SKG0073  DS    F                   what POINT returned
+SKG0079  DS    CL1                 START GREATER: the key, kept
+SKG0084  DS    F                   what POINT returned
+SKG0095  DS    F                   what POINT returned
+SKG0114  DS    F                   what POINT returned
 PWK1     DS    PL16
 PWK2     DS    PL16
 EDSRC    DS    PL16                ED source, sized to the selectors
@@ -2160,8 +2227,6 @@ CB0005   DC    A(B0005)            a code block's base
 CB0006   DC    A(B0006)            a code block's base
 CB0007   DC    A(B0007)            a code block's base
 CB0008   DC    A(B0008)            a code block's base
-CB0009   DC    A(B0009)            a code block's base
-CB0010   DC    A(B0010)            a code block's base
 PA0001   DC    A(P0001)            PUT-P
 PA0002   DC    A(P0002)            BAD-P
 PA0003   DC    A(P0003)            NEXT-P
@@ -2293,7 +2358,7 @@ D0009    DC    CL14' '             WHAT PIC X(14)
 COBRT    CSECT
          ENTRY COBDISP,COBTERM,COBWRL,COBDATE,COBACC,COBUPSI
          ENTRY COBADV,COBSTR,COBUNS,COBWTO,COBWTOR,COBADT,COBMVL
-         ENTRY COBDCAL,COBCANC
+         ENTRY COBDCAL,COBCANC,COBNOP
 *
 * COBDISP -- write one line to SYSOUT.
 *   R1 -> A(text), A(halfword length).  Opens SYSOUT on demand.
@@ -3051,6 +3116,19 @@ UNSPAD   MVC   1(0,14),0(14)       executed: propagate the space
 UNSZER   MVC   0(0,14),UNSZ        executed
 UNSZ     DC    18C'0'
 RTSAVE9  DS    18F
+*
+* COBNOP -- a statement names a file that is not open. R1 -> its
+* ddname. Says so on the console and in the job log, and ends.
+COBNOP   BALR  12,0
+         USING *,12
+         MVC   NOPDD(8),0(1)
+         WTO   MF=(E,NOPWTO)
+         ABEND 35
+         DROP  12
+NOPWTO   DC    0F'0',AL2(NOPEND-NOPWTO),XL2'8000'
+         DC    C'COBC370: FILE IS NOT OPEN, DD '
+NOPDD    DC    CL8' '
+NOPEND   DC    AL2(0,32)           descriptor and routing codes: 11
 *
 * COBWTO -- DISPLAY UPON CONSOLE. R1 -> A(text), A(halfword length).
 * The text goes into a WTO list whose length halfword is set

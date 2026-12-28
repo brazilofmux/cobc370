@@ -47,6 +47,12 @@ T0001    DS    0H
          MVC   D0001(20),S0001     literal move, space padded
 T0002    DS    0H
 * WRITE OUT-REC
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0028
+         LA    1,=CL8'UPDFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0028    DS    0H
          PUT   FD000,D0001
          DROP  8
 L0002    DS    0H
@@ -57,6 +63,12 @@ T0003    DS    0H
          MVC   D0001(20),S0002     literal move, space padded
 T0004    DS    0H
 * WRITE OUT-REC
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0029
+         LA    1,=CL8'UPDFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0029    DS    0H
          PUT   FD000,D0001
          DROP  8
 L0004    DS    0H
@@ -67,6 +79,12 @@ T0005    DS    0H
          MVC   D0001(20),S0003     literal move, space padded
 T0006    DS    0H
 * WRITE OUT-REC
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0030
+         LA    1,=CL8'UPDFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0030    DS    0H
          PUT   FD000,D0001
          DROP  8
 L0006    DS    0H
@@ -77,6 +95,12 @@ T0007    DS    0H
          MVC   D0001(20),S0004     literal move, space padded
 T0008    DS    0H
 * WRITE OUT-REC
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0031
+         LA    1,=CL8'UPDFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0031    DS    0H
          PUT   FD000,D0001
          DROP  8
 L0008    DS    0H
@@ -87,6 +111,12 @@ T0009    DS    0H
          MVC   D0001(20),S0005     literal move, space padded
 T0010    DS    0H
 * WRITE OUT-REC
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0032
+         LA    1,=CL8'UPDFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0032    DS    0H
          PUT   FD000,D0001
          DROP  8
 L0010    DS    0H
@@ -97,6 +127,12 @@ T0011    DS    0H
          MVC   D0001(20),S0006     literal move, space padded
 T0012    DS    0H
 * WRITE OUT-REC
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0033
+         LA    1,=CL8'UPDFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0033    DS    0H
          PUT   FD000,D0001
          DROP  8
 L0012    DS    0H
@@ -107,15 +143,12 @@ T0014    DS    0H
 * OPEN I-O UPD-FILE
          OPEN  (FD001,UPDAT)       QSAM update mode
          TM    FD001+48,X'10'      DCBOFLGS: did it open?
-         BO    L0028
+         BO    L0034
          WTO   'COBC370: OPEN FAILED, DD UPDFILE',ROUTCDE=11
          ABEND 35
-         B     L0029
-L0028    DS    0H
-L0029    DS    0H
-         BALR  12,0                a new code block: the paragraph is l
-B0001    EQU   *
-         USING B0001,12
+         B     L0035
+L0034    DS    0H
+L0035    DS    0H
 T0015    DS    0H
 * MOVE 0 -> CTR
          L     8,BL0000            base locator
@@ -128,10 +161,16 @@ T0016    DS    0H
 * UPD-LOOP.
 P0000    DS    0H
          BALR  12,0                this paragraph's code base
-B0002    EQU   *
-         USING B0002,12
+B0001    EQU   *
+         USING B0001,12
 T0017    DS    0H
 * READ UPD-FILE
+         TM    FD001+48,X'10'      is the file open?
+         BO    L0036
+         LA    1,=CL8'UPDFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0036    DS    0H
          LA    1,L0013             this READ's AT END
          STCM  1,7,FD001+33        into DCBEODAD
          L     8,BL0000            base locator
@@ -212,12 +251,12 @@ T0027    DS    0H
 L0018    DS    0H
 T0028    DS    0H
 * GO TO UPD-LOOP
-         B     B0002
+         B     B0001
 * UPD-CHANGE.
 P0001    DS    0H
          BALR  12,0                this paragraph's code base
-B0003    EQU   *
-         USING B0003,12
+B0002    EQU   *
+         USING B0002,12
 T0029    DS    0H
 * MOVE CHANGED    -> U-TAIL
          L     8,BL0000            base locator
@@ -225,6 +264,12 @@ T0029    DS    0H
          MVC   D0005(10),S0010     literal move, space padded
 T0030    DS    0H
 * REWRITE UPD-REC
+         TM    FD001+48,X'10'      is the file open?
+         BO    L0037
+         LA    1,=CL8'UPDFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0037    DS    0H
          L     1,U001              where the last READ left the record
          MVC   0(20,1),D0003       back into the buffer
          PUTX  FD001               write that block back
@@ -237,10 +282,16 @@ T0031    DS    0H
 * UPD-FROM.
 P0002    DS    0H
          BALR  12,0                this paragraph's code base
-B0004    EQU   *
-         USING B0004,12
+B0003    EQU   *
+         USING B0003,12
 T0032    DS    0H
 * REWRITE UPD-REC
+         TM    FD001+48,X'10'      is the file open?
+         BO    L0038
+         LA    1,=CL8'UPDFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0038    DS    0H
 *  FROM: fill the record area first
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -257,8 +308,8 @@ T0033    DS    0H
 * UPD-DONE.
 P0003    DS    0H
          BALR  12,0                this paragraph's code base
-B0005    EQU   *
-         USING B0005,12
+B0004    EQU   *
+         USING B0004,12
 T0034    DS    0H
 * CLOSE UPD-FILE
          CLOSE (FD001)
@@ -266,12 +317,12 @@ T0035    DS    0H
 * OPEN INPUT IN-FILE
          OPEN  (FD002,INPUT)
          TM    FD002+48,X'10'      DCBOFLGS: did it open?
-         BO    L0030
+         BO    L0039
          WTO   'COBC370: OPEN FAILED, DD UPDFILE',ROUTCDE=11
          ABEND 35
-         B     L0031
-L0030    DS    0H
-L0031    DS    0H
+         B     L0040
+L0039    DS    0H
+L0040    DS    0H
 T0036    DS    0H
 * MOVE N -> EOF-FLAG
          L     8,BL0000            base locator
@@ -281,10 +332,16 @@ T0036    DS    0H
 * IN-LOOP.
 P0004    DS    0H
          BALR  12,0                this paragraph's code base
-B0006    EQU   *
-         USING B0006,12
+B0005    EQU   *
+         USING B0005,12
 T0037    DS    0H
 * READ IN-FILE
+         TM    FD002+48,X'10'      is the file open?
+         BO    L0041
+         LA    1,=CL8'UPDFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0041    DS    0H
          LA    1,L0023             this READ's AT END
          STCM  1,7,FD002+33        into DCBEODAD
          L     8,BL0000            base locator
@@ -327,13 +384,13 @@ T0042    DS    0H
          BALR  14,15
 T0043    DS    0H
 * GO TO IN-LOOP
-         B     B0006
+         B     B0005
          DROP  8
 * IN-DONE.
 P0005    DS    0H
          BALR  12,0                this paragraph's code base
-B0007    EQU   *
-         USING B0007,12
+B0006    EQU   *
+         USING B0006,12
 T0044    DS    0H
 * CLOSE IN-FILE
          CLOSE (FD002)
@@ -348,12 +405,12 @@ T0045    DS    0H
          L     14,4(13)            the caller's save area
          L     14,12(14)           where this program returns to
          CLI   0(14),X'0A'         an SVC 3: the system started it
-         BNE   L0032
+         BNE   L0042
          CLI   1(14),X'03'
-         BNE   L0032
+         BNE   L0042
          L     15,VTERM            close anything the runtime opened
          BALR  14,15
-L0032    DS    0H
+L0042    DS    0H
          L     13,4(13)            restore caller's save area
          LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0
@@ -367,6 +424,7 @@ PARM0001 DC    A(DSPBUF)
 LEN0001  DC    H'22'
 * work areas for decimal arithmetic
 DWK      DS    D                   CVD/CVB doubleword
+VNOP     DC    V(COBNOP)
 PWK1     DS    PL16
 PWK2     DS    PL16
 EDSRC    DS    PL16                ED source, sized to the selectors
@@ -478,7 +536,6 @@ CB0003   DC    A(B0003)            a code block's base
 CB0004   DC    A(B0004)            a code block's base
 CB0005   DC    A(B0005)            a code block's base
 CB0006   DC    A(B0006)            a code block's base
-CB0007   DC    A(B0007)            a code block's base
 PA0000   DC    A(P0000)            UPD-LOOP
 PA0001   DC    A(P0001)            UPD-CHANGE
 PA0002   DC    A(P0002)            UPD-FROM
@@ -563,7 +620,7 @@ D0011    DC    CL20'RECORD 05 FROM-WS   '  WS-FROM PIC X(20)
 COBRT    CSECT
          ENTRY COBDISP,COBTERM,COBWRL,COBDATE,COBACC,COBUPSI
          ENTRY COBADV,COBSTR,COBUNS,COBWTO,COBWTOR,COBADT,COBMVL
-         ENTRY COBDCAL,COBCANC
+         ENTRY COBDCAL,COBCANC,COBNOP
 *
 * COBDISP -- write one line to SYSOUT.
 *   R1 -> A(text), A(halfword length).  Opens SYSOUT on demand.
@@ -1321,6 +1378,19 @@ UNSPAD   MVC   1(0,14),0(14)       executed: propagate the space
 UNSZER   MVC   0(0,14),UNSZ        executed
 UNSZ     DC    18C'0'
 RTSAVE9  DS    18F
+*
+* COBNOP -- a statement names a file that is not open. R1 -> its
+* ddname. Says so on the console and in the job log, and ends.
+COBNOP   BALR  12,0
+         USING *,12
+         MVC   NOPDD(8),0(1)
+         WTO   MF=(E,NOPWTO)
+         ABEND 35
+         DROP  12
+NOPWTO   DC    0F'0',AL2(NOPEND-NOPWTO),XL2'8000'
+         DC    C'COBC370: FILE IS NOT OPEN, DD '
+NOPDD    DC    CL8' '
+NOPEND   DC    AL2(0,32)           descriptor and routing codes: 11
 *
 * COBWTO -- DISPLAY UPON CONSOLE. R1 -> A(text), A(halfword length).
 * The text goes into a WTO list whose length halfword is set

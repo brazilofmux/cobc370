@@ -84,11 +84,19 @@ T0002    DS    0H
          MVC   D0002(5),S0002      numeric literal as zoned digits
 T0003    DS    0H
 * READ RRDS-FILE
+         CLI   FD000E,X'01'        open, with no records?
+         BE    L0010
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0010
+         LA    1,=CL8'RRDSF01'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0010    DS    0H
          CLI   FD000E,X'01'        a file with no records?
-         BNE   L0010
+         BNE   L0011
          MVC   D0003(2),=C'23'     FILE STATUS
          B     G0004
-L0010    DS    0H
+L0011    DS    0H
          DROP  8
 *  the RELATIVE KEY into VSAM's search argument
          L     8,BL0000            base locator
@@ -126,10 +134,10 @@ G0005    DS    0H
 G0008    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0011
+         BE    L0012
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0011    DS    0H
+L0012    DS    0H
 G0006    DS    0H
 *  and the number VSAM used back into the RELATIVE KEY
          L     8,BL0000            base locator
@@ -166,10 +174,10 @@ G0009    DS    0H
 G0012    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0012
+         BE    L0013
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0012    DS    0H
+L0013    DS    0H
 G0010    DS    0H
 G0004    DS    0H
 L0002    DS    0H
@@ -193,11 +201,19 @@ T0006    DS    0H
          MVC   D0002(5),S0006      numeric literal as zoned digits
 T0007    DS    0H
 * READ RRDS-FILE
+         CLI   FD000E,X'01'        open, with no records?
+         BE    L0014
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0014
+         LA    1,=CL8'RRDSF01'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0014    DS    0H
          CLI   FD000E,X'01'        a file with no records?
-         BNE   L0013
+         BNE   L0015
          MVC   D0003(2),=C'23'     FILE STATUS
          B     G0013
-L0013    DS    0H
+L0015    DS    0H
          DROP  8
 *  the RELATIVE KEY into VSAM's search argument
          L     8,BL0000            base locator
@@ -235,10 +251,10 @@ G0014    DS    0H
 G0017    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0014
+         BE    L0016
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0014    DS    0H
+L0016    DS    0H
 G0015    DS    0H
 *  and the number VSAM used back into the RELATIVE KEY
          L     8,BL0000            base locator
@@ -275,16 +291,13 @@ G0018    DS    0H
 G0021    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0015
+         BE    L0017
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0015    DS    0H
+L0017    DS    0H
 G0019    DS    0H
 G0013    DS    0H
 L0004    DS    0H
-         BALR  12,0                a new code block: the paragraph is l
-B0002    EQU   *
-         USING B0002,12
 T0008    DS    0H
 * MOVE RRDS-RECORD -> SEEN
          L     8,BL0000            base locator
@@ -305,11 +318,19 @@ T0010    DS    0H
          MVC   D0002(5),S0008      numeric literal as zoned digits
 T0011    DS    0H
 * READ RRDS-FILE
+         CLI   FD000E,X'01'        open, with no records?
+         BE    L0018
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0018
+         LA    1,=CL8'RRDSF01'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0018    DS    0H
          CLI   FD000E,X'01'        a file with no records?
-         BNE   L0016
+         BNE   L0019
          MVC   D0003(2),=C'23'     FILE STATUS
          B     G0022
-L0016    DS    0H
+L0019    DS    0H
          DROP  8
 *  the RELATIVE KEY into VSAM's search argument
          L     8,BL0000            base locator
@@ -347,10 +368,10 @@ G0023    DS    0H
 G0026    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0017
+         BE    L0020
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0017    DS    0H
+L0020    DS    0H
 G0024    DS    0H
 *  and the number VSAM used back into the RELATIVE KEY
          L     8,BL0000            base locator
@@ -387,10 +408,10 @@ G0027    DS    0H
 G0030    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0018
+         BE    L0021
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0018    DS    0H
+L0021    DS    0H
 G0028    DS    0H
 G0022    DS    0H
 L0006    DS    0H
@@ -407,10 +428,10 @@ T0013    DS    0H
 * CLOSE RRDS-FILE
          CLOSE (FD000)
          CLI   FD000E,X'01'        a file with no records?
-         BNE   L0019
+         BNE   L0022
          MVI   FD000E,X'00'
          SR    15,15               it is closed, either way
-L0019    DS    0H
+L0022    DS    0H
          LTR   15,15               VSAM request succeeded?
          BZ    G0031
          MVC   D0003(2),=C'30'     permanent error
@@ -444,12 +465,12 @@ T0015    DS    0H
          L     14,4(13)            the caller's save area
          L     14,12(14)           where this program returns to
          CLI   0(14),X'0A'         an SVC 3: the system started it
-         BNE   L0020
+         BNE   L0023
          CLI   1(14),X'03'
-         BNE   L0020
+         BNE   L0023
          L     15,VTERM            close anything the runtime opened
          BALR  14,15
-L0020    DS    0H
+L0023    DS    0H
          L     13,4(13)            restore caller's save area
          LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0
@@ -475,6 +496,7 @@ PARM0005 DC    A(DSPBUF)
 LEN0005  DC    H'9'
 * work areas for decimal arithmetic
 DWK      DS    D                   CVD/CVB doubleword
+VNOP     DC    V(COBNOP)
 PWK1     DS    PL16
 PWK2     DS    PL16
 EDSRC    DS    PL16                ED source, sized to the selectors
@@ -575,7 +597,6 @@ SPIEOFF  EQU   SPIEWTO+49,7        the offset from COBBEG, in hex
          DS    0F
 CB0000   DC    A(B0000)            a code block's base
 CB0001   DC    A(B0001)            a code block's base
-CB0002   DC    A(B0002)            a code block's base
          LTORG
 * statement offsets, ascending, paired with source lines
 SPIELTB  DS    0F
@@ -616,7 +637,7 @@ D0004    DC    CL20' '             SEEN PIC X(20)
 COBRT    CSECT
          ENTRY COBDISP,COBTERM,COBWRL,COBDATE,COBACC,COBUPSI
          ENTRY COBADV,COBSTR,COBUNS,COBWTO,COBWTOR,COBADT,COBMVL
-         ENTRY COBDCAL,COBCANC
+         ENTRY COBDCAL,COBCANC,COBNOP
 *
 * COBDISP -- write one line to SYSOUT.
 *   R1 -> A(text), A(halfword length).  Opens SYSOUT on demand.
@@ -1374,6 +1395,19 @@ UNSPAD   MVC   1(0,14),0(14)       executed: propagate the space
 UNSZER   MVC   0(0,14),UNSZ        executed
 UNSZ     DC    18C'0'
 RTSAVE9  DS    18F
+*
+* COBNOP -- a statement names a file that is not open. R1 -> its
+* ddname. Says so on the console and in the job log, and ends.
+COBNOP   BALR  12,0
+         USING *,12
+         MVC   NOPDD(8),0(1)
+         WTO   MF=(E,NOPWTO)
+         ABEND 35
+         DROP  12
+NOPWTO   DC    0F'0',AL2(NOPEND-NOPWTO),XL2'8000'
+         DC    C'COBC370: FILE IS NOT OPEN, DD '
+NOPDD    DC    CL8' '
+NOPEND   DC    AL2(0,32)           descriptor and routing codes: 11
 *
 * COBWTO -- DISPLAY UPON CONSOLE. R1 -> A(text), A(halfword length).
 * The text goes into a WTO list whose length halfword is set

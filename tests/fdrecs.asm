@@ -49,6 +49,12 @@ T0002    DS    0H
          MVC   D0003(26),S0002     literal move, space padded
 T0003    DS    0H
 * WRITE HEADER-REC
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0013
+         LA    1,=CL8'OUTFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0013    DS    0H
          PUT   FD000,D0001
          DROP  8
 L0002    DS    0H
@@ -65,6 +71,12 @@ T0006    DS    0H
          MVC   D0007(20),S0005     literal move, space padded
 T0007    DS    0H
 * WRITE DETAIL-REC
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0014
+         LA    1,=CL8'OUTFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0014    DS    0H
          PUT   FD000,D0001
          DROP  8
 L0004    DS    0H
@@ -75,11 +87,23 @@ T0008    DS    0H
          MVC   D0008(30),S0006     literal move, space padded
 T0009    DS    0H
 * WRITE WHOLE-REC
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0015
+         LA    1,=CL8'OUTFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0015    DS    0H
          PUT   FD000,D0001
          DROP  8
 L0006    DS    0H
 T0010    DS    0H
 * WRITE DETAIL-REC
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0016
+         LA    1,=CL8'OUTFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0016    DS    0H
 *  FROM: fill the record area first
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -89,6 +113,12 @@ T0010    DS    0H
 L0008    DS    0H
 T0011    DS    0H
 * WRITE WHOLE-REC
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0017
+         LA    1,=CL8'OUTFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0017    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          PUT   FD000,D0001
@@ -111,6 +141,7 @@ T0013    DS    0H
 COBCON   DS    0D                  constants, work areas, out-of-line c
 * work areas for decimal arithmetic
 DWK      DS    D                   CVD/CVB doubleword
+VNOP     DC    V(COBNOP)
 PWK1     DS    PL16
 PWK2     DS    PL16
 EDSRC    DS    PL16                ED source, sized to the selectors
@@ -231,4 +262,1042 @@ D0007    EQU   COBWS+18            D-NAME REDEFINES
 D0008    EQU   COBWS+8             WHOLE-REC REDEFINES
          DS    XL2                 reserve the rest of a table
 D0009    DC    CL30'FROMBUILT IN WORKING-STORAGE  '  BUILT PIC X(30)
+*---------------------------------------------------------------
+* COBRT -- our runtime. Nothing here is from SYS1.COBLIB.
+* DISPLAY reaches SYSOUT through QSAM directly, which is the
+* same access-method path IKFCBL00 uses for its own file I/O.
+* Not reentrant: MVS 3.8j batch does not require it.
+*---------------------------------------------------------------
+COBRT    CSECT
+         ENTRY COBDISP,COBTERM,COBWRL,COBDATE,COBACC,COBUPSI
+         ENTRY COBADV,COBSTR,COBUNS,COBWTO,COBWTOR,COBADT,COBMVL
+         ENTRY COBDCAL,COBCANC,COBNOP
+*
+* COBDISP -- write one line to SYSOUT.
+*   R1 -> A(text), A(halfword length).  Opens SYSOUT on demand.
+*
+COBDISP  STM   14,12,12(13)
+         BALR  12,0
+         USING *,12
+         ST    13,RTSAVE1+4
+         LA    11,RTSAVE1
+         ST    11,8(13)
+         LR    13,11
+         L     2,0(0,1)            A(text)
+         L     3,4(0,1)            A(length)
+         LH    4,0(0,3)            length
+         CLI   RTOPEN,X'01'        already open?
+         BE    COBD010
+         OPEN  (RTDCB,OUTPUT)
+         MVI   RTOPEN,X'01'
+COBD010  MVI   RTLINE,C' '         ASA: single space
+         MVC   RTLINE+1(120),RTLINE  blank the text area
+         LTR   4,4
+         BNP   COBD020             empty: emit a blank line
+         CH    4,RTMAX
+         BNH   COBD015
+         LH    4,RTMAX             truncate at line width
+COBD015  BCTR  4,0                 EX wants length-1
+         EX    4,COBDMVC
+COBD020  PUT   RTDCB,RTLINE
+         L     13,4(13)
+         LM    14,12,12(13)
+         SR    15,15
+         BR    14
+COBDMVC  MVC   RTLINE+1(0),0(2)    executed, never fallen into
+*
+* COBADV -- write one line of a print file, IBM's way.
+*
+*   R1 -> A(dcb), A(what PUT is given: the record, or its RDW),
+*         A(the record), A(halfword request),
+*         A(LINAGE cells) or 0, A(LINAGE-COUNTER) or 0
+*
+* The control character is the record's own first byte, a
+* machine code, exactly as IKFCBL00 writes it (RECFM=FM):
+* AFTER n is immediate spacing records -- 3 lines at a time,
+* X'1B', then X'13' or X'0B' -- and the line with X'01',
+* write without spacing; AFTER 0 is the no-op X'03' first.
+* BEFORE n is the line with write-and-space, X'09' X'11'
+* X'19', and immediate spacing for any more than three.
+* A channel is skip-immediate (X'8B' for 1) after, or
+* write-and-skip (X'89') before. Measured on TK5.
+*
+* The request is the line count, 999 for PAGE, 1001-1012 a
+* channel, 1013 CSP, negated when the phrase was BEFORE.
+* A LINAGE file's page is counted in lines; its advances are
+* immediate spacing too, before the line or after it.
+COBADV   STM   14,12,12(13)
+         BALR  12,0
+         USING *,12
+         ST    13,RTSAVE7+4
+         LA    11,RTSAVE7
+         ST    11,8(13)
+         LR    13,11
+         L     2,0(0,1)            A(dcb)
+         L     3,4(0,1)            A(what PUT writes)
+         L     4,8(0,1)            A(the record): its first byte is the
+         L     6,12(0,1)           A(request)
+         L     10,16(0,1)          A(LINAGE cells), or 0
+         L     11,20(0,1)          A(LINAGE-COUNTER), or 0
+         LH    8,0(0,6)            the request
+         LTR   10,10               a LINAGE file?
+         BNZ   ADV400
+         SR    7,7                 R7: END-OF-PAGE, never, without LINA
+         LTR   8,8
+         BM    ADV100              BEFORE
+         CH    8,ADVCSP
+         BE    ADV020              CSP: no spacing
+         CH    8,ADVPAGE
+         BL    ADV010
+         BAL   14,ADVSKIPI         AFTER a channel: skip first
+         B     ADV030
+ADV010   LTR   9,8                 AFTER n lines
+         BZ    ADV020
+         BAL   14,ADVSPI           the spacing, immediate
+         B     ADV030
+ADV020   MVI   0(4),X'03'          AFTER 0: a no-op first
+         PUT   (2),(3)
+ADV030   MVI   0(4),X'01'          then write, no spacing
+         PUT   (2),(3)             the line itself
+         B     ADV900
+ADV100   LCR   8,8                 BEFORE: a positive request
+         CH    8,ADVCSP
+         BE    ADV120              CSP: write without spacing
+         CH    8,ADVPAGE
+         BL    ADV110
+         LA    9,ADVSKIPW          BEFORE a channel: write and skip
+         BAL   14,ADVCHAN
+         PUT   (2),(3)
+         B     ADV900
+ADV110   LTR   9,8
+         BNZ   ADV130
+ADV120   MVI   0(4),X'01'          BEFORE 0: write, no spacing
+         PUT   (2),(3)
+         B     ADV900
+ADV130   CH    9,ADVTHREE          the line carries up to three
+         BNH   ADV140
+         LH    9,ADVTHREE
+ADV140   IC    0,ADVWSP(9)         write and space 1, 2 or 3
+         STC   0,0(0,4)
+         PUT   (2),(3)             the line itself
+         SR    8,9                 what is left beyond three
+         LTR   9,8
+         BZ    ADV900
+         BAL   14,ADVSPI           the rest, immediate
+         B     ADV900
+ADV400   SR    7,7                 no END-OF-PAGE yet
+         LTR   8,8                 BEFORE is the negative side
+         BM    ADV500
+         BAL   14,ADVLIN           AFTER: advance
+         MVI   0(4),X'01'          then the line: write, no spacing
+         PUT   (2),(3)
+         B     ADV900
+ADV500   LH    9,16(0,10)          a first page's top margin
+         XC    16(2,10),16(10)
+         LTR   9,9
+         BZ    ADV510
+         BAL   14,ADVSPI
+ADV510   MVI   0(4),X'01'          BEFORE: the line
+         PUT   (2),(3)
+         LCR   8,8                 back to a positive request
+         CH    8,ADVCSP            BEFORE 0, or CSP?
+         BE    ADV900
+         BAL   14,ADVLIN           then advance
+         B     ADV900
+ADVLIN   ST    14,ADVR14L
+         CH    8,ADVPAGE           a skip?
+         BNL   ADV560
+         LH    14,0(0,11)          LINAGE-COUNTER
+         AR    14,8
+         CH    14,0(0,10)          past the body?
+         BH    ADV555
+         STH   14,0(0,11)
+         LH    9,16(0,10)          a first page's top margin
+         AR    9,8                 and the lines asked for
+         LH    0,2(0,10)           FOOTING
+         LTR   0,0
+         BZ    ADV570              none: no END-OF-PAGE short of the pa
+         CR    14,0
+         BL    ADV570
+         LA    7,1                 END-OF-PAGE
+         B     ADV570
+ADV555   LA    7,1                 page overflow: END-OF-PAGE
+ADV560   LH    14,ADVONE
+         STH   14,0(0,11)          counter back to 1
+         MVC   0(8,10),8(10)       the next page's sizes
+         LH    8,ADVPAGE           a new page
+         BAL   14,ADVSKIPI         skip to it now
+         LH    9,4(0,10)           then LINES AT TOP
+ADV570   XC    16(2,10),16(10)
+         LTR   9,9
+         BNP   ADV580
+         BAL   14,ADVSPI           the spacing, immediate
+ADV580   L     14,ADVR14L
+         BR    14
+ADV900   L     13,4(13)
+         ST    7,16(13)            END-OF-PAGE, into R15's slot for the
+         LM    14,12,12(13)
+         BR    14
+ADVSPI   ST    14,ADVR14
+ADVSP1   CH    9,ADVTHREE
+         BNH   ADVSP2
+         MVI   0(4),X'1B'          space 3 lines, immediate
+         PUT   (2),(3)
+         SH    9,ADVTHREE
+         B     ADVSP1
+ADVSP2   IC    0,ADVISP(9)         space 1, 2 or 3, immediate
+         STC   0,0(0,4)
+         PUT   (2),(3)
+         L     14,ADVR14
+         BR    14
+ADVSKIPI ST    14,ADVR14
+         LA    9,ADVSKIP
+         BAL   14,ADVCHAN
+         PUT   (2),(3)
+         L     14,ADVR14
+         BR    14
+ADVCHAN  LR    0,8
+         CH    0,ADVPAGE
+         BNE   ADVCH1
+         LH    0,ADVCHOF           PAGE is channel 1
+ADVCH1   SH    0,ADVCHOF           0 for channel 1
+         AR    9,0
+         MVC   0(1,4),0(9)
+         BR    14
+ADVSKIP  DC    X'8B939BA3ABB3BBC3CBD3DBE3'  skip to channel 1-12, immed
+ADVSKIPW DC    X'899199A1A9B1B9C1C9D1D9E1'  write, then skip to channel
+ADVWSP   DC    X'01091119'         write, then space 0-3
+ADVISP   DC    X'030B131B'         space 0-3, immediate
+ADVCHOF  DC    H'1001'
+ADVCSP   DC    H'1013'
+ADVONE   DC    H'1'
+ADVPAGE  DC    H'999'              the page-skip request
+ADVTHREE DC    H'3'
+ADVR14   DS    F
+ADVR14L  DS    F
+RTSAVE7  DS    18F
+*
+* COBUPSI -- set the eight switches from the EXEC PARM.
+*
+* PARM='/UPSI(10100000)' is the form IBM's later compilers
+* take, and the one the runtime looks for: the literal UPSI
+* anywhere in the parameter text, then the next eight 0 or 1
+* characters, leftmost being UPSI-0. Anything else leaves all
+* eight off, which is the documented default.
+COBUPSI  STM   14,12,12(13)
+         BALR  12,0
+         USING *,12
+         ST    13,RTSAVE6+4
+         LA    11,RTSAVE6
+         ST    11,8(13)
+         LR    13,11
+         L     2,0(0,1)            A(parameter text)
+         LA    2,0(0,2)            drop the end-of-list bit
+         XC    RTUPSI,RTUPSI       all off unless the PARM says otherwi
+         LH    3,0(0,2)            its length
+         LA    4,2(0,2)            the text itself
+         CH    3,UPSIMIN           room for UPSI and eight digits?
+         BL    UPSX
+         SH    3,UPSIMIN
+         LA    3,1(3)              positions worth trying
+UPS10    CLC   0(4,4),UPSITAG
+         BE    UPS15
+         LA    4,1(4)
+         BCT   3,UPS10
+         B     UPSX                no UPSI in the parameter
+UPS15    LA    4,4(4)              past the tag
+         CLI   0(4),C'0'
+         BE    UPS20
+         CLI   0(4),C'1'
+         BE    UPS20
+         LA    4,1(4)              skip a ( or an =
+UPS20    SR    5,5                 the byte being built
+         LA    6,8                 eight of them
+UPS30    SLL   5,1
+         CLI   0(4),C'1'
+         BNE   UPS40
+         LA    5,1(5)
+UPS40    LA    4,1(4)
+         BCT   6,UPS30
+         ST    5,RTUPSI            the byte, for the caller to store
+UPSX     L     13,4(13)
+         L     15,RTUPSI           the byte, while R12 is still ours
+         ST    15,16(13)           into the save area's R15 slot
+         LM    14,12,12(13)
+         BR    14
+*
+* COBACC -- one transfer from SYSIN into the caller's item.
+*
+* General rule 2 on II-53 leaves the size of a transfer to the
+* implementor: here it is one 80-column record. A read past
+* the last card leaves the item as it was, which is what
+* IKFCBL00 does (measured on TK5): a program can MOVE a value
+* to it first and test for that value after.
+*
+* Parameter list: A(item), A(halfword length).
+COBACC   STM   14,12,12(13)
+         BALR  12,0
+         USING *,12
+         ST    13,RTSAVE5+4
+         LA    11,RTSAVE5
+         ST    11,8(13)
+         LR    13,11
+         L     2,0(0,1)            A(item)
+         L     3,4(0,1)            A(length)
+         LH    4,0(0,3)            length still to fill
+COBA005  LTR   4,4
+         BNP   COBA040             filled
+         MVI   ACCBUF,C' '
+         MVC   ACCBUF+1(255),ACCBUF  blank the buffer
+         CLI   ACCEOFF,X'01'       already at end of file?
+         BE    COBA040             then the item is left alone
+         CLI   ACCOPEN,X'01'       already open?
+         BE    COBA010
+         OPEN  (ACCDCB,INPUT)
+         MVI   ACCOPEN,X'01'
+COBA010  LA    1,COBA030
+         STCM  1,7,ACCDCB+33       into DCBEODAD
+         GET   ACCDCB,ACCBUF       one card
+         B     COBA020
+COBA030  MVI   ACCEOFF,X'01'       end of file
+         B     COBA040             the item is left alone
+COBA020  LR    5,4
+         CH    5,ACCCARD
+         BNH   COBA035
+         LH    5,ACCCARD           one card's worth
+COBA035  BCTR  5,0                 EX wants length-1
+         EX    5,COBAMVC
+         LA    2,1(5,2)            past what was stored
+         LA    5,1(5)
+         SR    4,5
+         B     COBA005
+COBA040  L     13,4(13)
+         LM    14,12,12(13)
+         SR    15,15
+         BR    14
+COBAMVC  MVC   0(0,2),ACCBUF       patched by EX
+ACCCARD  DC    H'80'               a card
+*
+* COBTERM -- close SYSOUT if COBDISP ever opened it.
+*
+COBTERM  STM   14,12,12(13)
+         BALR  12,0
+         USING *,12
+         ST    13,RTSAVE2+4
+         LA    11,RTSAVE2
+         ST    11,8(13)
+         LR    13,11
+         CLI   ACCOPEN,X'01'
+         BNE   COBT005
+         CLOSE (ACCDCB)
+         MVI   ACCOPEN,X'00'
+COBT005  CLI   RTOPEN,X'01'
+         BNE   COBT010
+         CLOSE (RTDCB)
+         MVI   RTOPEN,X'00'
+COBT010  L     13,4(13)
+         LM    14,12,12(13)
+         SR    15,15
+         BR    14
+*
+* COBDATE -- fill an 8-byte field with MM/DD/YY.
+*   R1 -> the field.  TIME DEC hands back the date as packed
+*   00YYDDDF, which is Julian, so the day of year has to be
+*   walked into a month and a day.
+*
+COBDATE  STM   14,12,12(13)
+         BALR  12,0
+         USING *,12
+         ST    13,RTSAVE4+4
+         LA    11,RTSAVE4
+         ST    11,8(13)
+         LR    13,11
+         LR    2,1                 the field, before TIME takes R1
+         TIME  DEC                 R0 = HHMMSSth, R1 = 00YYDDDF
+         ST    1,DTPACK
+         UNPK  DTZONE(7),DTPACK(4)  '00YYDDD'
+         OI    DTZONE+6,X'F0'
+         PACK  DTDW(8),DTZONE+4(3)
+         CVB   3,DTDW              day of the year
+         PACK  DTDW(8),DTZONE+2(2)
+         CVB   4,DTDW              the year
+         N     4,DTF3              zero if a leap year -- 1901-2099, so
+*                             mod 4 is the whole rule
+         LA    5,1                 month
+         LA    6,DTMON
+DT010    SR    7,7
+         IC    7,0(0,6)            days in this month
+         CH    5,DTH2              February?
+         BNE   DT020
+         LTR   4,4
+         BNZ   DT020
+         LA    7,1(0,7)            29 this year
+DT020    CR    3,7
+         BNH   DT030               the day falls in this month
+         SR    3,7
+         LA    5,1(0,5)
+         LA    6,1(0,6)
+         B     DT010
+DT030    CVD   5,DTDW
+         UNPK  0(2,2),DTDW+6(2)    MM
+         OI    1(2),X'F0'
+         MVI   2(2),C'/'
+         CVD   3,DTDW
+         UNPK  3(2,2),DTDW+6(2)    DD
+         OI    4(2),X'F0'
+         MVI   5(2),C'/'
+         MVC   6(2,2),DTZONE+2     YY, already zoned
+         L     13,4(13)
+         LM    14,12,12(13)
+         SR    15,15
+         BR    14
+DTMON    DC    AL1(31,28,31,30,31,30,31,31,30,31,30,31)
+DTF3     DC    F'3'
+DTH2     DC    H'2'
+DTPACK   DS    F
+DTZONE   DS    CL8
+DTDW     DS    D
+RTSAVE4  DS    18F
+*
+* COBWRL -- position the paper and write one report line.
+*   R1 -> A(dcb), A(physical line), A(target line), A(buffer),
+*         A(pending carriage control), A(LINE-COUNTER)
+* The physical line is where the paper is; LINE-COUNTER is the
+* standard's register, which NEXT GROUP moves without moving
+* paper. Both end at the line printed. A pending eject rides on
+* the line itself when the target is line 1; otherwise a blank
+* line ejects first, so the spacing blanks land on the new page.
+*
+COBWRL   STM   14,12,12(13)
+         BALR  12,0
+         USING *,12
+         ST    13,RTSAVE3+4
+         LA    11,RTSAVE3
+         ST    11,8(13)
+         LR    13,11
+         L     2,0(0,1)            A(dcb)
+         L     3,4(0,1)            A(physical line)
+         L     4,8(0,1)            A(target line)
+         L     5,12(0,1)           A(buffer)
+         L     9,16(0,1)           A(pending control)
+         L     10,20(0,1)          A(LINE-COUNTER)
+         L     11,24(0,1)          A(this report's blank line)
+         L     6,0(0,3)            the physical line
+         L     7,0(0,4)            the target
+         MVI   0(5),C' '           single space unless told otherwise
+         CLI   0(9),C'1'           an eject pending?
+         BNE   COBW010
+         MVI   0(9),C' '           once
+         CH    7,RWONE             to line 1?
+         BNE   COBW005
+         MVI   0(5),C'1'           the line itself ejects
+         SR    6,6
+         B     COBW020
+COBW005  MVI   0(11),C'1'          the blank line ejects
+         PUT   (2),(11)            a blank line at the top of a new pag
+         MVI   0(11),C' '
+         LA    6,1
+COBW010  CR    7,6                 a target behind the paper?
+         BH    COBW012
+         BL    COBW011
+         MVI   0(5),C'+'           LINE PLUS 0: over the line just prin
+         B     COBW020
+COBW011  LA    7,1(0,6)            then the next line
+COBW012  LA    8,1(0,6)
+         CR    8,7                 already at the line before the targe
+         BNL   COBW020
+         PUT   (2),(11)            skip a line
+         LA    6,1(0,6)
+         B     COBW012
+COBW020  PUT   (2),(5)
+         ST    7,0(0,3)            the paper is at the line just printe
+         ST    7,0(0,10)           and so is LINE-COUNTER
+         L     13,4(13)
+         LM    14,12,12(13)
+         SR    15,15
+         BR    14
+RWONE    DC    H'1'
+RTBLNK   DC    CL133' '            a blank line, ASA single space
+RTSAVE3  DS    18F
+RTOPEN   DC    X'00'
+RTMAX    DC    H'120'
+RTLINE   DC    CL121' '            ASA byte + 120 columns
+RTSAVE1  DS    18F
+RTSAVE2  DS    18F
+RTSAVE5  DS    18F
+RTSAVE6  DS    18F
+RTUPSI   DS    F
+UPSITAG  DC    C'UPSI'
+UPSIMIN  DC    H'12'               UPSI, a bracket, eight digits
+ACCOPEN  DC    X'00'
+ACCEOFF  DC    X'00'
+ACCBUF   DC    CL256' '            one card from SYSIN, blank padded
+ACCMAX   DC    H'256'
+ACCDCB   DCB   DDNAME=SYSIN,DSORG=PS,MACRF=(GM),                       X
+               EODAD=0
+RTDCB    DCB   DDNAME=SYSOUT,DSORG=PS,MACRF=(PM),RECFM=FBA,            X
+               LRECL=121,BLKSIZE=121
+*
+* COBSTR -- STRING. R1 -> AL4(receiver), AL2(len), AL2(n),
+*   AL4(pointer cell or 0); then per item AL4(addr), AL2(len),
+*   AL2(delimiter len, 0 for SIZE), AL4(delimiter addr).
+* Each item goes byte by byte until its delimiter matches or
+* it runs out; the receiver filling up is the overflow, and
+* a pointer outside 1..len is overflow with nothing moved.
+* R15 = 0 done, 1 overflow. Other bytes of the receiver are
+* not touched, which is the rule: STRING does not space-fill.
+COBSTR   STM   14,12,12(13)
+         BALR  12,0
+         USING *,12
+         ST    13,RTSAVE8+4
+         LA    11,RTSAVE8
+         ST    11,8(13)
+         LR    13,11
+         LR    2,1                 the block
+         L     3,0(2)              receiver
+         LH    5,4(2)              its length
+         LH    7,6(2)              items
+         L     4,8(2)              pointer cell
+         LTR   4,4
+         BZ    STR010              none: start at 1
+         L     4,0(4)
+         B     STR020
+STR010   LA    4,1
+STR020   BCTR  4,0                 position, from 0
+         LTR   4,4
+         BM    STRBAD              pointer below 1
+         CR    4,5
+         BNL   STRBAD              pointer past the end
+         LA    6,12(2)             the first item
+STR100   LTR   7,7
+         BZ    STRDONE             all items sent
+         L     8,0(6)              item
+         LH    9,4(6)              its length
+         LH    11,6(6)             delimiter length
+         L     10,8(6)             delimiter
+STR110   LTR   9,9
+         BZ    STR190              item exhausted
+         LTR   11,11
+         BZ    STR120              SIZE: no delimiter to look for
+         CR    9,11
+         BL    STR120              too few left to hold the delimiter
+         LR    15,11
+         BCTR  15,0
+         EX    15,STRCLC           delimiter here?
+         BE    STR190              yes: the item ends
+STR120   CR    4,5
+         BNL   STROVF              receiver full
+         LA    15,0(3,4)
+         MVC   0(1,15),0(8)        one byte
+         LA    8,1(8)
+         BCTR  9,0
+         LA    4,1(4)
+         B     STR110
+STR190   LA    6,12(6)             next item
+         BCTR  7,0
+         B     STR100
+STRDONE  SR    15,15
+         B     STRRET
+STROVF   LA    15,1                overflow
+STRRET   L     14,8(2)             pointer cell
+         LTR   14,14
+         BZ    STRX
+         LA    4,1(4)              back to counting from 1
+         ST    4,0(14)
+         B     STRX
+STRBAD   LA    15,1                pointer out of range: overflow, noth
+STRX     L     13,4(13)
+         ST    15,16(13)           R15 survives the LM through its own
+         LM    14,12,12(13)
+         BR    14
+STRCLC   CLC   0(0,8),0(10)        executed with the delimiter length
+RTSAVE8  DS    18F
+*
+* COBUNS -- UNSTRING. R1 -> AL4(sender), AL2(len), AL2(nd),
+*   AL4(pointer cell or 0), AL4(tally cell or 0), AL2(nr),
+*   AL2(0), AL4(0); then nd delimiters AL4(addr), AL2(len),
+*   AL2(ALL); then nr receivers AL4(addr), AL2(len),
+*   AL2(DELIMITER IN len), AL4(DELIMITER IN or 0),
+*   AL4(COUNT IN cell or 0), AL1(0 left, 1 JUSTIFIED, 2 numeric),
+*   AL1(where its digits start, how many are integers, how many),
+*   AL1(0 no sign, 1 overpunched, 2 separate), AL1(where), AL2(0).
+* For each receiver the sender is scanned from the position
+* for the first place any delimiter matches, delimiters tried
+* in order; the bytes before it go to the receiver, left
+* justified and space filled. No delimiters means a receiver
+* takes its own length. Bytes left when the receivers are
+* used up are the overflow. R15 = 0 done, 1 overflow.
+COBUNS   STM   14,12,12(13)
+         BALR  12,0
+         USING *,12
+         ST    13,RTSAVE9+4
+         LA    11,RTSAVE9
+         ST    11,8(13)
+         LR    13,11
+         LR    2,1                 the block
+         L     3,0(2)              sender
+         LH    5,4(2)              its length
+         LH    10,6(2)             delimiters
+         L     4,8(2)              pointer cell
+         LTR   4,4
+         BZ    UNS010
+         L     4,0(4)
+         B     UNS020
+UNS010   LA    4,1
+UNS020   BCTR  4,0                 position, from 0
+         LTR   4,4
+         BM    UNSBAD
+         CR    4,5
+         BNL   UNSBAD              pointer past the end
+         LH    7,16(2)             receivers
+         LR    6,10
+         SLL   6,3                 eight bytes per delimiter
+         LA    6,24(6,2)           the first receiver
+UNS100   LTR   7,7
+         BZ    UNSEND              receivers used up
+         CR    4,5
+         BNL   UNSEND              sender used up: the rest stay as the
+         LR    8,4                 scan from the position
+         SR    9,9                 no delimiter matched yet
+         LTR   10,10
+         BZ    UNS140              no delimiters: take the receiver's l
+UNS110   CR    8,5
+         BNL   UNS170              end of the sender, no delimiter
+         LA    9,24(2)             the first delimiter
+         LR    0,10
+UNS120   L     14,0(9)             delimiter
+         LH    15,4(9)             its length
+         LR    1,5
+         SR    1,8                 bytes left
+         CR    1,15
+         BL    UNS130              not enough left for this one
+         LA    1,0(3,8)
+         BCTR  15,0
+         EX    15,UNSCLC           matches here?
+         BE    UNS170              yes, R9 says which
+UNS130   LA    9,8(9)              next delimiter
+         BCT   0,UNS120
+         SR    9,9                 none matched at this byte
+         LA    8,1(8)
+         B     UNS110
+UNS140   LH    1,4(6)              receiver length
+         CLI   20(6),2             less a separate sign
+         BNE   UNS150
+         BCTR  1,0
+UNS150   LA    8,0(4,1)            position plus that
+         CR    8,5
+         BNH   UNS170
+         LR    8,5                 but no further than the end
+UNS170   L     14,0(6)             receiver
+         CLI   16(6),2             numeric?
+         BE    UNSNUM
+         LH    15,4(6)             its length
+         MVI   0(14),C' '
+         LR    11,15
+         BCTR  11,0
+         LTR   11,11
+         BZ    UNS172              a one-byte receiver is filled
+         BCTR  11,0
+         EX    11,UNSPAD           space fill
+UNS172   LR    1,8
+         SR    1,4                 bytes to move
+         L     11,12(6)            COUNT IN cell
+         LTR   11,11
+         BZ    UNS174
+         ST    1,0(11)             the count, before truncation
+UNS174   CR    1,15
+         BNH   UNS176
+         LR    1,15                truncated on the right
+UNS176   LTR   1,1
+         BZ    UNS180              nothing to move
+         CLI   16(6),1             JUSTIFIED?
+         BE    UNS178
+         LA    15,0(3,4)
+         B     UNS179
+UNS178   SR    15,1                to the right end
+         AR    14,15
+         LA    15,0(3,8)           from the right end
+         SR    15,1
+UNS179   BCTR  1,0
+         EX    1,UNSMVC            the bytes
+         B     UNS180
+UNSNUM   LR    1,8
+         SR    1,4                 bytes to move
+         L     11,12(6)            COUNT IN cell
+         LTR   11,11
+         BZ    UNSN10
+         ST    1,0(11)
+UNSN10   SR    11,11
+         IC    11,17(6)            where the digits start
+         AR    14,11
+         IC    11,19(6)            how many
+         BCTR  11,0
+         EX    11,UNSZER           zero fill
+         IC    11,18(6)            integer places
+         CR    1,11
+         BNH   UNSN20
+         LR    1,11                truncated on the left
+UNSN20   LTR   1,1
+         BZ    UNSN40              nothing: zero
+         SR    11,1
+         AR    14,11
+         LA    15,0(3,8)
+         SR    15,1
+         LR    11,1
+         BCTR  11,0
+         EX    11,UNSMVC           the digits
+UNSN30   OI    0(14),X'F0'         digits alone
+         LA    14,1(14)
+         BCT   1,UNSN30
+UNSN40   SR    11,11
+         IC    11,21(6)            where the sign is
+         A     11,0(6)
+         CLI   20(6),1
+         BL    UNS180              none
+         BE    UNSN50
+         MVI   0(11),C'+'
+         B     UNS180
+UNSN50   NI    0(11),X'CF'         plus, overpunched
+UNS180   L     14,8(6)             DELIMITER IN
+         LTR   14,14
+         BZ    UNS186
+         LH    15,6(6)             its length
+         MVI   0(14),C' '
+         LR    11,15
+         BCTR  11,0
+         LTR   11,11
+         BZ    UNS182
+         BCTR  11,0
+         EX    11,UNSPAD           space fill
+UNS182   LTR   9,9
+         BZ    UNS186              no delimiter: spaces
+         LH    1,4(9)              delimiter length
+         CR    1,15
+         BNH   UNS184
+         LR    1,15
+UNS184   BCTR  1,0
+         L     15,0(9)
+         EX    1,UNSMVC            the delimiter
+UNS186   L     14,12(2)            TALLYING cell
+         LTR   14,14
+         BZ    UNS188
+         L     15,0(14)
+         LA    15,1(15)            one more receiver acted on
+         ST    15,0(14)
+UNS188   LTR   9,9
+         BZ    UNS196              no delimiter: position is where the
+         LH    1,4(9)              delimiter length
+         LA    4,0(1,8)            past the delimiter
+         LH    0,6(9)              ALL?
+         LTR   0,0
+         BZ    UNS198
+UNS190   LR    0,5
+         SR    0,4                 bytes left
+         CR    0,1
+         BL    UNS198              not enough for another copy
+         LA    15,0(3,4)
+         L     14,0(9)
+         LR    11,1
+         BCTR  11,0
+         EX    11,UNSCLC2          another copy of the delimiter?
+         BNE   UNS198
+         LA    4,0(1,4)            skip it too
+         B     UNS190
+UNS196   LR    4,8
+UNS198   LA    6,24(6)             next receiver
+         BCTR  7,0
+         B     UNS100
+UNSEND   SR    15,15
+         CR    4,5
+         BNL   UNS200
+         LA    15,1                bytes left over: overflow
+UNS200   L     14,8(2)             pointer cell
+         LTR   14,14
+         BZ    UNSX
+         LA    4,1(4)
+         ST    4,0(14)
+         B     UNSX
+UNSBAD   LA    15,1                pointer out of range: overflow, noth
+UNSX     L     13,4(13)
+         ST    15,16(13)           R15 survives the LM through its own
+         LM    14,12,12(13)
+         BR    14
+UNSCLC   CLC   0(0,1),0(14)        executed with the delimiter length
+UNSCLC2  CLC   0(0,15),0(14)
+UNSMVC   MVC   0(0,14),0(15)       executed with the byte count
+UNSPAD   MVC   1(0,14),0(14)       executed: propagate the space
+UNSZER   MVC   0(0,14),UNSZ        executed
+UNSZ     DC    18C'0'
+RTSAVE9  DS    18F
+*
+* COBNOP -- a statement names a file that is not open. R1 -> its
+* ddname. Says so on the console and in the job log, and ends.
+COBNOP   BALR  12,0
+         USING *,12
+         MVC   NOPDD(8),0(1)
+         WTO   MF=(E,NOPWTO)
+         ABEND 35
+         DROP  12
+NOPWTO   DC    0F'0',AL2(NOPEND-NOPWTO),XL2'8000'
+         DC    C'COBC370: FILE IS NOT OPEN, DD '
+NOPDD    DC    CL8' '
+NOPEND   DC    AL2(0,32)           descriptor and routing codes: 11
+*
+* COBWTO -- DISPLAY UPON CONSOLE. R1 -> A(text), A(halfword length).
+* The text goes into a WTO list whose length halfword is set
+* from the parameter; MVS caps a line at what it will show.
+COBWTO   STM   14,12,12(13)
+         BALR  12,0
+         USING *,12
+         ST    13,RTSAVE10+4
+         LA    11,RTSAVE10
+         ST    11,8(13)
+         LR    13,11
+         L     2,0(0,1)            A(text)
+         L     3,4(0,1)            A(length)
+         LH    4,0(0,3)
+         CH    4,WTOMAX
+         BNH   WTO010
+         LH    4,WTOMAX
+WTO010   MVI   WTOTXT,C' '
+         MVC   WTOTXT+1(119),WTOTXT
+         LTR   4,4
+         BNP   WTO020
+         BCTR  4,0
+         EX    4,WTOMVC
+         LA    4,1(4)
+WTO020   LA    4,4(4)              plus the header
+         STH   4,WTOLST
+         WTO   MF=(E,WTOLST)
+         L     13,4(13)
+         LM    14,12,12(13)
+         SR    15,15
+         BR    14
+WTOMVC   MVC   WTOTXT(0),0(2)      executed
+WTOMAX   DC    H'120'
+WTOLST   DC    AL2(124),AL2(0)     length, MCS flags
+WTOTXT   DC    CL120' '
+RTSAVE10 DS    18F
+*
+* COBWTOR -- ACCEPT FROM CONSOLE. R1 -> A(item), A(halfword length).
+* A WTOR asks the operator, the task waits on its ECB, and the
+* reply is moved to the item space padded. One line only.
+COBWTOR  STM   14,12,12(13)
+         BALR  12,0
+         USING *,12
+         ST    13,RTSAVE11+4
+         LA    11,RTSAVE11
+         ST    11,8(13)
+         LR    13,11
+         L     2,0(0,1)            A(item)
+         L     3,4(0,1)            A(length)
+         LH    4,0(0,3)
+         MVI   WTORRPL,C' '
+         MVC   WTORRPL+1(119),WTORRPL
+         XC    WTORECB,WTORECB
+         WTOR  'COBC370: ACCEPT FROM CONSOLE',WTORRPL,120,WTORECB
+         WAIT  ECB=WTORECB
+         LTR   4,4
+         BNP   WTOR20
+         CH    4,WTORMAX
+         BNH   WTOR10
+         LH    4,WTORMAX
+WTOR10   BCTR  4,0
+         EX    4,WTORMVC
+WTOR20   L     13,4(13)
+         LM    14,12,12(13)
+         SR    15,15
+         BR    14
+WTORMVC  MVC   0(0,2),WTORRPL      executed
+WTORMAX  DC    H'120'
+WTORECB  DC    F'0'
+WTORRPL  DC    CL120' '
+RTSAVE11 DS    18F
+*
+* COBADT -- ACCEPT FROM DATE, DAY or TIME. R1 -> A(area), A(halfword
+* kind: 1 DATE, 2 DAY, 3 TIME). Writes YYMMDD, YYDDD or HHMMSSth as
+* zoned digits into the area. DATE borrows COBDATE's month walk.
+COBADT   STM   14,12,12(13)
+         BALR  12,0
+         USING *,12
+         ST    13,RTSAVE12+4
+         LA    11,RTSAVE12
+         ST    11,8(13)
+         LR    13,11
+         L     2,0(0,1)            the area
+         L     3,4(0,1)
+         LH    3,0(0,3)            the kind
+         CH    3,ADTH3
+         BE    ADT300              TIME
+         TIME  DEC                 R1 = 00YYDDDF
+         ST    1,ADTPK
+         UNPK  ADTZ(7),ADTPK(4)    '00YYDDD'
+         OI    ADTZ+6,X'F0'
+         CH    3,ADTH2
+         BE    ADT200              DAY
+         LA    1,ADTB              DATE: MM/DD/YY first
+         L     15,ADTVD
+         BALR  14,15
+         MVC   0(2,2),ADTB+6       YY
+         MVC   2(2,2),ADTB         MM
+         MVC   4(2,2),ADTB+3       DD
+         B     ADTX
+ADT200   MVC   0(5,2),ADTZ+2       YYDDD
+         B     ADTX
+ADT300   TIME  DEC                 R0 = HHMMSSth
+         ST    0,ADTPK
+         MVI   ADTPK+4,X'0F'       a sign nibble to unpack against
+         UNPK  ADTZ(9),ADTPK(5)    'HHMMSSth0'
+         MVC   0(8,2),ADTZ
+ADTX     L     13,4(13)
+         LM    14,12,12(13)
+         SR    15,15
+         BR    14
+ADTVD    DC    A(COBDATE)
+ADTH2    DC    H'2'
+ADTH3    DC    H'3'
+ADTPK    DS    2F
+ADTZ     DS    CL9
+ADTB     DS    CL8
+RTSAVE12 DS    18F
+*
+* COBDCAL -- CALL identifier. R1 -> A(8-byte name), A(parameter list).
+* The task's own load list says what is loaded, so every program of
+* the run unit, whatever load module it is in, calls the one copy
+* of a program, until it is CANCELled. One not there is LOADed.
+* The callee's return code comes back in R15. When the caller has
+* ON OVERFLOW (byte 8 of the list is 1), the LOAD has an ERRET: a
+* program that cannot be loaded sets byte 9 and nothing is called.
+COBDCAL  STM   14,12,12(13)
+         BALR  12,0
+         USING *,12
+         ST    13,RTSAVE14+4
+         LA    11,RTSAVE14
+         ST    11,8(13)
+         LR    13,11
+         LR    7,1
+         MVI   9(7),X'00'          loaded, until shown otherwise
+         L     2,0(0,1)            the name
+         L     3,4(0,1)            the parameter list
+         BAL   9,DCFIND            is it loaded?
+         B     DCA030              yes, at R15
+         CLI   8(7),X'01'          ON OVERFLOW?
+         BE    DCA052
+         LOAD  EPLOC=(2)
+         B     DCA054
+DCA052   LOAD  EPLOC=(2),ERRET=DCAERR
+DCA054   LR    15,0                the entry point
+DCA030   LR    1,3                 R1 -> the callee's parameters
+         BALR  14,15
+         L     13,4(13)
+         ST    15,16(13)           the callee's return code survives th
+         LM    14,12,12(13)
+         BR    14
+DCAERR   MVI   9(7),X'01'          not loaded: tell the caller
+         L     13,4(13)
+         LM    14,12,12(13)
+         BR    14
+* Look for the name at R2 in the load list. Found: R15 is its entry
+* point, back to R9. Not found: back to R9+4. Uses R4 and R5.
+DCFIND   BALR  10,0                COBCANC comes here too: its own base
+         USING *,10
+         L     4,16                the CVT
+         L     4,0(0,4)
+         L     4,4(0,4)            this task's TCB
+         L     4,36(0,4)           TCBLLS: the load list
+DCF010   LA    4,0(0,4)
+         LTR   4,4
+         BZ    4(0,9)              the end: not loaded
+         L     5,4(0,4)            LLECDPT: its directory entry
+         CLC   8(8,5),0(2)         CDNAME
+         BE    DCF020
+         L     4,0(0,4)            LLECHN
+         B     DCF010
+DCF020   L     15,16(0,5)          CDENTPT
+         BR    9
+         DROP  10
+RTSAVE14 DS    18F
+*
+* COBCANC -- CANCEL. R1 -> A(8-byte name). A program the task has
+* loaded is DELETEd; one it has not is left alone.
+COBCANC  STM   14,12,12(13)
+         BALR  12,0
+         USING *,12
+         ST    13,RTSAVE15+4
+         LA    11,RTSAVE15
+         ST    11,8(13)
+         LR    13,11
+         L     2,0(0,1)            the name
+         L     10,CANFIND
+         BALR  9,10                is it loaded?
+         B     CAN020
+         B     CANX                no
+CAN020   DELETE EPLOC=(2)          release it
+CANX     L     13,4(13)
+         LM    14,12,12(13)
+         SR    15,15
+         BR    14
+CANFIND  DC    A(DCFIND)
+RTSAVE15 DS    18F
+*
+* COBMVL -- an alphanumeric move of any length. R1 -> A(receiver),
+*   A(sender), A(halfword receiver length, halfword sender length).
+* The shorter of the two is moved in 256-byte pieces; a receiver
+* longer than the sender is space filled after it. Serves a group
+* whose length depends on an OCCURS DEPENDING ON count, and any
+* move too long for one MVC.
+COBMVL   STM   14,12,12(13)
+         BALR  12,0
+         USING *,12
+         ST    13,RTSAVE13+4
+         LA    11,RTSAVE13
+         ST    11,8(13)
+         LR    13,11
+         L     2,0(0,1)            receiver
+         L     3,4(0,1)            sender
+         L     4,8(0,1)
+         LH    5,0(0,4)            receiver length
+         LH    6,2(0,4)            sender length
+         LR    7,5
+         CR    7,6
+         BNH   MVL010
+         LR    7,6                 bytes to move: the shorter
+MVL010   SR    5,7                 bytes to fill afterwards
+MVL020   LTR   7,7
+         BNP   MVL040              moved
+         LR    8,7
+         CH    8,MVL256
+         BNH   MVL030
+         LH    8,MVL256            a piece
+MVL030   BCTR  8,0
+         EX    8,MVLMVC
+         LA    8,1(8)
+         AR    2,8
+         AR    3,8
+         SR    7,8
+         B     MVL020
+MVL040   LTR   5,5
+         BNP   MVLX                nothing to fill
+         MVI   0(2),C' '
+         BCTR  5,0
+MVL050   LTR   5,5
+         BNP   MVLX
+         LR    8,5
+         CH    8,MVL256
+         BNH   MVL060
+         LH    8,MVL256
+MVL060   BCTR  8,0
+         EX    8,MVLPAD            propagate the space
+         LA    8,1(8)
+         AR    2,8
+         SR    5,8
+         B     MVL050
+MVLX     L     13,4(13)
+         LM    14,12,12(13)
+         SR    15,15
+         BR    14
+MVLMVC   MVC   0(0,2),0(3)         executed
+MVLPAD   MVC   1(0,2),0(2)         executed
+MVL256   DC    H'256'
+RTSAVE13 DS    18F
          END

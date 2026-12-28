@@ -141,6 +141,17 @@ to the host compiler, which is what the port sweep checks.
   each is found when the standard says (rule 19): `POINTER` and `TALLYING` at
   the start, a receiver and its `DELIMITER IN` and `COUNT IN` just before each
   is stored. `INSPECT` finds its counters before it adds to any.
+- **Two sections may have paragraphs of the same name:** the second was refused
+  as a duplicate. `PERFORM`, `GO TO`, `ALTER`, `SORT` and `MERGE` take
+  `P OF S` and `P IN S`; within its own section a paragraph needs no
+  qualifier.
+- A `READ`, `WRITE`, `REWRITE`, `DELETE` or `START` of a file that is not open
+  ends the program with `COBC370: FILE IS NOT OPEN, DD ddname` and abend
+  U0035. It was a branch to nowhere: an 0C1 outside the program, or a loop.
+- Paragraphs with many I/O statements are no longer refused as over 4K when
+  they are not: each I/O macro was counted as 160 bytes.
+- `OPEN EXTEND` of a relative or indexed file is refused: the standard gives it
+  to sequential files only, and on a relative file every `WRITE` failed.
 - `LINAGE` on a file assigned to VSAM is refused; its code did not assemble.
 - **`T (5, J + 1)` ignored J:** an index and an integer in the second or third
   subscript came out as the integer alone.

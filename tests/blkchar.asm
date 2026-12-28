@@ -136,6 +136,12 @@ T0009    DS    0H
          MVC   D0007(1),D0002      zoned to zoned, same picture
 T0010    DS    0H
 * WRITE BLK-REC
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0014
+         LA    1,=CL8'BLKFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0014    DS    0H
 *  FROM: fill the record area first
          MVC   D0001(80),D0005     alphanumeric move
          PUT   FD000,D0001
@@ -152,6 +158,12 @@ B0002    EQU   *
          USING B0002,12
 T0011    DS    0H
 * READ BLK-FILE
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0015
+         LA    1,=CL8'BLKFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0015    DS    0H
          LA    1,L0003             this READ's AT END
          STCM  1,7,FD000+33        into DCBEODAD
          L     8,BL0000            base locator
@@ -201,12 +213,12 @@ F0001    DS    0H                  fall-through when not performed
          L     14,4(13)            the caller's save area
          L     14,12(14)           where this program returns to
          CLI   0(14),X'0A'         an SVC 3: the system started it
-         BNE   L0014
+         BNE   L0016
          CLI   1(14),X'03'
-         BNE   L0014
+         BNE   L0016
          L     15,VTERM            close anything the runtime opened
          BALR  14,15
-L0014    DS    0H
+L0016    DS    0H
          L     13,4(13)            restore caller's save area
          LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0
@@ -227,6 +239,7 @@ PARM0002 DC    A(DSPBUF)
 LEN0002  DC    H'12'
 * work areas for decimal arithmetic
 DWK      DS    D                   CVD/CVB doubleword
+VNOP     DC    V(COBNOP)
 PWK1     DS    PL16
 PWK2     DS    PL16
 EDSRC    DS    PL16                ED source, sized to the selectors
@@ -369,7 +382,7 @@ D0009    DC    CL8' '              SEEN PIC X(8)
 COBRT    CSECT
          ENTRY COBDISP,COBTERM,COBWRL,COBDATE,COBACC,COBUPSI
          ENTRY COBADV,COBSTR,COBUNS,COBWTO,COBWTOR,COBADT,COBMVL
-         ENTRY COBDCAL,COBCANC
+         ENTRY COBDCAL,COBCANC,COBNOP
 *
 * COBDISP -- write one line to SYSOUT.
 *   R1 -> A(text), A(halfword length).  Opens SYSOUT on demand.
@@ -1127,6 +1140,19 @@ UNSPAD   MVC   1(0,14),0(14)       executed: propagate the space
 UNSZER   MVC   0(0,14),UNSZ        executed
 UNSZ     DC    18C'0'
 RTSAVE9  DS    18F
+*
+* COBNOP -- a statement names a file that is not open. R1 -> its
+* ddname. Says so on the console and in the job log, and ends.
+COBNOP   BALR  12,0
+         USING *,12
+         MVC   NOPDD(8),0(1)
+         WTO   MF=(E,NOPWTO)
+         ABEND 35
+         DROP  12
+NOPWTO   DC    0F'0',AL2(NOPEND-NOPWTO),XL2'8000'
+         DC    C'COBC370: FILE IS NOT OPEN, DD '
+NOPDD    DC    CL8' '
+NOPEND   DC    AL2(0,32)           descriptor and routing codes: 11
 *
 * COBWTO -- DISPLAY UPON CONSOLE. R1 -> A(text), A(halfword length).
 * The text goes into a WTO list whose length halfword is set

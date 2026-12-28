@@ -88,6 +88,12 @@ L0032    DS    0H
 L0003    DS    0H
 T0002    DS    0H
 * READ IN-FILE
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0033
+         LA    1,=CL8'INFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0033    DS    0H
          LA    1,L0005             this READ's AT END
          STCM  1,7,FD000+33        into DCBEODAD
          L     8,BL0000            base locator
@@ -106,13 +112,13 @@ T0004    DS    0H
          MVC   D0007(80),D0001     alphanumeric move
 T0005    DS    0H
 * RELEASE: the record to the sort, and back here for the next
-         LA    14,L0033
+         LA    14,L0034
          ST    14,SRTRES
          ST    12,SRTR12
          LA    1,D0007             the record
          LA    15,12               E15: insert it
          B     SRTYLD
-L0033    DS    0H
+L0034    DS    0H
          DROP  8
 T0006    DS    0H
          B     L0003
@@ -132,35 +138,35 @@ T0009    DS    0H
 * OPEN OUTPUT W1-FILE
          OPEN  (FD002,OUTPUT)
          TM    FD002+48,X'10'      DCBOFLGS: did it open?
-         BO    L0034
+         BO    L0035
          WTO   'COBC370: OPEN FAILED, DD W1FILE',ROUTCDE=11
          ABEND 35
-         B     L0035
-L0034    DS    0H
+         B     L0036
 L0035    DS    0H
+L0036    DS    0H
 L0007    DS    0H
 T0010    DS    0H
 * RETURN SORT-FILE
          L     15,MRGNXT           a MERGE running?
          LTR   15,15
-         BZ    L0038               no: the sort's record
+         BZ    L0039               no: the sort's record
          ST    12,MRGRSV
          BALR  14,15               its next record
          L     12,MRGRSV
          L     1,SRTREC
          LTR   1,1                 zero: no more
          BZ    L0009
-         B     L0039               it is in the SD's record
-L0038    DS    0H
+         B     L0040               it is in the SD's record
+L0039    DS    0H
          CLI   SRTHAVE,1           a record the sort handed over?
-         BE    L0037
-         LA    14,L0036
+         BE    L0038
+         LA    14,L0037
          ST    14,SRTRES
          ST    12,SRTR12
          LA    15,4                E35: taken; the next one, please
          B     SRTYLD
-L0036    DS    0H
 L0037    DS    0H
+L0038    DS    0H
          MVI   SRTHAVE,0
          L     1,SRTREC
          LTR   1,1                 zero: the sort has no more
@@ -168,7 +174,7 @@ L0037    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0007+0(80),0(1)    into the SD's record
-L0039    DS    0H
+L0040    DS    0H
          DROP  8
          B     L0010
 L0009    DS    0H                  AT END
@@ -182,6 +188,12 @@ T0012    DS    0H
          MVC   D0005(80),D0007     alphanumeric move
 T0013    DS    0H
 * WRITE W1-REC
+         TM    FD002+48,X'10'      is the file open?
+         BO    L0041
+         LA    1,=CL8'W1FILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0041    DS    0H
          PUT   FD002,D0005
 T0014    DS    0H
          B     L0007
@@ -192,16 +204,16 @@ T0015    DS    0H
          CLOSE (FD002)
 T0016    DS    0H
 * end of the SORT's output: any records left are dropped
-L0040    DS    0H
+L0042    DS    0H
          L     1,SRTREC
          LTR   1,1
-         BZ    L0041               the sort has no more
-         LA    15,L0040
+         BZ    L0043               the sort has no more
+         LA    15,L0042
          ST    15,SRTRES
          ST    12,SRTR12
          LA    15,4                E35: taken; the next one
          B     SRTYLD
-L0041    DS    0H                  E35 says no more
+L0043    DS    0H                  E35 says no more
          LA    15,8
          B     SRTYLD
 L0030    DS    0H
@@ -219,11 +231,11 @@ T0018    DS    0H
          L     15,MRGE000
          BALR  14,15
          L     12,CB0003           this block's base again
-         L     15,SX0043           past the parts of the SORT or MERGE
+         L     15,SX0045           past the parts of the SORT or MERGE
          BR    15
 T0019    DS    0H
 * the parts of MERGE SORT-FILE
-L0042    DS    0H
+L0044    DS    0H
          BALR  12,0                reached by its address
 B0004    EQU   *
          USING B0004,12
@@ -242,22 +254,22 @@ T0020    DS    0H
 * OPEN INPUT W1-FILE
          OPEN  (FD002,INPUT)
          TM    FD002+48,X'10'      DCBOFLGS: did it open?
-         BO    L0044
-         WTO   'COBC370: OPEN FAILED, DD W1FILE',ROUTCDE=11
-         ABEND 35
-         B     L0045
-L0044    DS    0H
-L0045    DS    0H
-T0021    DS    0H
-* OPEN INPUT IN2-FILE
-         OPEN  (FD001,INPUT)
-         TM    FD001+48,X'10'      DCBOFLGS: did it open?
          BO    L0046
-         WTO   'COBC370: OPEN FAILED, DD INFILE2',ROUTCDE=11
+         WTO   'COBC370: OPEN FAILED, DD W1FILE',ROUTCDE=11
          ABEND 35
          B     L0047
 L0046    DS    0H
 L0047    DS    0H
+T0021    DS    0H
+* OPEN INPUT IN2-FILE
+         OPEN  (FD001,INPUT)
+         TM    FD001+48,X'10'      DCBOFLGS: did it open?
+         BO    L0048
+         WTO   'COBC370: OPEN FAILED, DD INFILE2',ROUTCDE=11
+         ABEND 35
+         B     L0049
+L0048    DS    0H
+L0049    DS    0H
 T0022    DS    0H
          LA    14,L0014
          ST    14,MRGRET
@@ -287,9 +299,6 @@ R0001    DS    0H
 T0025    DS    0H
 * CLOSE W1-FILE
          CLOSE (FD002)
-         BALR  12,0                a new code block: a SORT or MERGE
-B0005    EQU   *
-         USING B0005,12
 T0026    DS    0H
 * CLOSE IN2-FILE
          CLOSE (FD001)
@@ -304,10 +313,16 @@ T0027    DS    0H
          DROP  8
 L0012    DS    0H
          BALR  12,0                reached by its address
-B0006    EQU   *
-         USING B0006,12
+B0005    EQU   *
+         USING B0005,12
 T0028    DS    0H
 * READ W1-FILE
+         TM    FD002+48,X'10'      is the file open?
+         BO    L0052
+         LA    1,=CL8'W1FILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0052    DS    0H
          LA    1,L0016             this READ's AT END
          STCM  1,7,FD002+33        into DCBEODAD
          L     8,BL0000            base locator
@@ -327,10 +342,16 @@ T0031    DS    0H
          BR    14                  back to whoever asked for the READ
 L0013    DS    0H
          BALR  12,0                reached by its address
-B0007    EQU   *
-         USING B0007,12
+B0006    EQU   *
+         USING B0006,12
 T0032    DS    0H
 * READ IN2-FILE
+         TM    FD001+48,X'10'      is the file open?
+         BO    L0053
+         LA    1,=CL8'INFILE2'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0053    DS    0H
          LA    1,L0018             this READ's AT END
          STCM  1,7,FD001+33        into DCBEODAD
          L     8,BL0000            base locator
@@ -352,38 +373,38 @@ T0036    DS    0H
 * MERGE SORT-FILE: the next record
 L0011    DS    0H
          BALR  12,0                reached by its address
-B0008    EQU   *
-         USING B0008,12
+B0007    EQU   *
+         USING B0007,12
          ST    14,MRGRT
          SR    4,4                 no record yet
          CLI   MRGF000+0,0         W1-FILE
-         BNE   L0055               at end
+         BNE   L0059               at end
          L     5,MRGA000+0         its record
          LTR   4,4
-         BZ    L0056               the first candidate
-         BAL   14,L0052            compare
+         BZ    L0060               the first candidate
+         BAL   14,L0056            compare
          LTR   15,15
-         BZ    L0055               the best so far stays
-L0056    DS    0H
+         BZ    L0059               the best so far stays
+L0060    DS    0H
          LR    4,5
          LA    5,0
          ST    5,MRGBST            the file it came from
-L0055    DS    0H
+L0059    DS    0H
          CLI   MRGF000+1,0         IN2-FILE
-         BNE   L0057               at end
+         BNE   L0061               at end
          L     5,MRGA000+4         its record
          LTR   4,4
-         BZ    L0058               the first candidate
-         BAL   14,L0052            compare
+         BZ    L0062               the first candidate
+         BAL   14,L0056            compare
          LTR   15,15
-         BZ    L0057               the best so far stays
-L0058    DS    0H
+         BZ    L0061               the best so far stays
+L0062    DS    0H
          LR    4,5
          LA    5,1
          ST    5,MRGBST            the file it came from
-L0057    DS    0H
+L0061    DS    0H
          LTR   4,4
-         BZ    L0050               every file at end
+         BZ    L0054               every file at end
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0007+0(80),0(4)    into the SD's record
@@ -391,11 +412,11 @@ L0057    DS    0H
          L     15,MRGBST
          SLL   15,2
          L     15,MRGT000(15)      that file's READ
-         LA    14,L0051
+         LA    14,L0055
          ST    14,MRGRET
          BR    15                  read it again
-L0051    DS    0H
-         L     12,CB0008           this block's base again
+L0055    DS    0H
+         L     12,CB0007           this block's base again
          L     8,BL0000            base locator
          USING WSC0000,8
          LA    1,D0007
@@ -403,25 +424,25 @@ L0051    DS    0H
          DROP  8
          L     14,MRGRT
          BR    14
-L0050    DS    0H
+L0054    DS    0H
          SR    1,1
          ST    1,SRTREC            no more
          L     14,MRGRT
          BR    14
-L0052    DS    0H                  candidate before the best?
+L0056    DS    0H                  candidate before the best?
          CLC   0(5,4),0(5)         S-KEY
-         BH    L0053               ASCENDING
-         BL    L0054
-L0054    DS    0H                  equal: the first-named file's
+         BH    L0057               ASCENDING
+         BL    L0058
+L0058    DS    0H                  equal: the first-named file's
          SR    15,15
          BR    14
-L0053    DS    0H
+L0057    DS    0H
          LA    15,1
          BR    14
-L0043    DS    0H
+L0045    DS    0H
          BALR  12,0                the program goes on after a SORT or
-B0009    EQU   *
-         USING B0009,12
+B0008    EQU   *
+         USING B0008,12
 T0037    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(15),S0002
@@ -440,15 +461,15 @@ T0038    DS    0H
          USING WSC0000,8
          L     15,D0012            SORT-FILE-SIZE
          LTR   15,15
-         BNP   L0059
+         BNP   L0063
          CVD   15,DWK
          UNPK  SRT0051Z(7),DWK+4(4)
          OI    SRT0051Z+6,X'F0'
          LA    15,SRT0051G
-         B     L0060
-L0059    DS    0H
+         B     L0064
+L0063    DS    0H
          LA    15,SRT0051F
-L0060    DS    0H
+L0064    DS    0H
          ST    15,SRT0051E+4       the SORT statement's last byte
          DROP  8
          LA    1,SRTSAVE           a save area of its own, so the
@@ -462,25 +483,31 @@ L0060    DS    0H
          USING WSC0000,8
          STH   15,D0011            SORT-RETURN
          DROP  8
-         L     15,SX0061           past the parts of the SORT or MERGE
+         L     15,SX0065           past the parts of the SORT or MERGE
          BR    15
 L0020    DS    0H
          BALR  12,0                reached by its address
-B0010    EQU   *
-         USING B0010,12
+B0009    EQU   *
+         USING B0009,12
 T0039    DS    0H
 * OPEN INPUT IN-FILE
          OPEN  (FD000,INPUT)
          TM    FD000+48,X'10'      DCBOFLGS: did it open?
-         BO    L0062
+         BO    L0066
          WTO   'COBC370: OPEN FAILED, DD INFILE',ROUTCDE=11
          ABEND 35
-         B     L0063
-L0062    DS    0H
-L0063    DS    0H
+         B     L0067
+L0066    DS    0H
+L0067    DS    0H
 L0022    DS    0H
 T0040    DS    0H
 * READ IN-FILE
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0068
+         LA    1,=CL8'INFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0068    DS    0H
          LA    1,L0024             this READ's AT END
          STCM  1,7,FD000+33        into DCBEODAD
          L     8,BL0000            base locator
@@ -499,13 +526,13 @@ T0042    DS    0H
          MVC   D0007(80),D0001     alphanumeric move
 T0043    DS    0H
 * RELEASE: the record to the sort, and back here for the next
-         LA    14,L0064
+         LA    14,L0069
          ST    14,SRTRES
          ST    12,SRTR12
          LA    1,D0007             the record
          LA    15,12               E15: insert it
          B     SRTYLD
-L0064    DS    0H
+L0069    DS    0H
          DROP  8
 T0044    DS    0H
          B     L0022
@@ -530,27 +557,27 @@ T0047    DS    0H
          L     15,PA0001
          BR    15
 R0002    DS    0H
-         L     12,CB0010           this block's base again
+         L     12,CB0009           this block's base again
          L     15,SV0002           what the cell held before
          ST    15,X0003
 T0048    DS    0H
 * end of the SORT's output: any records left are dropped
-L0067    DS    0H
+L0072    DS    0H
          L     1,SRTREC
          LTR   1,1
-         BZ    L0068               the sort has no more
-         LA    15,L0067
+         BZ    L0073               the sort has no more
+         LA    15,L0072
          ST    15,SRTRES
          ST    12,SRTR12
          LA    15,4                E35: taken; the next one
          B     SRTYLD
-L0068    DS    0H                  E35 says no more
+L0073    DS    0H                  E35 says no more
          LA    15,8
          B     SRTYLD
-L0061    DS    0H
+L0065    DS    0H
          BALR  12,0                the program goes on after a SORT or
-B0011    EQU   *
-         USING B0011,12
+B0010    EQU   *
+         USING B0010,12
 T0049    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(3),S0003
@@ -566,35 +593,35 @@ T0050    DS    0H
 * SHOW-IT.
 P0001    DS    0H
          BALR  12,0                this paragraph's code base
-B0012    EQU   *
-         USING B0012,12
+B0011    EQU   *
+         USING B0011,12
 * S1.
 P0002    DS    0H
          BALR  12,0                this paragraph's code base
-B0013    EQU   *
-         USING B0013,12
+B0012    EQU   *
+         USING B0012,12
 T0051    DS    0H
 * RETURN SORT-FILE
          L     15,MRGNXT           a MERGE running?
          LTR   15,15
-         BZ    L0071               no: the sort's record
+         BZ    L0076               no: the sort's record
          ST    12,MRGRSV
          BALR  14,15               its next record
          L     12,MRGRSV
          L     1,SRTREC
          LTR   1,1                 zero: no more
          BZ    L0026
-         B     L0072               it is in the SD's record
-L0071    DS    0H
+         B     L0077               it is in the SD's record
+L0076    DS    0H
          CLI   SRTHAVE,1           a record the sort handed over?
-         BE    L0070
-         LA    14,L0069
+         BE    L0075
+         LA    14,L0074
          ST    14,SRTRES
          ST    12,SRTR12
          LA    15,4                E35: taken; the next one, please
          B     SRTYLD
-L0069    DS    0H
-L0070    DS    0H
+L0074    DS    0H
+L0075    DS    0H
          MVI   SRTHAVE,0
          L     1,SRTREC
          LTR   1,1                 zero: the sort has no more
@@ -602,7 +629,7 @@ L0070    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0007+0(80),0(1)    into the SD's record
-L0072    DS    0H
+L0077    DS    0H
          DROP  8
          B     L0027
 L0026    DS    0H                  AT END
@@ -625,13 +652,13 @@ T0054    DS    0H
          BALR  14,15
 T0055    DS    0H
 * GO TO S1
-         B     B0013
+         B     B0012
          DROP  8
 * S-EXIT.
 P0003    DS    0H
          BALR  12,0                this paragraph's code base
-B0014    EQU   *
-         USING B0014,12
+B0013    EQU   *
+         USING B0013,12
 T0056    DS    0H
 * EXIT
 * end of a PERFORM range: return through its cell
@@ -643,12 +670,12 @@ F0003    DS    0H                  fall-through when not performed
          L     14,4(13)            the caller's save area
          L     14,12(14)           where this program returns to
          CLI   0(14),X'0A'         an SVC 3: the system started it
-         BNE   L0073
+         BNE   L0078
          CLI   1(14),X'03'
-         BNE   L0073
+         BNE   L0078
          L     15,VTERM            close anything the runtime opened
          BALR  14,15
-L0073    DS    0H
+L0078    DS    0H
          L     13,4(13)            restore caller's save area
          LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0
@@ -695,6 +722,7 @@ PARM0004 DC    A(DSPBUF)
 LEN0004  DC    H'24'
 * work areas for decimal arithmetic
 DWK      DS    D                   CVD/CVB doubleword
+VNOP     DC    V(COBNOP)
 SRTSAVE  DS    18F                 the save area the sort is called wit
 SRTR13   DS    F                   the sort's save area, inside an exit
 SRTR12   DS    F                   the code block SRTRES is in
@@ -722,8 +750,8 @@ SRT0001E DC    A(SRT0001S,SRT0001F,SRT0001R,SRT0001Q)  SORT and RECORD,
 SRT0001P DC    X'80',AL3(SRT0001L)  R1 -> this
 SRT0001I DC    A(L0001)            the input part
 SX0030   DC    A(L0030)            past the parts of a SORT or MERGE
-MRGE000  DC    A(L0042)            the MERGE
-SX0043   DC    A(L0043)            past the parts of a SORT or MERGE
+MRGE000  DC    A(L0044)            the MERGE
+SX0045   DC    A(L0045)            past the parts of a SORT or MERGE
 MRGB000  DS    F                   where the MERGE goes back to
 MRGF000  DS    XL16                MERGE: which USING files are at end
 MRGA000  DS    16F                 each file's record area
@@ -744,7 +772,7 @@ SRT0051E DC    A(SRT0051S,SRT0051F,SRT0051R,SRT0051Q)  SORT and RECORD,
          DC    A(SRTE15,SRTE35)    the exits
 SRT0051P DC    X'80',AL3(SRT0051L)  R1 -> this
 SRT0051I DC    A(L0020)            the input part
-SX0061   DC    A(L0061)            past the parts of a SORT or MERGE
+SX0065   DC    A(L0065)            past the parts of a SORT or MERGE
 PWK1     DS    PL16
 PWK2     DS    PL16
 EDSRC    DS    PL16                ED source, sized to the selectors
@@ -846,7 +874,6 @@ CB0010   DC    A(B0010)            a code block's base
 CB0011   DC    A(B0011)            a code block's base
 CB0012   DC    A(B0012)            a code block's base
 CB0013   DC    A(B0013)            a code block's base
-CB0014   DC    A(B0014)            a code block's base
 PA0001   DC    A(P0001)            SHOW-IT
 PA0003   DC    A(P0003)            S-EXIT
 SV0001   DS    F                   a PERFORM site's saved exit cell
@@ -942,7 +969,7 @@ D0012    DC    FL4'0'              SORT-FILE-SIZE PIC S9(8)v0 COMP
 COBRT    CSECT
          ENTRY COBDISP,COBTERM,COBWRL,COBDATE,COBACC,COBUPSI
          ENTRY COBADV,COBSTR,COBUNS,COBWTO,COBWTOR,COBADT,COBMVL
-         ENTRY COBDCAL,COBCANC
+         ENTRY COBDCAL,COBCANC,COBNOP
 *
 * COBDISP -- write one line to SYSOUT.
 *   R1 -> A(text), A(halfword length).  Opens SYSOUT on demand.
@@ -1700,6 +1727,19 @@ UNSPAD   MVC   1(0,14),0(14)       executed: propagate the space
 UNSZER   MVC   0(0,14),UNSZ        executed
 UNSZ     DC    18C'0'
 RTSAVE9  DS    18F
+*
+* COBNOP -- a statement names a file that is not open. R1 -> its
+* ddname. Says so on the console and in the job log, and ends.
+COBNOP   BALR  12,0
+         USING *,12
+         MVC   NOPDD(8),0(1)
+         WTO   MF=(E,NOPWTO)
+         ABEND 35
+         DROP  12
+NOPWTO   DC    0F'0',AL2(NOPEND-NOPWTO),XL2'8000'
+         DC    C'COBC370: FILE IS NOT OPEN, DD '
+NOPDD    DC    CL8' '
+NOPEND   DC    AL2(0,32)           descriptor and routing codes: 11
 *
 * COBWTO -- DISPLAY UPON CONSOLE. R1 -> A(text), A(halfword length).
 * The text goes into a WTO list whose length halfword is set

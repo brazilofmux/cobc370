@@ -50,6 +50,12 @@ T0002    DS    0H
          MVC   D0003(19),S0002     literal move, space padded
 T0003    DS    0H
 * WRITE PRT-REC
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0036
+         LA    1,=CL8'PRTFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0036    DS    0H
          LA    1,1001              AFTER
          STH   1,FP000Q            this line's request
          LA    1,FP000P
@@ -67,6 +73,12 @@ T0005    DS    0H
          MVC   D0003(19),S0003     literal move, space padded
 T0006    DS    0H
 * WRITE PRT-REC
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0037
+         LA    1,=CL8'PRTFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0037    DS    0H
          LA    1,1                 AFTER
          STH   1,FP000Q            this line's request
          LA    1,FP000P
@@ -84,6 +96,12 @@ T0008    DS    0H
          MVC   D0003(19),S0004     literal move, space padded
 T0009    DS    0H
 * WRITE PRT-REC
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0038
+         LA    1,=CL8'PRTFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0038    DS    0H
          LA    1,2                 AFTER
          STH   1,FP000Q            this line's request
          LA    1,FP000P
@@ -101,6 +119,12 @@ T0011    DS    0H
          MVC   D0003(19),S0005     literal move, space padded
 T0012    DS    0H
 * WRITE PRT-REC
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0039
+         LA    1,=CL8'PRTFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0039    DS    0H
          LA    1,3                 AFTER
          STH   1,FP000Q            this line's request
          LA    1,FP000P
@@ -118,6 +142,12 @@ T0014    DS    0H
          MVC   D0003(19),S0006     literal move, space padded
 T0015    DS    0H
 * WRITE PRT-REC
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0040
+         LA    1,=CL8'PRTFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0040    DS    0H
          LA    1,0                 AFTER
          STH   1,FP000Q            this line's request
          LA    1,FP000P
@@ -135,6 +165,12 @@ T0017    DS    0H
          MVC   D0003(19),S0007     literal move, space padded
 T0018    DS    0H
 * WRITE PRT-REC
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0041
+         LA    1,=CL8'PRTFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0041    DS    0H
          LA    1,5                 AFTER
          STH   1,FP000Q            this line's request
          LA    1,FP000P
@@ -152,6 +188,12 @@ T0020    DS    0H
          MVC   D0003(19),S0008     literal move, space padded
 T0021    DS    0H
 * WRITE PRT-REC
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0042
+         LA    1,=CL8'PRTFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0042    DS    0H
          LA    1,1                 BEFORE
          LCR   1,1                 negative marks a BEFORE
          STH   1,FP000Q            this line's request
@@ -170,6 +212,12 @@ T0023    DS    0H
          MVC   D0003(19),S0009     literal move, space padded
 T0024    DS    0H
 * WRITE PRT-REC
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0043
+         LA    1,=CL8'PRTFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0043    DS    0H
          LA    1,2                 BEFORE
          LCR   1,1                 negative marks a BEFORE
          STH   1,FP000Q            this line's request
@@ -188,6 +236,12 @@ T0026    DS    0H
          MVC   D0003(19),S0010     literal move, space padded
 T0027    DS    0H
 * WRITE PRT-REC
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0044
+         LA    1,=CL8'PRTFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0044    DS    0H
          LA    1,1                 AFTER
          STH   1,FP000Q            this line's request
          LA    1,FP000P
@@ -205,6 +259,12 @@ T0029    DS    0H
          MVC   D0003(19),S0011     literal move, space padded
 T0030    DS    0H
 * WRITE PRT-REC
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0045
+         LA    1,=CL8'PRTFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0045    DS    0H
          LA    1,5                 BEFORE
          LCR   1,1                 negative marks a BEFORE
          STH   1,FP000Q            this line's request
@@ -223,6 +283,12 @@ T0032    DS    0H
          MVC   D0003(19),S0012     literal move, space padded
 T0033    DS    0H
 * WRITE PRT-REC
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0046
+         LA    1,=CL8'PRTFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0046    DS    0H
          LA    1,1001              BEFORE
          LCR   1,1                 negative marks a BEFORE
          STH   1,FP000Q            this line's request
@@ -241,6 +307,12 @@ T0035    DS    0H
          MVC   D0003(19),S0013     literal move, space padded
 T0036    DS    0H
 * WRITE PRT-REC
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0047
+         LA    1,=CL8'PRTFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0047    DS    0H
          LA    1,1013              BEFORE
          LCR   1,1                 negative marks a BEFORE
          STH   1,FP000Q            this line's request
@@ -259,6 +331,12 @@ T0038    DS    0H
          MVC   D0003(19),S0014     literal move, space padded
 T0039    DS    0H
 * WRITE PRT-REC
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0048
+         LA    1,=CL8'PRTFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0048    DS    0H
          LA    1,7                 AFTER
          STH   1,FP000Q            this line's request
          LA    1,FP000P
@@ -276,6 +354,12 @@ T0041    DS    0H
          MVC   D0003(19),S0015     literal move, space padded
 T0042    DS    0H
 * WRITE PRT-REC
+         TM    FD000+48,X'10'      is the file open?
+         BO    L0049
+         LA    1,=CL8'PRTFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0049    DS    0H
          LA    1,1                 AFTER
          STH   1,FP000Q            this line's request
          LA    1,FP000P
@@ -290,22 +374,19 @@ T0044    DS    0H
 * OPEN INPUT RAW-FILE
          OPEN  (FD001,INPUT)
          TM    FD001+48,X'10'      DCBOFLGS: did it open?
-         BO    L0036
+         BO    L0050
          WTO   'COBC370: OPEN FAILED, DD PRTFILE',ROUTCDE=11
          ABEND 35
-         B     L0037
-L0036    DS    0H
-L0037    DS    0H
-         BALR  12,0                a new code block: the paragraph is l
-B0001    EQU   *
-         USING B0001,12
+         B     L0051
+L0050    DS    0H
+L0051    DS    0H
 T0045    DS    0H
 * PERFORM READ-ONE
-L0038    DS    0H
+L0052    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0008(1),S0016      alphanumeric compare
-         BE    L0039
+         BE    L0053
          L     14,X0000            what the exit cell holds
          ST    14,SV0001           kept for the return
          LA    15,R0001            return here
@@ -313,15 +394,18 @@ L0038    DS    0H
          L     15,PA0000
          BR    15
 R0001    DS    0H
-         L     12,CB0001           this block's base again
+         L     12,CB0000           this block's base again
          DROP  8
          L     15,SV0001           what the cell held before
          ST    15,X0000
-         B     L0038
-L0039    DS    0H
+         B     L0052
+L0053    DS    0H
 T0046    DS    0H
 * CLOSE RAW-FILE
          CLOSE (FD001)
+         BALR  12,0                a new code block: the paragraph is l
+B0001    EQU   *
+         USING B0001,12
 T0047    DS    0H
 * STOP RUN
          L     15,VTERM            close anything the runtime opened
@@ -335,6 +419,12 @@ B0002    EQU   *
          USING B0002,12
 T0048    DS    0H
 * READ RAW-FILE
+         TM    FD001+48,X'10'      is the file open?
+         BO    L0054
+         LA    1,=CL8'PRTFILE'
+         L     15,VNOP             no: say so and end
+         BALR  14,15               COBNOP
+L0054    DS    0H
          LA    1,L0029             this READ's AT END
          STCM  1,7,FD001+33        into DCBEODAD
          L     8,BL0000            base locator
@@ -382,32 +472,32 @@ T0054    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0001+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BE    L0040
+         BE    L0055
          LH    2,D0013
          CVD   2,DWK               binary -> packed
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0002+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BE    L0040
+         BE    L0055
          LH    2,D0013
          CVD   2,DWK               binary -> packed
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+14(2),K0003+14(2)  literal
          CP    WK0+13(3),WK1+14(2)  numeric compare
-         BE    L0040
+         BE    L0055
          LH    2,D0013
          CVD   2,DWK               binary -> packed
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+14(2),K0004+14(2)  literal
          CP    WK0+13(3),WK1+14(2)  numeric compare
-         BE    L0040
+         BE    L0055
          LH    2,D0013
          CVD   2,DWK               binary -> packed
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+14(2),K0005+14(2)  literal
          CP    WK0+13(3),WK1+14(2)  numeric compare
          BNE   L0032
-L0040    DS    0H
+L0055    DS    0H
          DROP  8
 T0055    DS    0H
 * DISPLAY
@@ -447,12 +537,12 @@ F0000    DS    0H                  fall-through when not performed
          L     14,4(13)            the caller's save area
          L     14,12(14)           where this program returns to
          CLI   0(14),X'0A'         an SVC 3: the system started it
-         BNE   L0041
+         BNE   L0056
          CLI   1(14),X'03'
-         BNE   L0041
+         BNE   L0056
          L     15,VTERM            close anything the runtime opened
          BALR  14,15
-L0041    DS    0H
+L0056    DS    0H
          L     13,4(13)            restore caller's save area
          LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0
@@ -471,6 +561,7 @@ PARM0002 DC    A(DSPBUF)
 LEN0002  DC    H'6'
 * work areas for decimal arithmetic
 DWK      DS    D                   CVD/CVB doubleword
+VNOP     DC    V(COBNOP)
 PWK1     DS    PL16
 PWK2     DS    PL16
 EDSRC    DS    PL16                ED source, sized to the selectors
@@ -688,7 +779,7 @@ D0014    DC    CL3' '              CODE-D edited, 3 chars
 COBRT    CSECT
          ENTRY COBDISP,COBTERM,COBWRL,COBDATE,COBACC,COBUPSI
          ENTRY COBADV,COBSTR,COBUNS,COBWTO,COBWTOR,COBADT,COBMVL
-         ENTRY COBDCAL,COBCANC
+         ENTRY COBDCAL,COBCANC,COBNOP
 *
 * COBDISP -- write one line to SYSOUT.
 *   R1 -> A(text), A(halfword length).  Opens SYSOUT on demand.
@@ -1446,6 +1537,19 @@ UNSPAD   MVC   1(0,14),0(14)       executed: propagate the space
 UNSZER   MVC   0(0,14),UNSZ        executed
 UNSZ     DC    18C'0'
 RTSAVE9  DS    18F
+*
+* COBNOP -- a statement names a file that is not open. R1 -> its
+* ddname. Says so on the console and in the job log, and ends.
+COBNOP   BALR  12,0
+         USING *,12
+         MVC   NOPDD(8),0(1)
+         WTO   MF=(E,NOPWTO)
+         ABEND 35
+         DROP  12
+NOPWTO   DC    0F'0',AL2(NOPEND-NOPWTO),XL2'8000'
+         DC    C'COBC370: FILE IS NOT OPEN, DD '
+NOPDD    DC    CL8' '
+NOPEND   DC    AL2(0,32)           descriptor and routing codes: 11
 *
 * COBWTO -- DISPLAY UPON CONSOLE. R1 -> A(text), A(halfword length).
 * The text goes into a WTO list whose length halfword is set
