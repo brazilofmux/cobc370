@@ -7,7 +7,24 @@ names the cobc370 commit it was built from, so `git log` between two
 entries has the detail. Tests: how many compile on the guest byte-identical
 to the host compiler, which is what the port sweep checks.
 
-## Unreleased
+## 2026-12-28 -- the 1974 standard, checked against the validation suite
+
+`35bf5e6`, SHA256 `bbd183b49acb1421…`, 770,160 bytes, 254 tests.
+COBC370.aws SHA256 `0f3c47b311862faf…`, 769,767 bytes.
+
+Worth taking if you use VSAM files or tables: the entries in bold are
+statements that gave a wrong answer without a message. The compiler has
+been put through the CCVS programs for the Nucleus, tables, files, SORT,
+the Report Writer, COPY and CALL on MVS, and against IKFCBL00 with
+programs written at random. The CCVS programs that still fail test
+COBOL-85, the ASCII sequence, or a limit the manual lists.
+
+Results that may change in a program that worked: a numeric literal moved
+to a longer `PIC X` item is no longer padded with zeros on the left; a
+numeric item moved to a group is copied byte for byte; `LINAGE` puts out
+the first page's top margin; and a record with a `COMP` item that has P
+in its PICTURE may be shorter. Each is the standard's rule and, but for
+`LINAGE`, which it does not have, IKFCBL00's.
 
 - **Larger programs**, from Brian Holman's port of the Federal Service
   Directory: 16,384 data items (was 1,024), 24,576 statements or 49,152

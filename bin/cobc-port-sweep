@@ -44,9 +44,9 @@ PRT = os.path.expanduser(os.environ.get('TK5_PRT', '~/tk5/prt/prt00f.txt'))
 JOBCARD = ("//HERC01%s  JOB (TEST),'PORT SWEEP',CLASS=A,MSGCLASS=Z,\n"
            "//         USER=HERC01,PASSWORD=@HERC01PW@\n")
 
-def sh(*args, **kw):
+def sh(*args, ok=0, **kw):
     r = subprocess.run(args, capture_output=True, text=True, **kw)
-    if r.returncode != 0:
+    if r.returncode > ok or r.returncode < 0:
         sys.exit(f"failed: {' '.join(args)}\n{r.stderr}")
     return r.stdout
 
@@ -84,7 +84,7 @@ def main():
         if m in members: sys.exit(f'two tests would be member {m}')
         members.append(m)
         open(f'{WORK}/src/{m}', 'w').write(open(f).read())
-        sh(f'{REPO}/src/cobc370', f, '-I', f'{REPO}/tests', '-o', f'{WORK}/ref/{m}.asm')
+        sh(f'{REPO}/src/cobc370', f, '-I', f'{REPO}/tests', '-o', f'{WORK}/ref/{m}.asm', ok=4)   # 4: warnings
     for c in glob.glob(f'{REPO}/tests/*.cpy'):
         if os.path.basename(c).startswith('bad-'): continue
         m = os.path.basename(c)[:-4].upper()
@@ -149,8 +149,9 @@ RECEIVE INDATASET('HERC01.CBLSRC.XMIT') -
             jcl += step.format(k=k, m=m, lib=LOADLIB)
         open(f'{WORK}/sweep{j}.jcl', 'w').write(jcl)
         run_jcl(f'{WORK}/sweep{j}.jcl', f'{WORK}/sweep{j}.out')
-        ok = open(f'{WORK}/sweep{j}.out', encoding='latin-1').read().count('RC= 0000')
-        print(f'sweep{j}: {ok}/{len(chunk)} steps RC=0000')
+        ok = open(f'{WORK}/sweep{j}.out', encoding='latin-1').read()
+        ok = ok.count('RC= 0000') + ok.count('RC= 0004')
+        print(f'sweep{j}: {ok}/{len(chunk)} steps RC=0000 or 0004')
 
     ptpch = JOBCARD % 'P' + """\
 //PRT      EXEC PGM=IEBPTPCH,REGION=2048K
