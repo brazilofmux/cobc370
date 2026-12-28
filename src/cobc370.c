@@ -12608,6 +12608,7 @@ static long blk_start;          /* est_pc where it began */
 static int  para_block[MAXPARA];/* the block a paragraph starts, -1 not yet */
 static char used_pa[MAXPARA];   /* A(Pnnnn) cells wanted */
 static char used_cb[MAXBLOCK];  /* A(Bnnnn) cells wanted after returning */
+static char used_exit[MAXPARA];  /* shared pointers to local range exits */
 #define MAXSV 16384
 static unsigned char used_sv[MAXSV]; /* SVnnnn: a PERFORM site's saved exit cell */
 
@@ -12628,7 +12629,21 @@ static void emit_local_fullword(const char *label, const char *op, const char *v
  * THRU C where B performs C: the inner PERFORM's return, then the outer's,
  * each restored in turn (#35). Restoring the fall-through address instead
  * lost the outer return. R14 is free between statements. */
-static void perform_enter(const char *x, int r)
+/* Local range exits live at their paragraph ends. A PERFORM either has
+ * its own nearby pointer or uses a shared pointer for a crowded sentence. */
+static void load_range_exit(int range, int site)
+{
+    char b[48];
+    if (local_now && cur_block >= 0) {
+        snprintf(b, sizeof b, "14,QV%04d", site);
+    } else {
+        snprintf(b, sizeof b, "14,XA%04d", range);
+        used_exit[range] = 1;
+    }
+    asm_line("", "L", b, "the range exit cell address");
+}
+
+static void perform_enter(int range, int r)
 {
     char b[48];
     if (r < 0 || r >= MAXSV) limit("too many PERFORM sites");
@@ -12638,23 +12653,57 @@ static void perform_enter(const char *x, int r)
         snprintf(resume, sizeof resume, "QS%04d", r);
         asm_line("", "B", resume, "skip the PERFORM site's exit cell");
         emit_local_fullword(cell, "DS", "F", "the PERFORM site's saved exit");
+        char ptr[16], addr[24];
+        snprintf(ptr, sizeof ptr, "QV%04d", r);
+        snprintf(addr, sizeof addr, "A(X%04d)", range);
+        asm_line(ptr, "DC", addr, "pointer to the range's local exit");
+        est_pc += 4;                    /* another contiguous fullword */
         asm_line(resume, "DS", "0H", "");
     } else used_sv[r] = 1;
-    snprintf(b, sizeof b, "14,%s", x);      asm_line("", "L", b, "what the exit cell holds");
-    snprintf(b, sizeof b, "14,SV%04d", r);  asm_line("", "ST", b, "kept for the return");
+    if (local_procedure_cells) {
+        load_range_exit(range, r);
+        asm_line("", "L", "15,0(,14)", "what the exit cell holds");
+        snprintf(b, sizeof b, "15,SV%04d", r);
+    } else {
+        snprintf(b, sizeof b, "14,X%04d", range);
+        asm_line("", "L", b, "what the exit cell holds");
+        snprintf(b, sizeof b, "14,SV%04d", r);
+    }
+    asm_line("", "ST", b, "kept for the return");
     snprintf(b, sizeof b, "15,R%04d", r);   asm_line("", "LA", b, "return here");
-    snprintf(b, sizeof b, "15,%s", x);      asm_line("", "ST", b, "into the range's exit cell");
+    if (local_procedure_cells) snprintf(b, sizeof b, "15,0(,14)");
+    else                       snprintf(b, sizeof b, "15,X%04d", range);
+    asm_line("", "ST", b, "into the range's exit cell");
 }
 
-static void perform_return(const char *x, int r)
+static void perform_return(int range, int r)
 {
     char b[48];
+    if (local_procedure_cells) load_range_exit(range, r);
     snprintf(b, sizeof b, "15,SV%04d", r);  asm_line("", "L", b, "what the cell held before");
-    snprintf(b, sizeof b, "15,%s", x);      asm_line("", "ST", b, "");
+    if (local_procedure_cells) snprintf(b, sizeof b, "15,0(,14)");
+    else                       snprintf(b, sizeof b, "15,X%04d", range);
+    asm_line("", "ST", b, "");
     if (use_segs) {
         snprintf(b, sizeof b, "SEGCUR,%d", gen_segno);
         asm_line("", "MVI", b, "back in the performer's segment");
     }
+}
+
+static void emit_range_end(int range)
+{
+    char x[16], f[16], b[24];
+    snprintf(x, sizeof x, "X%04d", range);
+    snprintf(f, sizeof f, "F%04d", range);
+    asm_comment(" end of a PERFORM range: return through its cell");
+    snprintf(b, sizeof b, "15,%s", x);
+    asm_line("", "L", b, "");
+    asm_line("", "BR", "15", "");
+    if (local_procedure_cells) {
+        snprintf(b, sizeof b, "A(%s)", f);
+        emit_local_fullword(x, "DC", b, "the range's local exit");
+    }
+    asm_line(f, "DS", "0H", "fall-through when not performed");
 }
 
 static void start_block(const char *why)
@@ -12668,6 +12717,46 @@ static void start_block(const char *why)
     asm_line("", "USING", b, "");
     cur_block = nblock++;
     blk_start = est_pc;
+}
+
+/* Large procedures can exceed the shared constants region with text alone.
+ * Place procedure literals by their use, with one copy per code block. A
+ * branch skips the data without changing registers or the condition code. */
+static const char *procedure_literal(const char *text, int len, int pad)
+{
+    enum { LOCAL_TEXT_CACHE = 512 };
+    static struct { char bytes[MAXSCONST], label[16]; int len; } cache[LOCAL_TEXT_CACHE];
+    static int cache_block = -1, count;
+    static char label[16];
+    int length = len > pad ? len : pad;
+    if (!local_procedure_cells || cur_block < 0 || !length || length >= MAXSCONST)
+        return intern_str(text, len, pad);
+    char content[MAXSCONST];
+    memcpy(content, text, len);
+    memset(content + len, ' ', length - len);
+    content[length] = 0;
+    if (cache_block != cur_block) { cache_block = cur_block; count = 0; }
+    for (int i = 0; i < count; i++)
+        if (cache[i].len == length && !memcmp(cache[i].bytes, content, length))
+            return cache[i].label;
+    int occupied = (length + 1) & ~1;
+    if (est_pc - blk_start + 4 + occupied > 4000)
+        return intern_str(text, len, pad);
+    snprintf(label, sizeof label, "QT%04d", ++genlabel);
+    char target[24];
+    snprintf(target, sizeof target, "*+%d", 4 + occupied);
+    asm_line("", "B", target, "skip the inline text bytes");
+    long before = est_pc;
+    emit_split_dc(label, content, length, "inline literal");
+    est_pc = before + occupied;
+    asm_line("", "DS", "0H", "");
+    if (count < LOCAL_TEXT_CACHE) {
+        cache[count].len = length;
+        memcpy(cache[count].bytes, content, length);
+        snprintf(cache[count].label, sizeof cache[count].label, "%s", label);
+        count++;
+    }
+    return label;
 }
 
 /* Back into this block from somewhere else -- a PERFORM returning, a sort
@@ -12747,15 +12836,14 @@ static void gen_call_retcode(void)
 
 static void gen_call_range(int a, int b, int *nret)
 {
-    char x[16], r[16];
-    snprintf(x,  sizeof x,  "X%04d", b);
+    char r[16];
     snprintf(r,  sizeof r,  "R%04d", ++*nret);
-    perform_enter(x, *nret);
+    perform_enter(b, *nret);
     branch_para(a, "");
     asm_line(r, "DS", "0H", "");
     reload_block();
     reset_bases();
-    perform_return(x, *nret);
+    perform_return(b, *nret);
 }
 
 /* Branch mnemonics after CP or CLC, by relation and by sense. */
@@ -12850,10 +12938,10 @@ static void compare_varying(const Node *L, const Node *R, int n)
             if (n >= MAXTOK) die("ALL literal compared against an item wider than the token buffer");
             for (int k = 0; k < n; k++) all[k] = R->lit[k % R->litlen];
             all[n] = 0;
-            lit = intern_str(all, n, n);
-        } else if (R->fig == FIG_ALL) lit = intern_str(R->lit, 1, 1);
+            lit = procedure_literal(all, n, n);
+        } else if (R->fig == FIG_ALL) lit = procedure_literal(R->lit, 1, 1);
         else if (R->fig) lit = fig_run(R->fig);
-        else { lit = intern_str(R->lit, R->litlen, R->litlen); rn = R->litlen; }
+        else { lit = procedure_literal(R->lit, R->litlen, R->litlen); rn = R->litlen; }
     } else if (!string_compare_field(R, L)) die("mixed alphanumeric and numeric comparison is not implemented yet");
     for (int k = 0; k < 2; k++) {
         const Node *x = k ? R : L;
@@ -13116,7 +13204,7 @@ static void gen_cond(Cond *c, int label, int jump_if_true)
                  * that is equal compare spaces against the literal's tail. The
                  * condition code the branch below reads is then the whole
                  * comparison's. */
-                const char *sl = intern_str(R->lit, R->litlen, R->litlen);
+                const char *sl = procedure_literal(R->lit, R->litlen, R->litlen);
                 char lx[16]; snprintf(lx, sizeof lx, "L%04d", ++genlabel);
                 use_spcs = 1;
                 field_ref(ls, L->sub, n, 6, fl, sizeof fl);
@@ -13144,7 +13232,7 @@ static void gen_cond(Cond *c, int label, int jump_if_true)
                 int repeat = R->fig != FIG_NONE;
                 const char *literal = NULL;
                 if (repeat && R->fig != FIG_ALL) literal = fig_run(R->fig);
-                else if (R->litlen) literal = intern_str(R->lit, R->litlen, R->litlen);
+                else if (R->litlen) literal = procedure_literal(R->lit, R->litlen, R->litlen);
                 if (repeat && !literal) die("unknown figurative value in comparison");
                 field_ref_m(ls, L->sub, FR_RX, n, 2, fl, sizeof fl);
                 snprintf(b, sizeof b, "2,%s", fl);
@@ -13212,11 +13300,11 @@ static void gen_cond(Cond *c, int label, int jump_if_true)
                     if (n >= MAXTOK) die("ALL literal compared against an item wider than the token buffer");
                     for (int k = 0; k < n; k++) rep[k] = R->lit[k % R->litlen];
                     rep[n] = 0;
-                    sl = intern_str(rep, n, n);
+                    sl = procedure_literal(rep, n, n);
                 } else if (R->fig) {
                     sl = fig_run(R->fig);
                 } else {
-                    sl = intern_str(R->lit, R->litlen, n);
+                    sl = procedure_literal(R->lit, R->litlen, n);
                 }
                 field_ref(ls, L->sub, n, 6, fl, sizeof fl);
                 snprintf(b, sizeof b, "%s,%s", fl, sl);
@@ -13456,7 +13544,7 @@ static void emit_move(const Sym *d, Node *dsub, const Sym *sv, Node *ssub)
         } else if (dn > sn) {
             char z[24]; memset(z, '0', (size_t)(dn - sn)); z[dn - sn] = 0;
             field_ref(d, dsub, dn - sn, 6, fd, sizeof fd);
-            snprintf(bb, sizeof bb, "%s,%s", fd, intern_str(z, dn - sn, dn - sn));
+            snprintf(bb, sizeof bb, "%s,%s", fd, procedure_literal(z, dn - sn, dn - sn));
             asm_line("", "MVC", bb, "leading zeros");
             field_ref_m(sv, ssub, FR_SS_NOLEN, sn, 7, fs, sizeof fs);
             /* Finding the sender's element can displace a direct receiver. */
@@ -14652,7 +14740,9 @@ static long sentence_cells(int i, int calls)
     for (int k = i; k < nstmt; k++) {
         if (k > i && (stmts[k]->new_sentence || stmts[k]->op == ST_PARA)) break;
         if (stmts[k]->op == ST_LABEL) continue;
-        n += stmts[k]->op == ST_PERFORM ? 40 : 7;
+        /* A local range exit adds a pointer and one load on both the
+         * entry and return paths. Budget these with the saved exit cell. */
+        n += stmts[k]->op == ST_PERFORM ? 52 : 7;
         if (calls && stmts[k]->op == ST_CALL) n += 4 * stmts[k]->ndop + 15;
     }
     return n;
@@ -14739,6 +14829,7 @@ static void generate(void)
     for (int k = 0; k < MAXPARA; k++) para_block[k] = -1;
     memset(used_pa, 0, sizeof used_pa); memset(used_sv, 0, sizeof used_sv);
     memset(used_cb, 0, sizeof used_cb);
+    memset(used_exit, 0, sizeof used_exit);
     /* The constants region, after all the code, on R11 and R10 for good. */
     asm_line("", "B", "PRO001", "");
     asm_line("PROCON", "DC", "A(COBCON)", "");
@@ -14925,12 +15016,7 @@ static void generate(void)
             if (st->line > 32767) linetab_wide = 1;
         }
         if (st->op == ST_PARA && cur_para >= 0 && paras[cur_para].is_range_end) {
-            char x[16], f[16];
-            snprintf(x, sizeof x, "X%04d", cur_para); snprintf(f, sizeof f, "F%04d", cur_para);
-            asm_comment(" end of a PERFORM range: return through its cell");
-            snprintf(b, sizeof b, "15,%s", x);  asm_line("", "L", b, "");
-            asm_line("", "BR", "15", "");
-            asm_line(f, "DS", "0H", "fall-through when not performed");
+            emit_range_end(cur_para);
             reset_bases();
         }
         for (int k = st->frz_first; k < st->frz_first + st->frz_n; k++) {
@@ -14994,7 +15080,7 @@ static void generate(void)
                 int n = snprintf(num, sizeof num, "%d", paras[st->dst].card);
                 asm_line("", "CLI", "TRCFLG,1", "READY TRACE in effect?");
                 asm_line("", "BNE", sk, "");
-                snprintf(b, sizeof b, "DSPBUF(%d),%s", n, intern_str(num, n, n));
+                snprintf(b, sizeof b, "DSPBUF(%d),%s", n, procedure_literal(num, n, n));
                 asm_line("", "MVC", b, "the card number");
                 snprintf(b, sizeof b, "1,%d", n); asm_line("", "LA", b, "");
                 asm_line("", "STH", "1,EXLEN", "");
@@ -17100,9 +17186,8 @@ static void generate(void)
             break;
         }
         case ST_PERFORM: {
-            char p1[16], x[16], f[16], r[16], lt[16], le[16], pt[16];
+            char p1[16], f[16], r[16], lt[16], le[16], pt[16];
             snprintf(p1, sizeof p1, "P%04d", st->dst);
-            snprintf(x,  sizeof x,  "X%04d", st->src);
             snprintf(f,  sizeof f,  "F%04d", st->src);
             snprintf(pt, sizeof pt, "PT%03d", i);
             if (!strcmp(st->para, st->thru)) snprintf(b, sizeof b, " PERFORM %s", st->para);
@@ -17134,12 +17219,12 @@ static void generate(void)
                     gen_cond(st->acond3, lr3, 1);
                 }
                 snprintf(r, sizeof r, "R%04d", ++nret);
-                perform_enter(x, nret);
+                perform_enter(st->src, nret);
                 branch_para(st->dst, "");
                 asm_line(r, "DS", "0H", "");
                 reload_block();
                 reset_bases();
-                perform_return(x, nret);
+                perform_return(st->src, nret);
                 if (st->vary3_sym >= 0) {
                     emit_set_from_expr(syms[st->vary3_sym], st->vary3_by, 1);
                     asm_line("", "B", s3, "");
@@ -17181,12 +17266,12 @@ static void generate(void)
             }
 
             snprintf(r, sizeof r, "R%04d", ++nret);
-            perform_enter(x, nret);
+            perform_enter(st->src, nret);
             branch_para(st->dst, "");
             asm_line(r, "DS", "0H", "");
             reload_block();
             reset_bases();
-            perform_return(x, nret);
+            perform_return(st->src, nret);
 
             if (st->vary_sym >= 0)
                 emit_set_from_expr(syms[st->vary_sym], st->vary_by, 1);
@@ -17419,7 +17504,7 @@ static void generate(void)
                 asm_line("", "MVC", b, "the program name");
             } else {
                 int n = (int)strlen(st->para);
-                snprintf(b, sizeof b, "DYNNAME(%d),%s", n, intern_str(st->para, n, n));
+                snprintf(b, sizeof b, "DYNNAME(%d),%s", n, procedure_literal(st->para, n, n));
                 asm_line("", "MVC", b, "the program name");
             }
             asm_line("", "LA", "1,DYNPARM", "");
@@ -17474,7 +17559,7 @@ static void generate(void)
             if (st->varying) { gen_display_varying(st); st->litlen = 0; ++ndlit; break; }
             for (int k = 0; k < st->ndop; k++) {
                 if (st->dop[k].sym < 0) {
-                    const char *sl = intern_str(st->dop[k].lit, st->dop[k].litlen,
+                    const char *sl = procedure_literal(st->dop[k].lit, st->dop[k].litlen,
                                                 st->dop[k].litlen);
                     snprintf(b, sizeof b, "DSPBUF+%d(%d),%s", off, st->dop[k].litlen, sl);
                     asm_line("", "MVC", b, "");
@@ -17579,7 +17664,7 @@ static void generate(void)
                     field_ref_m(syms[d->sym], d->sub, FR_RX, d->litlen, reg, fr, sizeof fr);
                     snprintf(b, sizeof b, "%d,%s", reg, fr);
                 } else if (d->lit[0] || !d->part_off) {
-                    snprintf(b, sizeof b, "%d,%s", reg, intern_str(d->lit, d->litlen, d->litlen));
+                    snprintf(b, sizeof b, "%d,%s", reg, procedure_literal(d->lit, d->litlen, d->litlen));
                 } else {
                     snprintf(b, sizeof b, "%d,TF%04d%c", reg, i, k ? 'T' : 'F');
                 }
@@ -17667,7 +17752,7 @@ static void generate(void)
                 }
                 if (d->sym < 0) {
                     asm_line("", "L", "1,EXCUR", "");
-                    snprintf(b, sizeof b, "0(%d,1),%s", d->litlen, intern_str(d->lit, d->litlen, d->litlen));
+                    snprintf(b, sizeof b, "0(%d,1),%s", d->litlen, procedure_literal(d->lit, d->litlen, d->litlen));
                     asm_line("", "MVC", b, "a literal");
                     snprintf(b, sizeof b, "1,%d(,1)", d->litlen); asm_line("", "LA", b, "");
                     asm_line("", "ST", "1,EXCUR", "");
@@ -17693,7 +17778,7 @@ static void generate(void)
                     asm_line("", "BNE", chg, "");
                     if (!named) {
                         asm_line("", "L", "1,EXCUR", "");
-                        snprintf(b, sizeof b, "0(%d,1),%s", d->part_len, intern_str("", 0, d->part_len));
+                        snprintf(b, sizeof b, "0(%d,1),%s", d->part_len, procedure_literal("", 0, d->part_len));
                         asm_line("", "MVC", b, "unchanged: blanks in its place");
                         snprintf(b, sizeof b, "1,%d(,1)", d->part_len); asm_line("", "LA", b, "");
                         asm_line("", "ST", "1,EXCUR", "");
@@ -17725,7 +17810,7 @@ static void generate(void)
                     char nm[140];
                     int nl = snprintf(nm, sizeof nm, "%s = ", d->lit);
                     asm_line("", "L", "1,EXCUR", "");
-                    snprintf(b, sizeof b, "0(%d,1),%s", nl, intern_str(nm, nl, nl));
+                    snprintf(b, sizeof b, "0(%d,1),%s", nl, procedure_literal(nm, nl, nl));
                     asm_line("", "MVC", b, "the name");
                     snprintf(b, sizeof b, "1,%d(,1)", nl); asm_line("", "LA", b, "");
                     asm_line("", "ST", "1,EXCUR", "");
@@ -17947,7 +18032,7 @@ static void generate(void)
                          * behind, so the pattern carries across. A unit longer
                          * than the item is simply cut. */
                         ul = st->litlen < dn ? st->litlen : dn;
-                        snprintf(b, sizeof b, "0(%d,1),%s", ul, intern_str(st->lit, ul, ul));
+                        snprintf(b, sizeof b, "0(%d,1),%s", ul, procedure_literal(st->lit, ul, ul));
                         asm_line("", "MVC", b, "the unit");
                     } else {
                         snprintf(b, sizeof b, "0(1),%s", fig_byte(st->fig));
@@ -18033,7 +18118,7 @@ static void generate(void)
                         memset(pad, '0', dn - sn);
                         memcpy(pad + dn - sn, st->lit, sn);
                     }
-                    const char *sl = intern_str(pad, dn, dn);
+                    const char *sl = procedure_literal(pad, dn, dn);
                     char fd[64];
                     need_sym_base(d);
                     field_ref(d, st->dsub, dn, 6, fd, sizeof fd);
@@ -18048,7 +18133,7 @@ static void generate(void)
                     tmp.is_alpha = 1; tmp.bytes = tmp.elem = st->litlen;
                     tmp.occ_parent = tmp.gparent = tmp.index_sym = tmp.askey_sym = tmp.odo_dep = -1;
                     tmp.fd_file = tmp.redef_from = tmp.redef_cap = tmp.parent = -1;
-                    snprintf(tmp.label, sizeof tmp.label, "%s", intern_str(st->lit, st->litlen, st->litlen));
+                    snprintf(tmp.label, sizeof tmp.label, "%s", procedure_literal(st->lit, st->litlen, st->litlen));
                     snprintf(tmp.name, sizeof tmp.name, "literal");
                     gen_move_alpha(d, st->dsub, &tmp, NULL);
                     break;
@@ -18063,7 +18148,7 @@ static void generate(void)
                         snprintf(b, sizeof b, "1,%s", fd);
                         asm_line("", "LA", b, "long literal MOVE destination");
                         if (st->litlen) {
-                            const char *sl = intern_str(st->lit, st->litlen, st->litlen);
+                            const char *sl = procedure_literal(st->lit, st->litlen, st->litlen);
                             snprintf(b, sizeof b, "0(%d,1),%s", st->litlen, sl);
                             asm_line("", "MVC", b, "copy only the literal bytes");
                             snprintf(b, sizeof b, "1,%d(,1)", st->litlen);
@@ -18086,7 +18171,7 @@ static void generate(void)
                         for (int i = 0; i < d->masklen; i++)
                             if (d->mask[i]) img[i] = (char)host_from_ebcdic(d->mask[i]);
                         img[d->masklen] = 0;
-                        sl = intern_str(img, d->masklen, dn);
+                        sl = procedure_literal(img, d->masklen, dn);
                     } else if (d->just) {
                         /* A literal is a compile-time string, so JUSTIFIED
                          * costs nothing at run time: pad it on the left, and
@@ -18098,8 +18183,8 @@ static void generate(void)
                             memset(pad, ' ', dn - sn);
                             memcpy(pad + dn - sn, st->lit, sn);
                         }
-                        sl = intern_str(pad, dn, dn);
-                    } else sl = intern_str(st->lit, st->litlen, dn);
+                        sl = procedure_literal(pad, dn, dn);
+                    } else sl = procedure_literal(st->lit, st->litlen, dn);
                     char fd[64];
                     field_ref(d, st->dsub, dn, 6, fd, sizeof fd);
                     snprintf(b, sizeof b, "%s,%s", fd, sl);
@@ -18187,7 +18272,7 @@ static void generate(void)
                     zero_pad(st->immdigits, d->digits, z, sizeof z);
                     need_sym_base(d);
                     field_ref(d, st->dsub, d->digits, 6, fd, sizeof fd);
-                    snprintf(b, sizeof b, "%s,%s", fd, intern_str(z, d->digits, d->digits));
+                    snprintf(b, sizeof b, "%s,%s", fd, procedure_literal(z, d->digits, d->digits));
                     asm_line("", "MVC", b, "numeric literal as zoned digits");
                 } else if (st->imm) {
                     gen_load_imm(st->immdigits, "PWK1");
@@ -18305,14 +18390,7 @@ static void generate(void)
 
     free(order);
 
-    if (cur_para >= 0 && paras[cur_para].is_range_end) {
-        char x[16], f[16];
-        snprintf(x, sizeof x, "X%04d", cur_para); snprintf(f, sizeof f, "F%04d", cur_para);
-        asm_comment(" end of a PERFORM range: return through its cell");
-        snprintf(b, sizeof b, "15,%s", x);  asm_line("", "L", b, "");
-        asm_line("", "BR", "15", "");
-        asm_line(f, "DS", "0H", "fall-through when not performed");
-    }
+    if (cur_para >= 0 && paras[cur_para].is_range_end) emit_range_end(cur_para);
     /* Nothing says what follows the last statement. IKFCBL00's goes back to
      * the caller, as GOBACK does, and from a main program that ends the run. */
     asm_comment(" end of the Procedure Division: an implicit GOBACK");
@@ -18477,7 +18555,13 @@ static void generate(void)
         if (!paras[i].is_range_end) continue;
         char x[16], f[16];
         snprintf(x, sizeof x, "X%04d", i); snprintf(f, sizeof f, "F%04d", i);
-        snprintf(b, sizeof b, "A(%s)", f);
+        if (local_procedure_cells) {
+            if (!used_exit[i]) continue;
+            snprintf(b, sizeof b, "A(%s)", x);
+            snprintf(x, sizeof x, "XA%04d", i);
+        } else {
+            snprintf(b, sizeof b, "A(%s)", f);
+        }
         asm_line(x, "DC", b, paras[i].name);
     }
 

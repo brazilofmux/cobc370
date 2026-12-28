@@ -39,11 +39,13 @@ T0000    DS    0H
 * PERFORM P001 THRU P040-X
          B     QS0001              skip the PERFORM site's exit cell
 SV0001   DS    F                   the PERFORM site's saved exit
+QV0001   DC    A(X0082)            pointer to the range's local exit
 QS0001   DS    0H
-         L     14,X0082            what the exit cell holds
-         ST    14,SV0001           kept for the return
+         L     14,QV0001           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0001           kept for the return
          LA    15,R0001            return here
-         ST    15,X0082            into the range's exit cell
+         ST    15,0(,14)           into the range's exit cell
          L     15,QP0047
          BR    15
 QP0047   DC    A(P0003)            local paragraph address
@@ -56,8 +58,9 @@ QB0048   EQU   *
          B     QR0048              skip the local block locator
 QC0048   DC    A(B0001)            local block locator
 QR0048   DS    0H
+         L     14,QV0001           the range exit cell address
          L     15,SV0001           what the cell held before
-         ST    15,X0082
+         ST    15,0(,14)
 T0001    DS    0H
 * IF
          L     8,BL0000            base locator
@@ -70,365 +73,425 @@ T0001    DS    0H
          BNE   L0001
 T0002    DS    0H
 * PERFORM P001 THRU P001-X
-         L     14,X0004            what the exit cell holds
-         ST    14,SV0002           kept for the return
+         L     14,XA0004           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0002           kept for the return
          LA    15,R0002            return here
-         ST    15,X0004            into the range's exit cell
+         ST    15,0(,14)           into the range's exit cell
          L     15,PA0003
          BR    15
 R0002    DS    0H
          L     12,CB0001           this block's base again
          DROP  8
+         L     14,XA0004           the range exit cell address
          L     15,SV0002           what the cell held before
-         ST    15,X0004
+         ST    15,0(,14)
 T0003    DS    0H
 * PERFORM P002 THRU P002-X
-         L     14,X0006            what the exit cell holds
-         ST    14,SV0003           kept for the return
+         L     14,XA0006           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0003           kept for the return
          LA    15,R0003            return here
-         ST    15,X0006            into the range's exit cell
+         ST    15,0(,14)           into the range's exit cell
          L     15,PA0005
          BR    15
 R0003    DS    0H
          L     12,CB0001           this block's base again
+         L     14,XA0006           the range exit cell address
          L     15,SV0003           what the cell held before
-         ST    15,X0006
+         ST    15,0(,14)
 T0004    DS    0H
 * PERFORM P003 THRU P003-X
-         L     14,X0008            what the exit cell holds
-         ST    14,SV0004           kept for the return
+         L     14,XA0008           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0004           kept for the return
          LA    15,R0004            return here
-         ST    15,X0008            into the range's exit cell
+         ST    15,0(,14)           into the range's exit cell
          L     15,PA0007
          BR    15
 R0004    DS    0H
          L     12,CB0001           this block's base again
+         L     14,XA0008           the range exit cell address
          L     15,SV0004           what the cell held before
-         ST    15,X0008
+         ST    15,0(,14)
 T0005    DS    0H
 * PERFORM P004 THRU P004-X
-         L     14,X0010            what the exit cell holds
-         ST    14,SV0005           kept for the return
+         L     14,XA0010           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0005           kept for the return
          LA    15,R0005            return here
-         ST    15,X0010            into the range's exit cell
+         ST    15,0(,14)           into the range's exit cell
          L     15,PA0009
          BR    15
 R0005    DS    0H
          L     12,CB0001           this block's base again
+         L     14,XA0010           the range exit cell address
          L     15,SV0005           what the cell held before
-         ST    15,X0010
+         ST    15,0(,14)
 T0006    DS    0H
 * PERFORM P005 THRU P005-X
-         L     14,X0012            what the exit cell holds
-         ST    14,SV0006           kept for the return
+         L     14,XA0012           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0006           kept for the return
          LA    15,R0006            return here
-         ST    15,X0012            into the range's exit cell
+         ST    15,0(,14)           into the range's exit cell
          L     15,PA0011
          BR    15
 R0006    DS    0H
          L     12,CB0001           this block's base again
+         L     14,XA0012           the range exit cell address
          L     15,SV0006           what the cell held before
-         ST    15,X0012
+         ST    15,0(,14)
 T0007    DS    0H
 * PERFORM P006 THRU P006-X
-         L     14,X0014            what the exit cell holds
-         ST    14,SV0007           kept for the return
+         L     14,XA0014           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0007           kept for the return
          LA    15,R0007            return here
-         ST    15,X0014            into the range's exit cell
+         ST    15,0(,14)           into the range's exit cell
          L     15,PA0013
          BR    15
 R0007    DS    0H
          L     12,CB0001           this block's base again
+         L     14,XA0014           the range exit cell address
          L     15,SV0007           what the cell held before
-         ST    15,X0014
+         ST    15,0(,14)
 T0008    DS    0H
 * PERFORM P007 THRU P007-X
-         L     14,X0016            what the exit cell holds
-         ST    14,SV0008           kept for the return
+         L     14,XA0016           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0008           kept for the return
          LA    15,R0008            return here
-         ST    15,X0016            into the range's exit cell
+         ST    15,0(,14)           into the range's exit cell
          L     15,PA0015
          BR    15
 R0008    DS    0H
          L     12,CB0001           this block's base again
+         L     14,XA0016           the range exit cell address
          L     15,SV0008           what the cell held before
-         ST    15,X0016
+         ST    15,0(,14)
 T0009    DS    0H
 * PERFORM P008 THRU P008-X
-         L     14,X0018            what the exit cell holds
-         ST    14,SV0009           kept for the return
+         L     14,XA0018           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0009           kept for the return
          LA    15,R0009            return here
-         ST    15,X0018            into the range's exit cell
+         ST    15,0(,14)           into the range's exit cell
          L     15,PA0017
          BR    15
 R0009    DS    0H
          L     12,CB0001           this block's base again
+         L     14,XA0018           the range exit cell address
          L     15,SV0009           what the cell held before
-         ST    15,X0018
+         ST    15,0(,14)
 T0010    DS    0H
 * PERFORM P009 THRU P009-X
-         L     14,X0020            what the exit cell holds
-         ST    14,SV0010           kept for the return
+         L     14,XA0020           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0010           kept for the return
          LA    15,R0010            return here
-         ST    15,X0020            into the range's exit cell
+         ST    15,0(,14)           into the range's exit cell
          L     15,PA0019
          BR    15
 R0010    DS    0H
          L     12,CB0001           this block's base again
+         L     14,XA0020           the range exit cell address
          L     15,SV0010           what the cell held before
-         ST    15,X0020
+         ST    15,0(,14)
 T0011    DS    0H
 * PERFORM P010 THRU P010-X
-         L     14,X0022            what the exit cell holds
-         ST    14,SV0011           kept for the return
+         L     14,XA0022           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0011           kept for the return
          LA    15,R0011            return here
-         ST    15,X0022            into the range's exit cell
+         ST    15,0(,14)           into the range's exit cell
          L     15,PA0021
          BR    15
 R0011    DS    0H
          L     12,CB0001           this block's base again
+         L     14,XA0022           the range exit cell address
          L     15,SV0011           what the cell held before
-         ST    15,X0022
+         ST    15,0(,14)
 T0012    DS    0H
 * PERFORM P011 THRU P011-X
-         L     14,X0024            what the exit cell holds
-         ST    14,SV0012           kept for the return
+         L     14,XA0024           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0012           kept for the return
          LA    15,R0012            return here
-         ST    15,X0024            into the range's exit cell
+         ST    15,0(,14)           into the range's exit cell
          L     15,PA0023
          BR    15
 R0012    DS    0H
          L     12,CB0001           this block's base again
+         L     14,XA0024           the range exit cell address
          L     15,SV0012           what the cell held before
-         ST    15,X0024
+         ST    15,0(,14)
 T0013    DS    0H
 * PERFORM P012 THRU P012-X
-         L     14,X0026            what the exit cell holds
-         ST    14,SV0013           kept for the return
+         L     14,XA0026           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0013           kept for the return
          LA    15,R0013            return here
-         ST    15,X0026            into the range's exit cell
+         ST    15,0(,14)           into the range's exit cell
          L     15,PA0025
          BR    15
 R0013    DS    0H
          L     12,CB0001           this block's base again
+         L     14,XA0026           the range exit cell address
          L     15,SV0013           what the cell held before
-         ST    15,X0026
+         ST    15,0(,14)
 T0014    DS    0H
 * PERFORM P013 THRU P013-X
-         L     14,X0028            what the exit cell holds
-         ST    14,SV0014           kept for the return
+         L     14,XA0028           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0014           kept for the return
          LA    15,R0014            return here
-         ST    15,X0028            into the range's exit cell
+         ST    15,0(,14)           into the range's exit cell
          L     15,PA0027
          BR    15
 R0014    DS    0H
          L     12,CB0001           this block's base again
+         L     14,XA0028           the range exit cell address
          L     15,SV0014           what the cell held before
-         ST    15,X0028
+         ST    15,0(,14)
 T0015    DS    0H
 * PERFORM P014 THRU P014-X
-         L     14,X0030            what the exit cell holds
-         ST    14,SV0015           kept for the return
+         L     14,XA0030           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0015           kept for the return
          LA    15,R0015            return here
-         ST    15,X0030            into the range's exit cell
+         ST    15,0(,14)           into the range's exit cell
          L     15,PA0029
          BR    15
 R0015    DS    0H
          L     12,CB0001           this block's base again
+         L     14,XA0030           the range exit cell address
          L     15,SV0015           what the cell held before
-         ST    15,X0030
+         ST    15,0(,14)
 T0016    DS    0H
 * PERFORM P015 THRU P015-X
-         L     14,X0032            what the exit cell holds
-         ST    14,SV0016           kept for the return
+         L     14,XA0032           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0016           kept for the return
          LA    15,R0016            return here
-         ST    15,X0032            into the range's exit cell
+         ST    15,0(,14)           into the range's exit cell
          L     15,PA0031
          BR    15
 R0016    DS    0H
          L     12,CB0001           this block's base again
+         L     14,XA0032           the range exit cell address
          L     15,SV0016           what the cell held before
-         ST    15,X0032
+         ST    15,0(,14)
 T0017    DS    0H
 * PERFORM P016 THRU P016-X
-         L     14,X0034            what the exit cell holds
-         ST    14,SV0017           kept for the return
+         L     14,XA0034           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0017           kept for the return
          LA    15,R0017            return here
-         ST    15,X0034            into the range's exit cell
+         ST    15,0(,14)           into the range's exit cell
          L     15,PA0033
          BR    15
 R0017    DS    0H
          L     12,CB0001           this block's base again
+         L     14,XA0034           the range exit cell address
          L     15,SV0017           what the cell held before
-         ST    15,X0034
+         ST    15,0(,14)
 T0018    DS    0H
 * PERFORM P017 THRU P017-X
-         L     14,X0036            what the exit cell holds
-         ST    14,SV0018           kept for the return
+         L     14,XA0036           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0018           kept for the return
          LA    15,R0018            return here
-         ST    15,X0036            into the range's exit cell
+         ST    15,0(,14)           into the range's exit cell
          L     15,PA0035
          BR    15
 R0018    DS    0H
          L     12,CB0001           this block's base again
+         L     14,XA0036           the range exit cell address
          L     15,SV0018           what the cell held before
-         ST    15,X0036
+         ST    15,0(,14)
 T0019    DS    0H
 * PERFORM P018 THRU P018-X
-         L     14,X0038            what the exit cell holds
-         ST    14,SV0019           kept for the return
+         L     14,XA0038           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0019           kept for the return
          LA    15,R0019            return here
-         ST    15,X0038            into the range's exit cell
+         ST    15,0(,14)           into the range's exit cell
          L     15,PA0037
          BR    15
 R0019    DS    0H
          L     12,CB0001           this block's base again
+         L     14,XA0038           the range exit cell address
          L     15,SV0019           what the cell held before
-         ST    15,X0038
+         ST    15,0(,14)
 T0020    DS    0H
 * PERFORM P019 THRU P019-X
-         L     14,X0040            what the exit cell holds
-         ST    14,SV0020           kept for the return
+         L     14,XA0040           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0020           kept for the return
          LA    15,R0020            return here
-         ST    15,X0040            into the range's exit cell
+         ST    15,0(,14)           into the range's exit cell
          L     15,PA0039
          BR    15
 R0020    DS    0H
          L     12,CB0001           this block's base again
+         L     14,XA0040           the range exit cell address
          L     15,SV0020           what the cell held before
-         ST    15,X0040
+         ST    15,0(,14)
 T0021    DS    0H
 * PERFORM P020 THRU P020-X
-         L     14,X0042            what the exit cell holds
-         ST    14,SV0021           kept for the return
+         L     14,XA0042           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0021           kept for the return
          LA    15,R0021            return here
-         ST    15,X0042            into the range's exit cell
+         ST    15,0(,14)           into the range's exit cell
          L     15,PA0041
          BR    15
 R0021    DS    0H
          L     12,CB0001           this block's base again
+         L     14,XA0042           the range exit cell address
          L     15,SV0021           what the cell held before
-         ST    15,X0042
+         ST    15,0(,14)
 T0022    DS    0H
 * PERFORM P021 THRU P021-X
-         L     14,X0044            what the exit cell holds
-         ST    14,SV0022           kept for the return
+         L     14,XA0044           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0022           kept for the return
          LA    15,R0022            return here
-         ST    15,X0044            into the range's exit cell
+         ST    15,0(,14)           into the range's exit cell
          L     15,PA0043
          BR    15
 R0022    DS    0H
          L     12,CB0001           this block's base again
+         L     14,XA0044           the range exit cell address
          L     15,SV0022           what the cell held before
-         ST    15,X0044
+         ST    15,0(,14)
 T0023    DS    0H
 * PERFORM P022 THRU P022-X
-         L     14,X0046            what the exit cell holds
-         ST    14,SV0023           kept for the return
+         L     14,XA0046           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0023           kept for the return
          LA    15,R0023            return here
-         ST    15,X0046            into the range's exit cell
+         ST    15,0(,14)           into the range's exit cell
          L     15,PA0045
          BR    15
 R0023    DS    0H
          L     12,CB0001           this block's base again
+         L     14,XA0046           the range exit cell address
          L     15,SV0023           what the cell held before
-         ST    15,X0046
+         ST    15,0(,14)
 T0024    DS    0H
 * PERFORM P023 THRU P023-X
-         L     14,X0048            what the exit cell holds
-         ST    14,SV0024           kept for the return
+         L     14,XA0048           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0024           kept for the return
          LA    15,R0024            return here
-         ST    15,X0048            into the range's exit cell
+         ST    15,0(,14)           into the range's exit cell
          L     15,PA0047
          BR    15
 R0024    DS    0H
          L     12,CB0001           this block's base again
+         L     14,XA0048           the range exit cell address
          L     15,SV0024           what the cell held before
-         ST    15,X0048
+         ST    15,0(,14)
 T0025    DS    0H
 * PERFORM P024 THRU P024-X
-         L     14,X0050            what the exit cell holds
-         ST    14,SV0025           kept for the return
+         L     14,XA0050           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0025           kept for the return
          LA    15,R0025            return here
-         ST    15,X0050            into the range's exit cell
+         ST    15,0(,14)           into the range's exit cell
          L     15,PA0049
          BR    15
 R0025    DS    0H
          L     12,CB0001           this block's base again
+         L     14,XA0050           the range exit cell address
          L     15,SV0025           what the cell held before
-         ST    15,X0050
+         ST    15,0(,14)
 T0026    DS    0H
 * PERFORM P025 THRU P025-X
-         L     14,X0052            what the exit cell holds
-         ST    14,SV0026           kept for the return
+         L     14,XA0052           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0026           kept for the return
          LA    15,R0026            return here
-         ST    15,X0052            into the range's exit cell
+         ST    15,0(,14)           into the range's exit cell
          L     15,PA0051
          BR    15
 R0026    DS    0H
          L     12,CB0001           this block's base again
+         L     14,XA0052           the range exit cell address
          L     15,SV0026           what the cell held before
-         ST    15,X0052
+         ST    15,0(,14)
 T0027    DS    0H
 * PERFORM P026 THRU P026-X
-         L     14,X0054            what the exit cell holds
-         ST    14,SV0027           kept for the return
+         L     14,XA0054           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0027           kept for the return
          LA    15,R0027            return here
-         ST    15,X0054            into the range's exit cell
+         ST    15,0(,14)           into the range's exit cell
          L     15,PA0053
          BR    15
 R0027    DS    0H
          L     12,CB0001           this block's base again
+         L     14,XA0054           the range exit cell address
          L     15,SV0027           what the cell held before
-         ST    15,X0054
+         ST    15,0(,14)
 T0028    DS    0H
 * PERFORM P027 THRU P027-X
-         L     14,X0056            what the exit cell holds
-         ST    14,SV0028           kept for the return
+         L     14,XA0056           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0028           kept for the return
          LA    15,R0028            return here
-         ST    15,X0056            into the range's exit cell
+         ST    15,0(,14)           into the range's exit cell
          L     15,PA0055
          BR    15
 R0028    DS    0H
          L     12,CB0001           this block's base again
+         L     14,XA0056           the range exit cell address
          L     15,SV0028           what the cell held before
-         ST    15,X0056
+         ST    15,0(,14)
 T0029    DS    0H
 * PERFORM P028 THRU P028-X
-         L     14,X0058            what the exit cell holds
-         ST    14,SV0029           kept for the return
+         L     14,XA0058           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0029           kept for the return
          LA    15,R0029            return here
-         ST    15,X0058            into the range's exit cell
+         ST    15,0(,14)           into the range's exit cell
          L     15,PA0057
          BR    15
 R0029    DS    0H
          L     12,CB0001           this block's base again
+         L     14,XA0058           the range exit cell address
          L     15,SV0029           what the cell held before
-         ST    15,X0058
+         ST    15,0(,14)
 T0030    DS    0H
 * PERFORM P029 THRU P029-X
-         L     14,X0060            what the exit cell holds
-         ST    14,SV0030           kept for the return
+         L     14,XA0060           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0030           kept for the return
          LA    15,R0030            return here
-         ST    15,X0060            into the range's exit cell
+         ST    15,0(,14)           into the range's exit cell
          L     15,PA0059
          BR    15
 R0030    DS    0H
          L     12,CB0001           this block's base again
+         L     14,XA0060           the range exit cell address
          L     15,SV0030           what the cell held before
-         ST    15,X0060
+         ST    15,0(,14)
 T0031    DS    0H
 * PERFORM P030 THRU P030-X
-         L     14,X0062            what the exit cell holds
-         ST    14,SV0031           kept for the return
+         L     14,XA0062           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0031           kept for the return
          LA    15,R0031            return here
-         ST    15,X0062            into the range's exit cell
+         ST    15,0(,14)           into the range's exit cell
          L     15,PA0061
          BR    15
 R0031    DS    0H
          L     12,CB0001           this block's base again
+         L     14,XA0062           the range exit cell address
          L     15,SV0031           what the cell held before
-         ST    15,X0062
+         ST    15,0(,14)
 T0032    DS    0H
          B     L0002
 L0001    DS    0H
@@ -440,6 +503,9 @@ T0033    DS    0H
          ST    2,D0001
          DROP  8
 L0002    DS    0H
+         BALR  12,0                a new code block: the paragraph is l
+B0002    EQU   *
+         USING B0002,12
 T0034    DS    0H
 * PERFORM CALLER
          ZAP   WK0+15(1),K0002+15(1)  literal
@@ -452,11 +518,13 @@ L0109    DS    0H
          BNP   L0110
          B     QS0032              skip the PERFORM site's exit cell
 SV0032   DS    F                   the PERFORM site's saved exit
+QV0032   DC    A(X0001)            pointer to the range's local exit
 QS0032   DS    0H
-         L     14,X0001            what the exit cell holds
-         ST    14,SV0032           kept for the return
+         L     14,QV0032           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0032           kept for the return
          LA    15,R0032            return here
-         ST    15,X0001            into the range's exit cell
+         ST    15,0(,14)           into the range's exit cell
          L     15,QP0111
          BR    15
 QP0111   DC    A(P0001)            local paragraph address
@@ -465,12 +533,13 @@ R0032    DS    0H
 QB0112   EQU   *
          USING QB0112,12
          L     12,QC0112           this block's base again
-         USING B0001,12
+         USING B0002,12
          B     QR0112              skip the local block locator
-QC0112   DC    A(B0001)            local block locator
+QC0112   DC    A(B0002)            local block locator
 QR0112   DS    0H
+         L     14,QV0032           the range exit cell address
          L     15,SV0032           what the cell held before
-         ST    15,X0001
+         ST    15,0(,14)
          L     2,PT037
          BCTR  2,0
          ST    2,PT037
@@ -489,14 +558,14 @@ T0035    DS    0H
          MVC   D0004(9),EDWK+1     the edited result
 T0036    DS    0H
 * DISPLAY
-         MVC   DSPBUF+0(6),S0001
+         B     *+10                skip the inline text bytes
+QT0113   DC    CL6'TOTAL '         inline literal
+         DS    0H
+         MVC   DSPBUF+0(6),QT0113
          MVC   DSPBUF+6(9),D0004+0
          LA    1,PARM0001
          L     15,VDISP
          BALR  14,15
-         BALR  12,0                a new code block: the paragraph is l
-B0002    EQU   *
-         USING B0002,12
 T0037    DS    0H
 * MOVE A -> SHOW
          L     2,D0005
@@ -508,7 +577,10 @@ T0037    DS    0H
          MVC   D0004(9),EDWK+1     the edited result
 T0038    DS    0H
 * DISPLAY
-         MVC   DSPBUF+0(6),S0002
+         B     *+10                skip the inline text bytes
+QT0114   DC    CL6'CALLS '         inline literal
+         DS    0H
+         MVC   DSPBUF+0(6),QT0114
          MVC   DSPBUF+6(9),D0004+0
          LA    1,PARM0002
          L     15,VDISP
@@ -535,7 +607,10 @@ T0039    DS    0H
          BNE   L0003
 T0040    DS    0H
 * DISPLAY
-         MVC   DSPBUF+0(13),S0003
+         B     *+18                skip the inline text bytes
+QT0115   DC    CL13'BIGLOCAL PASS'  inline literal
+         DS    0H
+         MVC   DSPBUF+0(13),QT0115
          LA    1,PARM0003
          L     15,VDISP
          BALR  14,15
@@ -545,7 +620,10 @@ T0041    DS    0H
 L0003    DS    0H
 T0042    DS    0H
 * DISPLAY
-         MVC   DSPBUF+0(15),S0004
+         B     *+20                skip the inline text bytes
+QT0116   DC    CL15'BIGLOCAL FAILED'  inline literal
+         DS    0H
+         MVC   DSPBUF+0(15),QT0116
          LA    1,PARM0004
          L     15,VDISP
          BALR  14,15
@@ -3170,6 +3248,7 @@ T0079    DS    0H
 * end of a PERFORM range: return through its cell
          L     15,X0001
          BR    15
+X0001    DC    A(F0001)            the range's local exit
 F0001    DS    0H                  fall-through when not performed
          DROP  8
 * TICK.
@@ -3187,6 +3266,7 @@ T0080    DS    0H
 * end of a PERFORM range: return through its cell
          L     15,X0002
          BR    15
+X0002    DC    A(F0002)            the range's local exit
 F0002    DS    0H                  fall-through when not performed
          DROP  8
 * P001.
@@ -3207,37 +3287,40 @@ T0082    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT090
-L0113    DS    0H
+L0117    DS    0H
          DROP  8
          L     2,PT090
          LTR   2,2
-         BNP   L0114
+         BNP   L0118
          B     QS0033              skip the PERFORM site's exit cell
 SV0033   DS    F                   the PERFORM site's saved exit
+QV0033   DC    A(X0002)            pointer to the range's local exit
 QS0033   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0033           kept for the return
+         L     14,QV0033           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0033           kept for the return
          LA    15,R0033            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0115
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0119
          BR    15
-QP0115   DC    A(P0002)            local paragraph address
+QP0119   DC    A(P0002)            local paragraph address
 R0033    DS    0H
          BALR  12,0                addressing the local block locator
-QB0116   EQU   *
-         USING QB0116,12
-         L     12,QC0116           this block's base again
+QB0120   EQU   *
+         USING QB0120,12
+         L     12,QC0120           this block's base again
          USING B0014,12
-         B     QR0116              skip the local block locator
-QC0116   DC    A(B0014)            local block locator
-QR0116   DS    0H
+         B     QR0120              skip the local block locator
+QC0120   DC    A(B0014)            local block locator
+QR0120   DS    0H
+         L     14,QV0033           the range exit cell address
          L     15,SV0033           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          L     2,PT090
          BCTR  2,0
          ST    2,PT090
-         B     L0113
-L0114    DS    0H
+         B     L0117
+L0118    DS    0H
 T0083    DS    0H
 * PERFORM TICK
          ZAP   WK0+15(1),K0007+15(1)  literal
@@ -3249,7 +3332,7 @@ T0083    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-L0117    DS    0H
+L0121    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -3258,29 +3341,32 @@ L0117    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BH    L0118
+         BH    L0122
          B     QS0034              skip the PERFORM site's exit cell
 SV0034   DS    F                   the PERFORM site's saved exit
+QV0034   DC    A(X0002)            pointer to the range's local exit
 QS0034   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0034           kept for the return
+         L     14,QV0034           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0034           kept for the return
          LA    15,R0034            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0119
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0123
          BR    15
-QP0119   DC    A(P0002)            local paragraph address
+QP0123   DC    A(P0002)            local paragraph address
 R0034    DS    0H
          BALR  12,0                addressing the local block locator
-QB0120   EQU   *
-         USING QB0120,12
-         L     12,QC0120           this block's base again
+QB0124   EQU   *
+         USING QB0124,12
+         L     12,QC0124           this block's base again
          USING B0014,12
-         B     QR0120              skip the local block locator
-QC0120   DC    A(B0014)            local block locator
-QR0120   DS    0H
+         B     QR0124              skip the local block locator
+QC0124   DC    A(B0014)            local block locator
+QR0124   DS    0H
          DROP  8
+         L     14,QV0034           the range exit cell address
          L     15,SV0034           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          ZAP   WK0+15(1),K0007+15(1)  literal
          ZAP   PWK2(16),WK0+15(1)
          L     8,BL0000            base locator
@@ -3293,20 +3379,20 @@ QR0120   DS    0H
          DP    NTWK(16),K0008+10(6)
          ZAP   DWK(8),NTWK+10(6)   the remainder
          CP    DWK(8),K0009+10(6)
-         BNH   L0121
+         BNH   L0125
          SP    DWK(8),K0008+10(6)  into the signed range
-L0121    DS    0H
+L0125    DS    0H
          CP    DWK(8),K0010+10(6)
-         BNL   L0122
+         BNL   L0126
          AP    DWK(8),K0008+10(6)
-L0122    DS    0H
+L0126    DS    0H
          DROP  8
          CVB   2,DWK               packed -> binary
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-         B     L0117
-L0118    DS    0H
+         B     L0121
+L0122    DS    0H
          DROP  8
 T0084    DS    0H
 * IF
@@ -3325,150 +3411,162 @@ T0085    DS    0H
 L0005    DS    0H
 T0086    DS    0H
 * MOVE A -> F
+         B     *+6                 skip the inline text bytes
+QT0127   DC    CL1'A'              inline literal
+         DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0127     literal move, space padded
 T0087    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0128   DC    CL1'B'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0128     literal move, space padded
 T0088    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0129   DC    CL1'C'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0129     literal move, space padded
 T0089    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0130   DC    CL1'D'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0130     literal move, space padded
 T0090    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0127     literal move, space padded
 T0091    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0128     literal move, space padded
 T0092    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0129     literal move, space padded
 T0093    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0130     literal move, space padded
 T0094    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0127     literal move, space padded
 T0095    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0128     literal move, space padded
 T0096    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0129     literal move, space padded
 T0097    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0130     literal move, space padded
 T0098    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0127     literal move, space padded
 T0099    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0128     literal move, space padded
 T0100    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0129     literal move, space padded
 T0101    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0130     literal move, space padded
 T0102    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0127     literal move, space padded
 T0103    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0128     literal move, space padded
 T0104    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0129     literal move, space padded
 T0105    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0130     literal move, space padded
 T0106    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0127     literal move, space padded
 T0107    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0128     literal move, space padded
 T0108    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0129     literal move, space padded
 T0109    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0130     literal move, space padded
 T0110    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0127     literal move, space padded
 T0111    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0128     literal move, space padded
 T0112    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0129     literal move, space padded
 T0113    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0130     literal move, space padded
 T0114    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0127     literal move, space padded
 T0115    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0128     literal move, space padded
 T0116    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0129     literal move, space padded
 T0117    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0130     literal move, space padded
 T0118    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0127     literal move, space padded
 T0119    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0128     literal move, space padded
 T0120    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0129     literal move, space padded
 T0121    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0130     literal move, space padded
 T0122    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0127     literal move, space padded
 T0123    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0128     literal move, space padded
 T0124    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0129     literal move, space padded
 T0125    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0130     literal move, space padded
 T0126    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0127     literal move, space padded
 T0127    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0128     literal move, space padded
 T0128    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0129     literal move, space padded
 T0129    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0130     literal move, space padded
 T0130    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0127     literal move, space padded
 T0131    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0128     literal move, space padded
 T0132    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0129     literal move, space padded
 T0133    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0130     literal move, space padded
 T0134    DS    0H
 * ADD 1 -> TOT
          L     2,D0000
@@ -3490,6 +3588,7 @@ T0135    DS    0H
 * end of a PERFORM range: return through its cell
          L     15,X0004
          BR    15
+X0004    DC    A(F0004)            the range's local exit
 F0004    DS    0H                  fall-through when not performed
          DROP  8
 * P002.
@@ -3510,37 +3609,40 @@ T0137    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT148
-L0123    DS    0H
+L0131    DS    0H
          DROP  8
          L     2,PT148
          LTR   2,2
-         BNP   L0124
+         BNP   L0132
          B     QS0035              skip the PERFORM site's exit cell
 SV0035   DS    F                   the PERFORM site's saved exit
+QV0035   DC    A(X0002)            pointer to the range's local exit
 QS0035   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0035           kept for the return
+         L     14,QV0035           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0035           kept for the return
          LA    15,R0035            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0125
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0133
          BR    15
-QP0125   DC    A(P0002)            local paragraph address
+QP0133   DC    A(P0002)            local paragraph address
 R0035    DS    0H
          BALR  12,0                addressing the local block locator
-QB0126   EQU   *
-         USING QB0126,12
-         L     12,QC0126           this block's base again
+QB0134   EQU   *
+         USING QB0134,12
+         L     12,QC0134           this block's base again
          USING B0016,12
-         B     QR0126              skip the local block locator
-QC0126   DC    A(B0016)            local block locator
-QR0126   DS    0H
+         B     QR0134              skip the local block locator
+QC0134   DC    A(B0016)            local block locator
+QR0134   DS    0H
+         L     14,QV0035           the range exit cell address
          L     15,SV0035           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          L     2,PT148
          BCTR  2,0
          ST    2,PT148
-         B     L0123
-L0124    DS    0H
+         B     L0131
+L0132    DS    0H
 T0138    DS    0H
 * PERFORM TICK
          ZAP   WK0+15(1),K0007+15(1)  literal
@@ -3552,7 +3654,7 @@ T0138    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-L0127    DS    0H
+L0135    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -3561,29 +3663,32 @@ L0127    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BH    L0128
+         BH    L0136
          B     QS0036              skip the PERFORM site's exit cell
 SV0036   DS    F                   the PERFORM site's saved exit
+QV0036   DC    A(X0002)            pointer to the range's local exit
 QS0036   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0036           kept for the return
+         L     14,QV0036           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0036           kept for the return
          LA    15,R0036            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0129
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0137
          BR    15
-QP0129   DC    A(P0002)            local paragraph address
+QP0137   DC    A(P0002)            local paragraph address
 R0036    DS    0H
          BALR  12,0                addressing the local block locator
-QB0130   EQU   *
-         USING QB0130,12
-         L     12,QC0130           this block's base again
+QB0138   EQU   *
+         USING QB0138,12
+         L     12,QC0138           this block's base again
          USING B0016,12
-         B     QR0130              skip the local block locator
-QC0130   DC    A(B0016)            local block locator
-QR0130   DS    0H
+         B     QR0138              skip the local block locator
+QC0138   DC    A(B0016)            local block locator
+QR0138   DS    0H
          DROP  8
+         L     14,QV0036           the range exit cell address
          L     15,SV0036           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          ZAP   WK0+15(1),K0007+15(1)  literal
          ZAP   PWK2(16),WK0+15(1)
          L     8,BL0000            base locator
@@ -3596,20 +3701,20 @@ QR0130   DS    0H
          DP    NTWK(16),K0008+10(6)
          ZAP   DWK(8),NTWK+10(6)   the remainder
          CP    DWK(8),K0009+10(6)
-         BNH   L0131
+         BNH   L0139
          SP    DWK(8),K0008+10(6)  into the signed range
-L0131    DS    0H
+L0139    DS    0H
          CP    DWK(8),K0010+10(6)
-         BNL   L0132
+         BNL   L0140
          AP    DWK(8),K0008+10(6)
-L0132    DS    0H
+L0140    DS    0H
          DROP  8
          CVB   2,DWK               packed -> binary
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-         B     L0127
-L0128    DS    0H
+         B     L0135
+L0136    DS    0H
          DROP  8
 T0139    DS    0H
 * IF
@@ -3628,150 +3733,162 @@ T0140    DS    0H
 L0006    DS    0H
 T0141    DS    0H
 * MOVE A -> F
+         B     *+6                 skip the inline text bytes
+QT0141   DC    CL1'A'              inline literal
+         DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0141     literal move, space padded
 T0142    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0142   DC    CL1'B'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0142     literal move, space padded
 T0143    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0143   DC    CL1'C'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0143     literal move, space padded
 T0144    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0144   DC    CL1'D'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0144     literal move, space padded
 T0145    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0141     literal move, space padded
 T0146    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0142     literal move, space padded
 T0147    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0143     literal move, space padded
 T0148    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0144     literal move, space padded
 T0149    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0141     literal move, space padded
 T0150    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0142     literal move, space padded
 T0151    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0143     literal move, space padded
 T0152    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0144     literal move, space padded
 T0153    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0141     literal move, space padded
 T0154    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0142     literal move, space padded
 T0155    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0143     literal move, space padded
 T0156    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0144     literal move, space padded
 T0157    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0141     literal move, space padded
 T0158    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0142     literal move, space padded
 T0159    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0143     literal move, space padded
 T0160    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0144     literal move, space padded
 T0161    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0141     literal move, space padded
 T0162    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0142     literal move, space padded
 T0163    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0143     literal move, space padded
 T0164    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0144     literal move, space padded
 T0165    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0141     literal move, space padded
 T0166    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0142     literal move, space padded
 T0167    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0143     literal move, space padded
 T0168    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0144     literal move, space padded
 T0169    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0141     literal move, space padded
 T0170    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0142     literal move, space padded
 T0171    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0143     literal move, space padded
 T0172    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0144     literal move, space padded
 T0173    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0141     literal move, space padded
 T0174    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0142     literal move, space padded
 T0175    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0143     literal move, space padded
 T0176    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0144     literal move, space padded
 T0177    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0141     literal move, space padded
 T0178    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0142     literal move, space padded
 T0179    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0143     literal move, space padded
 T0180    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0144     literal move, space padded
 T0181    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0141     literal move, space padded
 T0182    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0142     literal move, space padded
 T0183    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0143     literal move, space padded
 T0184    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0144     literal move, space padded
 T0185    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0141     literal move, space padded
 T0186    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0142     literal move, space padded
 T0187    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0143     literal move, space padded
 T0188    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0144     literal move, space padded
 T0189    DS    0H
 * ADD 2 -> TOT
          L     2,D0000
@@ -3793,6 +3910,7 @@ T0190    DS    0H
 * end of a PERFORM range: return through its cell
          L     15,X0006
          BR    15
+X0006    DC    A(F0006)            the range's local exit
 F0006    DS    0H                  fall-through when not performed
          DROP  8
 * P003.
@@ -3813,37 +3931,40 @@ T0192    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT206
-L0133    DS    0H
+L0145    DS    0H
          DROP  8
          L     2,PT206
          LTR   2,2
-         BNP   L0134
+         BNP   L0146
          B     QS0037              skip the PERFORM site's exit cell
 SV0037   DS    F                   the PERFORM site's saved exit
+QV0037   DC    A(X0002)            pointer to the range's local exit
 QS0037   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0037           kept for the return
+         L     14,QV0037           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0037           kept for the return
          LA    15,R0037            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0135
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0147
          BR    15
-QP0135   DC    A(P0002)            local paragraph address
+QP0147   DC    A(P0002)            local paragraph address
 R0037    DS    0H
          BALR  12,0                addressing the local block locator
-QB0136   EQU   *
-         USING QB0136,12
-         L     12,QC0136           this block's base again
+QB0148   EQU   *
+         USING QB0148,12
+         L     12,QC0148           this block's base again
          USING B0018,12
-         B     QR0136              skip the local block locator
-QC0136   DC    A(B0018)            local block locator
-QR0136   DS    0H
+         B     QR0148              skip the local block locator
+QC0148   DC    A(B0018)            local block locator
+QR0148   DS    0H
+         L     14,QV0037           the range exit cell address
          L     15,SV0037           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          L     2,PT206
          BCTR  2,0
          ST    2,PT206
-         B     L0133
-L0134    DS    0H
+         B     L0145
+L0146    DS    0H
 T0193    DS    0H
 * PERFORM TICK
          ZAP   WK0+15(1),K0007+15(1)  literal
@@ -3855,7 +3976,7 @@ T0193    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-L0137    DS    0H
+L0149    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -3864,29 +3985,32 @@ L0137    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BH    L0138
+         BH    L0150
          B     QS0038              skip the PERFORM site's exit cell
 SV0038   DS    F                   the PERFORM site's saved exit
+QV0038   DC    A(X0002)            pointer to the range's local exit
 QS0038   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0038           kept for the return
+         L     14,QV0038           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0038           kept for the return
          LA    15,R0038            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0139
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0151
          BR    15
-QP0139   DC    A(P0002)            local paragraph address
+QP0151   DC    A(P0002)            local paragraph address
 R0038    DS    0H
          BALR  12,0                addressing the local block locator
-QB0140   EQU   *
-         USING QB0140,12
-         L     12,QC0140           this block's base again
+QB0152   EQU   *
+         USING QB0152,12
+         L     12,QC0152           this block's base again
          USING B0018,12
-         B     QR0140              skip the local block locator
-QC0140   DC    A(B0018)            local block locator
-QR0140   DS    0H
+         B     QR0152              skip the local block locator
+QC0152   DC    A(B0018)            local block locator
+QR0152   DS    0H
          DROP  8
+         L     14,QV0038           the range exit cell address
          L     15,SV0038           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          ZAP   WK0+15(1),K0007+15(1)  literal
          ZAP   PWK2(16),WK0+15(1)
          L     8,BL0000            base locator
@@ -3899,20 +4023,20 @@ QR0140   DS    0H
          DP    NTWK(16),K0008+10(6)
          ZAP   DWK(8),NTWK+10(6)   the remainder
          CP    DWK(8),K0009+10(6)
-         BNH   L0141
+         BNH   L0153
          SP    DWK(8),K0008+10(6)  into the signed range
-L0141    DS    0H
+L0153    DS    0H
          CP    DWK(8),K0010+10(6)
-         BNL   L0142
+         BNL   L0154
          AP    DWK(8),K0008+10(6)
-L0142    DS    0H
+L0154    DS    0H
          DROP  8
          CVB   2,DWK               packed -> binary
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-         B     L0137
-L0138    DS    0H
+         B     L0149
+L0150    DS    0H
          DROP  8
 T0194    DS    0H
 * IF
@@ -3931,155 +4055,167 @@ T0195    DS    0H
 L0007    DS    0H
 T0196    DS    0H
 * MOVE A -> F
+         B     *+6                 skip the inline text bytes
+QT0155   DC    CL1'A'              inline literal
+         DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0155     literal move, space padded
 T0197    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0156   DC    CL1'B'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0156     literal move, space padded
 T0198    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0157   DC    CL1'C'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0157     literal move, space padded
 T0199    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0158   DC    CL1'D'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0158     literal move, space padded
 T0200    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0155     literal move, space padded
 T0201    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0156     literal move, space padded
 T0202    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0157     literal move, space padded
 T0203    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0158     literal move, space padded
 T0204    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0155     literal move, space padded
 T0205    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0156     literal move, space padded
 T0206    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0157     literal move, space padded
 T0207    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0158     literal move, space padded
 T0208    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0155     literal move, space padded
 T0209    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0156     literal move, space padded
 T0210    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0157     literal move, space padded
 T0211    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0158     literal move, space padded
 T0212    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0155     literal move, space padded
 T0213    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0156     literal move, space padded
 T0214    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0157     literal move, space padded
 T0215    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0158     literal move, space padded
 T0216    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0155     literal move, space padded
 T0217    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0156     literal move, space padded
 T0218    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0157     literal move, space padded
 T0219    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0158     literal move, space padded
 T0220    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0155     literal move, space padded
 T0221    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0156     literal move, space padded
 T0222    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0157     literal move, space padded
 T0223    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0158     literal move, space padded
 T0224    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0155     literal move, space padded
 T0225    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0156     literal move, space padded
 T0226    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0157     literal move, space padded
 T0227    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0158     literal move, space padded
 T0228    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0155     literal move, space padded
 T0229    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0156     literal move, space padded
 T0230    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0157     literal move, space padded
 T0231    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0158     literal move, space padded
 T0232    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0155     literal move, space padded
 T0233    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0156     literal move, space padded
 T0234    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0157     literal move, space padded
 T0235    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0158     literal move, space padded
 T0236    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0155     literal move, space padded
 T0237    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0156     literal move, space padded
 T0238    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0157     literal move, space padded
 T0239    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0158     literal move, space padded
 T0240    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0155     literal move, space padded
 T0241    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0156     literal move, space padded
 T0242    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0157     literal move, space padded
 T0243    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0158     literal move, space padded
 T0244    DS    0H
 * GO TO P003-X
-         L     15,QP0143
+         L     15,QP0159
          BR    15
-QP0143   DC    A(P0008)            local paragraph address
+QP0159   DC    A(P0008)            local paragraph address
 T0245    DS    0H
 * ADD 3 -> TOT
          L     2,D0000
@@ -4101,6 +4237,7 @@ T0246    DS    0H
 * end of a PERFORM range: return through its cell
          L     15,X0008
          BR    15
+X0008    DC    A(F0008)            the range's local exit
 F0008    DS    0H                  fall-through when not performed
          DROP  8
 * P004.
@@ -4121,37 +4258,40 @@ T0248    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT265
-L0144    DS    0H
+L0160    DS    0H
          DROP  8
          L     2,PT265
          LTR   2,2
-         BNP   L0145
+         BNP   L0161
          B     QS0039              skip the PERFORM site's exit cell
 SV0039   DS    F                   the PERFORM site's saved exit
+QV0039   DC    A(X0002)            pointer to the range's local exit
 QS0039   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0039           kept for the return
+         L     14,QV0039           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0039           kept for the return
          LA    15,R0039            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0146
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0162
          BR    15
-QP0146   DC    A(P0002)            local paragraph address
+QP0162   DC    A(P0002)            local paragraph address
 R0039    DS    0H
          BALR  12,0                addressing the local block locator
-QB0147   EQU   *
-         USING QB0147,12
-         L     12,QC0147           this block's base again
+QB0163   EQU   *
+         USING QB0163,12
+         L     12,QC0163           this block's base again
          USING B0020,12
-         B     QR0147              skip the local block locator
-QC0147   DC    A(B0020)            local block locator
-QR0147   DS    0H
+         B     QR0163              skip the local block locator
+QC0163   DC    A(B0020)            local block locator
+QR0163   DS    0H
+         L     14,QV0039           the range exit cell address
          L     15,SV0039           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          L     2,PT265
          BCTR  2,0
          ST    2,PT265
-         B     L0144
-L0145    DS    0H
+         B     L0160
+L0161    DS    0H
 T0249    DS    0H
 * PERFORM TICK
          ZAP   WK0+15(1),K0007+15(1)  literal
@@ -4163,7 +4303,7 @@ T0249    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-L0148    DS    0H
+L0164    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -4172,29 +4312,32 @@ L0148    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BH    L0149
+         BH    L0165
          B     QS0040              skip the PERFORM site's exit cell
 SV0040   DS    F                   the PERFORM site's saved exit
+QV0040   DC    A(X0002)            pointer to the range's local exit
 QS0040   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0040           kept for the return
+         L     14,QV0040           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0040           kept for the return
          LA    15,R0040            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0150
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0166
          BR    15
-QP0150   DC    A(P0002)            local paragraph address
+QP0166   DC    A(P0002)            local paragraph address
 R0040    DS    0H
          BALR  12,0                addressing the local block locator
-QB0151   EQU   *
-         USING QB0151,12
-         L     12,QC0151           this block's base again
+QB0167   EQU   *
+         USING QB0167,12
+         L     12,QC0167           this block's base again
          USING B0020,12
-         B     QR0151              skip the local block locator
-QC0151   DC    A(B0020)            local block locator
-QR0151   DS    0H
+         B     QR0167              skip the local block locator
+QC0167   DC    A(B0020)            local block locator
+QR0167   DS    0H
          DROP  8
+         L     14,QV0040           the range exit cell address
          L     15,SV0040           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          ZAP   WK0+15(1),K0007+15(1)  literal
          ZAP   PWK2(16),WK0+15(1)
          L     8,BL0000            base locator
@@ -4207,20 +4350,20 @@ QR0151   DS    0H
          DP    NTWK(16),K0008+10(6)
          ZAP   DWK(8),NTWK+10(6)   the remainder
          CP    DWK(8),K0009+10(6)
-         BNH   L0152
+         BNH   L0168
          SP    DWK(8),K0008+10(6)  into the signed range
-L0152    DS    0H
+L0168    DS    0H
          CP    DWK(8),K0010+10(6)
-         BNL   L0153
+         BNL   L0169
          AP    DWK(8),K0008+10(6)
-L0153    DS    0H
+L0169    DS    0H
          DROP  8
          CVB   2,DWK               packed -> binary
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-         B     L0148
-L0149    DS    0H
+         B     L0164
+L0165    DS    0H
          DROP  8
 T0250    DS    0H
 * IF
@@ -4239,150 +4382,162 @@ T0251    DS    0H
 L0008    DS    0H
 T0252    DS    0H
 * MOVE A -> F
+         B     *+6                 skip the inline text bytes
+QT0170   DC    CL1'A'              inline literal
+         DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0170     literal move, space padded
 T0253    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0171   DC    CL1'B'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0171     literal move, space padded
 T0254    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0172   DC    CL1'C'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0172     literal move, space padded
 T0255    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0173   DC    CL1'D'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0173     literal move, space padded
 T0256    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0170     literal move, space padded
 T0257    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0171     literal move, space padded
 T0258    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0172     literal move, space padded
 T0259    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0173     literal move, space padded
 T0260    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0170     literal move, space padded
 T0261    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0171     literal move, space padded
 T0262    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0172     literal move, space padded
 T0263    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0173     literal move, space padded
 T0264    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0170     literal move, space padded
 T0265    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0171     literal move, space padded
 T0266    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0172     literal move, space padded
 T0267    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0173     literal move, space padded
 T0268    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0170     literal move, space padded
 T0269    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0171     literal move, space padded
 T0270    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0172     literal move, space padded
 T0271    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0173     literal move, space padded
 T0272    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0170     literal move, space padded
 T0273    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0171     literal move, space padded
 T0274    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0172     literal move, space padded
 T0275    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0173     literal move, space padded
 T0276    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0170     literal move, space padded
 T0277    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0171     literal move, space padded
 T0278    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0172     literal move, space padded
 T0279    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0173     literal move, space padded
 T0280    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0170     literal move, space padded
 T0281    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0171     literal move, space padded
 T0282    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0172     literal move, space padded
 T0283    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0173     literal move, space padded
 T0284    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0170     literal move, space padded
 T0285    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0171     literal move, space padded
 T0286    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0172     literal move, space padded
 T0287    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0173     literal move, space padded
 T0288    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0170     literal move, space padded
 T0289    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0171     literal move, space padded
 T0290    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0172     literal move, space padded
 T0291    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0173     literal move, space padded
 T0292    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0170     literal move, space padded
 T0293    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0171     literal move, space padded
 T0294    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0172     literal move, space padded
 T0295    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0173     literal move, space padded
 T0296    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0170     literal move, space padded
 T0297    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0171     literal move, space padded
 T0298    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0172     literal move, space padded
 T0299    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0173     literal move, space padded
 T0300    DS    0H
 * ADD 4 -> TOT
          L     2,D0000
@@ -4404,6 +4559,7 @@ T0301    DS    0H
 * end of a PERFORM range: return through its cell
          L     15,X0010
          BR    15
+X0010    DC    A(F0010)            the range's local exit
 F0010    DS    0H                  fall-through when not performed
          DROP  8
 * P005.
@@ -4424,37 +4580,40 @@ T0303    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT323
-L0154    DS    0H
+L0174    DS    0H
          DROP  8
          L     2,PT323
          LTR   2,2
-         BNP   L0155
+         BNP   L0175
          B     QS0041              skip the PERFORM site's exit cell
 SV0041   DS    F                   the PERFORM site's saved exit
+QV0041   DC    A(X0002)            pointer to the range's local exit
 QS0041   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0041           kept for the return
+         L     14,QV0041           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0041           kept for the return
          LA    15,R0041            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0156
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0176
          BR    15
-QP0156   DC    A(P0002)            local paragraph address
+QP0176   DC    A(P0002)            local paragraph address
 R0041    DS    0H
          BALR  12,0                addressing the local block locator
-QB0157   EQU   *
-         USING QB0157,12
-         L     12,QC0157           this block's base again
+QB0177   EQU   *
+         USING QB0177,12
+         L     12,QC0177           this block's base again
          USING B0022,12
-         B     QR0157              skip the local block locator
-QC0157   DC    A(B0022)            local block locator
-QR0157   DS    0H
+         B     QR0177              skip the local block locator
+QC0177   DC    A(B0022)            local block locator
+QR0177   DS    0H
+         L     14,QV0041           the range exit cell address
          L     15,SV0041           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          L     2,PT323
          BCTR  2,0
          ST    2,PT323
-         B     L0154
-L0155    DS    0H
+         B     L0174
+L0175    DS    0H
 T0304    DS    0H
 * PERFORM TICK
          ZAP   WK0+15(1),K0007+15(1)  literal
@@ -4466,7 +4625,7 @@ T0304    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-L0158    DS    0H
+L0178    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -4475,29 +4634,32 @@ L0158    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BH    L0159
+         BH    L0179
          B     QS0042              skip the PERFORM site's exit cell
 SV0042   DS    F                   the PERFORM site's saved exit
+QV0042   DC    A(X0002)            pointer to the range's local exit
 QS0042   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0042           kept for the return
+         L     14,QV0042           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0042           kept for the return
          LA    15,R0042            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0160
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0180
          BR    15
-QP0160   DC    A(P0002)            local paragraph address
+QP0180   DC    A(P0002)            local paragraph address
 R0042    DS    0H
          BALR  12,0                addressing the local block locator
-QB0161   EQU   *
-         USING QB0161,12
-         L     12,QC0161           this block's base again
+QB0181   EQU   *
+         USING QB0181,12
+         L     12,QC0181           this block's base again
          USING B0022,12
-         B     QR0161              skip the local block locator
-QC0161   DC    A(B0022)            local block locator
-QR0161   DS    0H
+         B     QR0181              skip the local block locator
+QC0181   DC    A(B0022)            local block locator
+QR0181   DS    0H
          DROP  8
+         L     14,QV0042           the range exit cell address
          L     15,SV0042           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          ZAP   WK0+15(1),K0007+15(1)  literal
          ZAP   PWK2(16),WK0+15(1)
          L     8,BL0000            base locator
@@ -4510,20 +4672,20 @@ QR0161   DS    0H
          DP    NTWK(16),K0008+10(6)
          ZAP   DWK(8),NTWK+10(6)   the remainder
          CP    DWK(8),K0009+10(6)
-         BNH   L0162
+         BNH   L0182
          SP    DWK(8),K0008+10(6)  into the signed range
-L0162    DS    0H
+L0182    DS    0H
          CP    DWK(8),K0010+10(6)
-         BNL   L0163
+         BNL   L0183
          AP    DWK(8),K0008+10(6)
-L0163    DS    0H
+L0183    DS    0H
          DROP  8
          CVB   2,DWK               packed -> binary
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-         B     L0158
-L0159    DS    0H
+         B     L0178
+L0179    DS    0H
          DROP  8
 T0305    DS    0H
 * IF
@@ -4542,150 +4704,162 @@ T0306    DS    0H
 L0009    DS    0H
 T0307    DS    0H
 * MOVE A -> F
+         B     *+6                 skip the inline text bytes
+QT0184   DC    CL1'A'              inline literal
+         DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0184     literal move, space padded
 T0308    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0185   DC    CL1'B'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0185     literal move, space padded
 T0309    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0186   DC    CL1'C'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0186     literal move, space padded
 T0310    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0187   DC    CL1'D'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0187     literal move, space padded
 T0311    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0184     literal move, space padded
 T0312    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0185     literal move, space padded
 T0313    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0186     literal move, space padded
 T0314    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0187     literal move, space padded
 T0315    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0184     literal move, space padded
 T0316    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0185     literal move, space padded
 T0317    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0186     literal move, space padded
 T0318    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0187     literal move, space padded
 T0319    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0184     literal move, space padded
 T0320    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0185     literal move, space padded
 T0321    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0186     literal move, space padded
 T0322    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0187     literal move, space padded
 T0323    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0184     literal move, space padded
 T0324    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0185     literal move, space padded
 T0325    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0186     literal move, space padded
 T0326    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0187     literal move, space padded
 T0327    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0184     literal move, space padded
 T0328    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0185     literal move, space padded
 T0329    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0186     literal move, space padded
 T0330    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0187     literal move, space padded
 T0331    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0184     literal move, space padded
 T0332    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0185     literal move, space padded
 T0333    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0186     literal move, space padded
 T0334    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0187     literal move, space padded
 T0335    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0184     literal move, space padded
 T0336    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0185     literal move, space padded
 T0337    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0186     literal move, space padded
 T0338    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0187     literal move, space padded
 T0339    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0184     literal move, space padded
 T0340    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0185     literal move, space padded
 T0341    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0186     literal move, space padded
 T0342    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0187     literal move, space padded
 T0343    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0184     literal move, space padded
 T0344    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0185     literal move, space padded
 T0345    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0186     literal move, space padded
 T0346    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0187     literal move, space padded
 T0347    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0184     literal move, space padded
 T0348    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0185     literal move, space padded
 T0349    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0186     literal move, space padded
 T0350    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0187     literal move, space padded
 T0351    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0184     literal move, space padded
 T0352    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0185     literal move, space padded
 T0353    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0186     literal move, space padded
 T0354    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0187     literal move, space padded
 T0355    DS    0H
 * ADD 5 -> TOT
          L     2,D0000
@@ -4707,6 +4881,7 @@ T0356    DS    0H
 * end of a PERFORM range: return through its cell
          L     15,X0012
          BR    15
+X0012    DC    A(F0012)            the range's local exit
 F0012    DS    0H                  fall-through when not performed
          DROP  8
 * P006.
@@ -4727,37 +4902,40 @@ T0358    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT381
-L0164    DS    0H
+L0188    DS    0H
          DROP  8
          L     2,PT381
          LTR   2,2
-         BNP   L0165
+         BNP   L0189
          B     QS0043              skip the PERFORM site's exit cell
 SV0043   DS    F                   the PERFORM site's saved exit
+QV0043   DC    A(X0002)            pointer to the range's local exit
 QS0043   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0043           kept for the return
+         L     14,QV0043           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0043           kept for the return
          LA    15,R0043            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0166
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0190
          BR    15
-QP0166   DC    A(P0002)            local paragraph address
+QP0190   DC    A(P0002)            local paragraph address
 R0043    DS    0H
          BALR  12,0                addressing the local block locator
-QB0167   EQU   *
-         USING QB0167,12
-         L     12,QC0167           this block's base again
+QB0191   EQU   *
+         USING QB0191,12
+         L     12,QC0191           this block's base again
          USING B0024,12
-         B     QR0167              skip the local block locator
-QC0167   DC    A(B0024)            local block locator
-QR0167   DS    0H
+         B     QR0191              skip the local block locator
+QC0191   DC    A(B0024)            local block locator
+QR0191   DS    0H
+         L     14,QV0043           the range exit cell address
          L     15,SV0043           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          L     2,PT381
          BCTR  2,0
          ST    2,PT381
-         B     L0164
-L0165    DS    0H
+         B     L0188
+L0189    DS    0H
 T0359    DS    0H
 * PERFORM TICK
          ZAP   WK0+15(1),K0007+15(1)  literal
@@ -4769,7 +4947,7 @@ T0359    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-L0168    DS    0H
+L0192    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -4778,29 +4956,32 @@ L0168    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BH    L0169
+         BH    L0193
          B     QS0044              skip the PERFORM site's exit cell
 SV0044   DS    F                   the PERFORM site's saved exit
+QV0044   DC    A(X0002)            pointer to the range's local exit
 QS0044   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0044           kept for the return
+         L     14,QV0044           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0044           kept for the return
          LA    15,R0044            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0170
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0194
          BR    15
-QP0170   DC    A(P0002)            local paragraph address
+QP0194   DC    A(P0002)            local paragraph address
 R0044    DS    0H
          BALR  12,0                addressing the local block locator
-QB0171   EQU   *
-         USING QB0171,12
-         L     12,QC0171           this block's base again
+QB0195   EQU   *
+         USING QB0195,12
+         L     12,QC0195           this block's base again
          USING B0024,12
-         B     QR0171              skip the local block locator
-QC0171   DC    A(B0024)            local block locator
-QR0171   DS    0H
+         B     QR0195              skip the local block locator
+QC0195   DC    A(B0024)            local block locator
+QR0195   DS    0H
          DROP  8
+         L     14,QV0044           the range exit cell address
          L     15,SV0044           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          ZAP   WK0+15(1),K0007+15(1)  literal
          ZAP   PWK2(16),WK0+15(1)
          L     8,BL0000            base locator
@@ -4813,20 +4994,20 @@ QR0171   DS    0H
          DP    NTWK(16),K0008+10(6)
          ZAP   DWK(8),NTWK+10(6)   the remainder
          CP    DWK(8),K0009+10(6)
-         BNH   L0172
+         BNH   L0196
          SP    DWK(8),K0008+10(6)  into the signed range
-L0172    DS    0H
+L0196    DS    0H
          CP    DWK(8),K0010+10(6)
-         BNL   L0173
+         BNL   L0197
          AP    DWK(8),K0008+10(6)
-L0173    DS    0H
+L0197    DS    0H
          DROP  8
          CVB   2,DWK               packed -> binary
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-         B     L0168
-L0169    DS    0H
+         B     L0192
+L0193    DS    0H
          DROP  8
 T0360    DS    0H
 * IF
@@ -4845,155 +5026,167 @@ T0361    DS    0H
 L0010    DS    0H
 T0362    DS    0H
 * MOVE A -> F
+         B     *+6                 skip the inline text bytes
+QT0198   DC    CL1'A'              inline literal
+         DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0198     literal move, space padded
 T0363    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0199   DC    CL1'B'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0199     literal move, space padded
 T0364    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0200   DC    CL1'C'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0200     literal move, space padded
 T0365    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0201   DC    CL1'D'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0201     literal move, space padded
 T0366    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0198     literal move, space padded
 T0367    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0199     literal move, space padded
 T0368    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0200     literal move, space padded
 T0369    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0201     literal move, space padded
 T0370    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0198     literal move, space padded
 T0371    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0199     literal move, space padded
 T0372    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0200     literal move, space padded
 T0373    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0201     literal move, space padded
 T0374    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0198     literal move, space padded
 T0375    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0199     literal move, space padded
 T0376    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0200     literal move, space padded
 T0377    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0201     literal move, space padded
 T0378    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0198     literal move, space padded
 T0379    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0199     literal move, space padded
 T0380    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0200     literal move, space padded
 T0381    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0201     literal move, space padded
 T0382    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0198     literal move, space padded
 T0383    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0199     literal move, space padded
 T0384    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0200     literal move, space padded
 T0385    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0201     literal move, space padded
 T0386    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0198     literal move, space padded
 T0387    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0199     literal move, space padded
 T0388    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0200     literal move, space padded
 T0389    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0201     literal move, space padded
 T0390    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0198     literal move, space padded
 T0391    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0199     literal move, space padded
 T0392    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0200     literal move, space padded
 T0393    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0201     literal move, space padded
 T0394    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0198     literal move, space padded
 T0395    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0199     literal move, space padded
 T0396    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0200     literal move, space padded
 T0397    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0201     literal move, space padded
 T0398    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0198     literal move, space padded
 T0399    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0199     literal move, space padded
 T0400    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0200     literal move, space padded
 T0401    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0201     literal move, space padded
 T0402    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0198     literal move, space padded
 T0403    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0199     literal move, space padded
 T0404    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0200     literal move, space padded
 T0405    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0201     literal move, space padded
 T0406    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0198     literal move, space padded
 T0407    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0199     literal move, space padded
 T0408    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0200     literal move, space padded
 T0409    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0201     literal move, space padded
 T0410    DS    0H
 * GO TO P006-X
-         L     15,QP0174
+         L     15,QP0202
          BR    15
-QP0174   DC    A(P0014)            local paragraph address
+QP0202   DC    A(P0014)            local paragraph address
 T0411    DS    0H
 * ADD 6 -> TOT
          L     2,D0000
@@ -5015,6 +5208,7 @@ T0412    DS    0H
 * end of a PERFORM range: return through its cell
          L     15,X0014
          BR    15
+X0014    DC    A(F0014)            the range's local exit
 F0014    DS    0H                  fall-through when not performed
          DROP  8
 * P007.
@@ -5035,37 +5229,40 @@ T0414    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT440
-L0175    DS    0H
+L0203    DS    0H
          DROP  8
          L     2,PT440
          LTR   2,2
-         BNP   L0176
+         BNP   L0204
          B     QS0045              skip the PERFORM site's exit cell
 SV0045   DS    F                   the PERFORM site's saved exit
+QV0045   DC    A(X0002)            pointer to the range's local exit
 QS0045   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0045           kept for the return
+         L     14,QV0045           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0045           kept for the return
          LA    15,R0045            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0177
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0205
          BR    15
-QP0177   DC    A(P0002)            local paragraph address
+QP0205   DC    A(P0002)            local paragraph address
 R0045    DS    0H
          BALR  12,0                addressing the local block locator
-QB0178   EQU   *
-         USING QB0178,12
-         L     12,QC0178           this block's base again
+QB0206   EQU   *
+         USING QB0206,12
+         L     12,QC0206           this block's base again
          USING B0026,12
-         B     QR0178              skip the local block locator
-QC0178   DC    A(B0026)            local block locator
-QR0178   DS    0H
+         B     QR0206              skip the local block locator
+QC0206   DC    A(B0026)            local block locator
+QR0206   DS    0H
+         L     14,QV0045           the range exit cell address
          L     15,SV0045           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          L     2,PT440
          BCTR  2,0
          ST    2,PT440
-         B     L0175
-L0176    DS    0H
+         B     L0203
+L0204    DS    0H
 T0415    DS    0H
 * PERFORM TICK
          ZAP   WK0+15(1),K0007+15(1)  literal
@@ -5077,7 +5274,7 @@ T0415    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-L0179    DS    0H
+L0207    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -5086,29 +5283,32 @@ L0179    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BH    L0180
+         BH    L0208
          B     QS0046              skip the PERFORM site's exit cell
 SV0046   DS    F                   the PERFORM site's saved exit
+QV0046   DC    A(X0002)            pointer to the range's local exit
 QS0046   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0046           kept for the return
+         L     14,QV0046           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0046           kept for the return
          LA    15,R0046            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0181
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0209
          BR    15
-QP0181   DC    A(P0002)            local paragraph address
+QP0209   DC    A(P0002)            local paragraph address
 R0046    DS    0H
          BALR  12,0                addressing the local block locator
-QB0182   EQU   *
-         USING QB0182,12
-         L     12,QC0182           this block's base again
+QB0210   EQU   *
+         USING QB0210,12
+         L     12,QC0210           this block's base again
          USING B0026,12
-         B     QR0182              skip the local block locator
-QC0182   DC    A(B0026)            local block locator
-QR0182   DS    0H
+         B     QR0210              skip the local block locator
+QC0210   DC    A(B0026)            local block locator
+QR0210   DS    0H
          DROP  8
+         L     14,QV0046           the range exit cell address
          L     15,SV0046           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          ZAP   WK0+15(1),K0007+15(1)  literal
          ZAP   PWK2(16),WK0+15(1)
          L     8,BL0000            base locator
@@ -5121,20 +5321,20 @@ QR0182   DS    0H
          DP    NTWK(16),K0008+10(6)
          ZAP   DWK(8),NTWK+10(6)   the remainder
          CP    DWK(8),K0009+10(6)
-         BNH   L0183
+         BNH   L0211
          SP    DWK(8),K0008+10(6)  into the signed range
-L0183    DS    0H
+L0211    DS    0H
          CP    DWK(8),K0010+10(6)
-         BNL   L0184
+         BNL   L0212
          AP    DWK(8),K0008+10(6)
-L0184    DS    0H
+L0212    DS    0H
          DROP  8
          CVB   2,DWK               packed -> binary
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-         B     L0179
-L0180    DS    0H
+         B     L0207
+L0208    DS    0H
          DROP  8
 T0416    DS    0H
 * IF
@@ -5153,150 +5353,162 @@ T0417    DS    0H
 L0011    DS    0H
 T0418    DS    0H
 * MOVE A -> F
+         B     *+6                 skip the inline text bytes
+QT0213   DC    CL1'A'              inline literal
+         DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0213     literal move, space padded
 T0419    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0214   DC    CL1'B'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0214     literal move, space padded
 T0420    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0215   DC    CL1'C'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0215     literal move, space padded
 T0421    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0216   DC    CL1'D'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0216     literal move, space padded
 T0422    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0213     literal move, space padded
 T0423    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0214     literal move, space padded
 T0424    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0215     literal move, space padded
 T0425    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0216     literal move, space padded
 T0426    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0213     literal move, space padded
 T0427    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0214     literal move, space padded
 T0428    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0215     literal move, space padded
 T0429    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0216     literal move, space padded
 T0430    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0213     literal move, space padded
 T0431    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0214     literal move, space padded
 T0432    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0215     literal move, space padded
 T0433    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0216     literal move, space padded
 T0434    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0213     literal move, space padded
 T0435    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0214     literal move, space padded
 T0436    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0215     literal move, space padded
 T0437    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0216     literal move, space padded
 T0438    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0213     literal move, space padded
 T0439    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0214     literal move, space padded
 T0440    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0215     literal move, space padded
 T0441    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0216     literal move, space padded
 T0442    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0213     literal move, space padded
 T0443    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0214     literal move, space padded
 T0444    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0215     literal move, space padded
 T0445    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0216     literal move, space padded
 T0446    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0213     literal move, space padded
 T0447    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0214     literal move, space padded
 T0448    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0215     literal move, space padded
 T0449    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0216     literal move, space padded
 T0450    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0213     literal move, space padded
 T0451    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0214     literal move, space padded
 T0452    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0215     literal move, space padded
 T0453    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0216     literal move, space padded
 T0454    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0213     literal move, space padded
 T0455    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0214     literal move, space padded
 T0456    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0215     literal move, space padded
 T0457    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0216     literal move, space padded
 T0458    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0213     literal move, space padded
 T0459    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0214     literal move, space padded
 T0460    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0215     literal move, space padded
 T0461    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0216     literal move, space padded
 T0462    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0213     literal move, space padded
 T0463    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0214     literal move, space padded
 T0464    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0215     literal move, space padded
 T0465    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0216     literal move, space padded
 T0466    DS    0H
 * ADD 7 -> TOT
          L     2,D0000
@@ -5318,6 +5530,7 @@ T0467    DS    0H
 * end of a PERFORM range: return through its cell
          L     15,X0016
          BR    15
+X0016    DC    A(F0016)            the range's local exit
 F0016    DS    0H                  fall-through when not performed
          DROP  8
 * P008.
@@ -5338,37 +5551,40 @@ T0469    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT498
-L0185    DS    0H
+L0217    DS    0H
          DROP  8
          L     2,PT498
          LTR   2,2
-         BNP   L0186
+         BNP   L0218
          B     QS0047              skip the PERFORM site's exit cell
 SV0047   DS    F                   the PERFORM site's saved exit
+QV0047   DC    A(X0002)            pointer to the range's local exit
 QS0047   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0047           kept for the return
+         L     14,QV0047           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0047           kept for the return
          LA    15,R0047            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0187
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0219
          BR    15
-QP0187   DC    A(P0002)            local paragraph address
+QP0219   DC    A(P0002)            local paragraph address
 R0047    DS    0H
          BALR  12,0                addressing the local block locator
-QB0188   EQU   *
-         USING QB0188,12
-         L     12,QC0188           this block's base again
+QB0220   EQU   *
+         USING QB0220,12
+         L     12,QC0220           this block's base again
          USING B0028,12
-         B     QR0188              skip the local block locator
-QC0188   DC    A(B0028)            local block locator
-QR0188   DS    0H
+         B     QR0220              skip the local block locator
+QC0220   DC    A(B0028)            local block locator
+QR0220   DS    0H
+         L     14,QV0047           the range exit cell address
          L     15,SV0047           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          L     2,PT498
          BCTR  2,0
          ST    2,PT498
-         B     L0185
-L0186    DS    0H
+         B     L0217
+L0218    DS    0H
 T0470    DS    0H
 * PERFORM TICK
          ZAP   WK0+15(1),K0007+15(1)  literal
@@ -5380,7 +5596,7 @@ T0470    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-L0189    DS    0H
+L0221    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -5389,29 +5605,32 @@ L0189    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BH    L0190
+         BH    L0222
          B     QS0048              skip the PERFORM site's exit cell
 SV0048   DS    F                   the PERFORM site's saved exit
+QV0048   DC    A(X0002)            pointer to the range's local exit
 QS0048   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0048           kept for the return
+         L     14,QV0048           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0048           kept for the return
          LA    15,R0048            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0191
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0223
          BR    15
-QP0191   DC    A(P0002)            local paragraph address
+QP0223   DC    A(P0002)            local paragraph address
 R0048    DS    0H
          BALR  12,0                addressing the local block locator
-QB0192   EQU   *
-         USING QB0192,12
-         L     12,QC0192           this block's base again
+QB0224   EQU   *
+         USING QB0224,12
+         L     12,QC0224           this block's base again
          USING B0028,12
-         B     QR0192              skip the local block locator
-QC0192   DC    A(B0028)            local block locator
-QR0192   DS    0H
+         B     QR0224              skip the local block locator
+QC0224   DC    A(B0028)            local block locator
+QR0224   DS    0H
          DROP  8
+         L     14,QV0048           the range exit cell address
          L     15,SV0048           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          ZAP   WK0+15(1),K0007+15(1)  literal
          ZAP   PWK2(16),WK0+15(1)
          L     8,BL0000            base locator
@@ -5424,20 +5643,20 @@ QR0192   DS    0H
          DP    NTWK(16),K0008+10(6)
          ZAP   DWK(8),NTWK+10(6)   the remainder
          CP    DWK(8),K0009+10(6)
-         BNH   L0193
+         BNH   L0225
          SP    DWK(8),K0008+10(6)  into the signed range
-L0193    DS    0H
+L0225    DS    0H
          CP    DWK(8),K0010+10(6)
-         BNL   L0194
+         BNL   L0226
          AP    DWK(8),K0008+10(6)
-L0194    DS    0H
+L0226    DS    0H
          DROP  8
          CVB   2,DWK               packed -> binary
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-         B     L0189
-L0190    DS    0H
+         B     L0221
+L0222    DS    0H
          DROP  8
 T0471    DS    0H
 * IF
@@ -5456,150 +5675,162 @@ T0472    DS    0H
 L0012    DS    0H
 T0473    DS    0H
 * MOVE A -> F
+         B     *+6                 skip the inline text bytes
+QT0227   DC    CL1'A'              inline literal
+         DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0227     literal move, space padded
 T0474    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0228   DC    CL1'B'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0228     literal move, space padded
 T0475    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0229   DC    CL1'C'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0229     literal move, space padded
 T0476    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0230   DC    CL1'D'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0230     literal move, space padded
 T0477    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0227     literal move, space padded
 T0478    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0228     literal move, space padded
 T0479    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0229     literal move, space padded
 T0480    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0230     literal move, space padded
 T0481    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0227     literal move, space padded
 T0482    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0228     literal move, space padded
 T0483    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0229     literal move, space padded
 T0484    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0230     literal move, space padded
 T0485    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0227     literal move, space padded
 T0486    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0228     literal move, space padded
 T0487    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0229     literal move, space padded
 T0488    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0230     literal move, space padded
 T0489    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0227     literal move, space padded
 T0490    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0228     literal move, space padded
 T0491    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0229     literal move, space padded
 T0492    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0230     literal move, space padded
 T0493    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0227     literal move, space padded
 T0494    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0228     literal move, space padded
 T0495    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0229     literal move, space padded
 T0496    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0230     literal move, space padded
 T0497    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0227     literal move, space padded
 T0498    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0228     literal move, space padded
 T0499    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0229     literal move, space padded
 T0500    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0230     literal move, space padded
 T0501    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0227     literal move, space padded
 T0502    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0228     literal move, space padded
 T0503    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0229     literal move, space padded
 T0504    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0230     literal move, space padded
 T0505    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0227     literal move, space padded
 T0506    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0228     literal move, space padded
 T0507    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0229     literal move, space padded
 T0508    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0230     literal move, space padded
 T0509    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0227     literal move, space padded
 T0510    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0228     literal move, space padded
 T0511    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0229     literal move, space padded
 T0512    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0230     literal move, space padded
 T0513    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0227     literal move, space padded
 T0514    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0228     literal move, space padded
 T0515    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0229     literal move, space padded
 T0516    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0230     literal move, space padded
 T0517    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0227     literal move, space padded
 T0518    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0228     literal move, space padded
 T0519    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0229     literal move, space padded
 T0520    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0230     literal move, space padded
 T0521    DS    0H
 * ADD 8 -> TOT
          L     2,D0000
@@ -5621,6 +5852,7 @@ T0522    DS    0H
 * end of a PERFORM range: return through its cell
          L     15,X0018
          BR    15
+X0018    DC    A(F0018)            the range's local exit
 F0018    DS    0H                  fall-through when not performed
          DROP  8
 * P009.
@@ -5641,37 +5873,40 @@ T0524    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT556
-L0195    DS    0H
+L0231    DS    0H
          DROP  8
          L     2,PT556
          LTR   2,2
-         BNP   L0196
+         BNP   L0232
          B     QS0049              skip the PERFORM site's exit cell
 SV0049   DS    F                   the PERFORM site's saved exit
+QV0049   DC    A(X0002)            pointer to the range's local exit
 QS0049   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0049           kept for the return
+         L     14,QV0049           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0049           kept for the return
          LA    15,R0049            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0197
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0233
          BR    15
-QP0197   DC    A(P0002)            local paragraph address
+QP0233   DC    A(P0002)            local paragraph address
 R0049    DS    0H
          BALR  12,0                addressing the local block locator
-QB0198   EQU   *
-         USING QB0198,12
-         L     12,QC0198           this block's base again
+QB0234   EQU   *
+         USING QB0234,12
+         L     12,QC0234           this block's base again
          USING B0030,12
-         B     QR0198              skip the local block locator
-QC0198   DC    A(B0030)            local block locator
-QR0198   DS    0H
+         B     QR0234              skip the local block locator
+QC0234   DC    A(B0030)            local block locator
+QR0234   DS    0H
+         L     14,QV0049           the range exit cell address
          L     15,SV0049           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          L     2,PT556
          BCTR  2,0
          ST    2,PT556
-         B     L0195
-L0196    DS    0H
+         B     L0231
+L0232    DS    0H
 T0525    DS    0H
 * PERFORM TICK
          ZAP   WK0+15(1),K0007+15(1)  literal
@@ -5683,7 +5918,7 @@ T0525    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-L0199    DS    0H
+L0235    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -5692,29 +5927,32 @@ L0199    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BH    L0200
+         BH    L0236
          B     QS0050              skip the PERFORM site's exit cell
 SV0050   DS    F                   the PERFORM site's saved exit
+QV0050   DC    A(X0002)            pointer to the range's local exit
 QS0050   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0050           kept for the return
+         L     14,QV0050           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0050           kept for the return
          LA    15,R0050            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0201
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0237
          BR    15
-QP0201   DC    A(P0002)            local paragraph address
+QP0237   DC    A(P0002)            local paragraph address
 R0050    DS    0H
          BALR  12,0                addressing the local block locator
-QB0202   EQU   *
-         USING QB0202,12
-         L     12,QC0202           this block's base again
+QB0238   EQU   *
+         USING QB0238,12
+         L     12,QC0238           this block's base again
          USING B0030,12
-         B     QR0202              skip the local block locator
-QC0202   DC    A(B0030)            local block locator
-QR0202   DS    0H
+         B     QR0238              skip the local block locator
+QC0238   DC    A(B0030)            local block locator
+QR0238   DS    0H
          DROP  8
+         L     14,QV0050           the range exit cell address
          L     15,SV0050           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          ZAP   WK0+15(1),K0007+15(1)  literal
          ZAP   PWK2(16),WK0+15(1)
          L     8,BL0000            base locator
@@ -5727,20 +5965,20 @@ QR0202   DS    0H
          DP    NTWK(16),K0008+10(6)
          ZAP   DWK(8),NTWK+10(6)   the remainder
          CP    DWK(8),K0009+10(6)
-         BNH   L0203
+         BNH   L0239
          SP    DWK(8),K0008+10(6)  into the signed range
-L0203    DS    0H
+L0239    DS    0H
          CP    DWK(8),K0010+10(6)
-         BNL   L0204
+         BNL   L0240
          AP    DWK(8),K0008+10(6)
-L0204    DS    0H
+L0240    DS    0H
          DROP  8
          CVB   2,DWK               packed -> binary
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-         B     L0199
-L0200    DS    0H
+         B     L0235
+L0236    DS    0H
          DROP  8
 T0526    DS    0H
 * IF
@@ -5759,155 +5997,167 @@ T0527    DS    0H
 L0013    DS    0H
 T0528    DS    0H
 * MOVE A -> F
+         B     *+6                 skip the inline text bytes
+QT0241   DC    CL1'A'              inline literal
+         DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0241     literal move, space padded
 T0529    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0242   DC    CL1'B'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0242     literal move, space padded
 T0530    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0243   DC    CL1'C'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0243     literal move, space padded
 T0531    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0244   DC    CL1'D'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0244     literal move, space padded
 T0532    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0241     literal move, space padded
 T0533    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0242     literal move, space padded
 T0534    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0243     literal move, space padded
 T0535    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0244     literal move, space padded
 T0536    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0241     literal move, space padded
 T0537    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0242     literal move, space padded
 T0538    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0243     literal move, space padded
 T0539    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0244     literal move, space padded
 T0540    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0241     literal move, space padded
 T0541    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0242     literal move, space padded
 T0542    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0243     literal move, space padded
 T0543    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0244     literal move, space padded
 T0544    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0241     literal move, space padded
 T0545    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0242     literal move, space padded
 T0546    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0243     literal move, space padded
 T0547    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0244     literal move, space padded
 T0548    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0241     literal move, space padded
 T0549    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0242     literal move, space padded
 T0550    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0243     literal move, space padded
 T0551    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0244     literal move, space padded
 T0552    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0241     literal move, space padded
 T0553    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0242     literal move, space padded
 T0554    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0243     literal move, space padded
 T0555    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0244     literal move, space padded
 T0556    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0241     literal move, space padded
 T0557    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0242     literal move, space padded
 T0558    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0243     literal move, space padded
 T0559    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0244     literal move, space padded
 T0560    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0241     literal move, space padded
 T0561    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0242     literal move, space padded
 T0562    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0243     literal move, space padded
 T0563    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0244     literal move, space padded
 T0564    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0241     literal move, space padded
 T0565    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0242     literal move, space padded
 T0566    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0243     literal move, space padded
 T0567    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0244     literal move, space padded
 T0568    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0241     literal move, space padded
 T0569    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0242     literal move, space padded
 T0570    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0243     literal move, space padded
 T0571    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0244     literal move, space padded
 T0572    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0241     literal move, space padded
 T0573    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0242     literal move, space padded
 T0574    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0243     literal move, space padded
 T0575    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0244     literal move, space padded
 T0576    DS    0H
 * GO TO P009-X
-         L     15,QP0205
+         L     15,QP0245
          BR    15
-QP0205   DC    A(P0020)            local paragraph address
+QP0245   DC    A(P0020)            local paragraph address
 T0577    DS    0H
 * ADD 9 -> TOT
          L     2,D0000
@@ -5929,6 +6179,7 @@ T0578    DS    0H
 * end of a PERFORM range: return through its cell
          L     15,X0020
          BR    15
+X0020    DC    A(F0020)            the range's local exit
 F0020    DS    0H                  fall-through when not performed
          DROP  8
 * P010.
@@ -5949,37 +6200,40 @@ T0580    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT615
-L0206    DS    0H
+L0246    DS    0H
          DROP  8
          L     2,PT615
          LTR   2,2
-         BNP   L0207
+         BNP   L0247
          B     QS0051              skip the PERFORM site's exit cell
 SV0051   DS    F                   the PERFORM site's saved exit
+QV0051   DC    A(X0002)            pointer to the range's local exit
 QS0051   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0051           kept for the return
+         L     14,QV0051           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0051           kept for the return
          LA    15,R0051            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0208
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0248
          BR    15
-QP0208   DC    A(P0002)            local paragraph address
+QP0248   DC    A(P0002)            local paragraph address
 R0051    DS    0H
          BALR  12,0                addressing the local block locator
-QB0209   EQU   *
-         USING QB0209,12
-         L     12,QC0209           this block's base again
+QB0249   EQU   *
+         USING QB0249,12
+         L     12,QC0249           this block's base again
          USING B0032,12
-         B     QR0209              skip the local block locator
-QC0209   DC    A(B0032)            local block locator
-QR0209   DS    0H
+         B     QR0249              skip the local block locator
+QC0249   DC    A(B0032)            local block locator
+QR0249   DS    0H
+         L     14,QV0051           the range exit cell address
          L     15,SV0051           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          L     2,PT615
          BCTR  2,0
          ST    2,PT615
-         B     L0206
-L0207    DS    0H
+         B     L0246
+L0247    DS    0H
 T0581    DS    0H
 * PERFORM TICK
          ZAP   WK0+15(1),K0007+15(1)  literal
@@ -5991,7 +6245,7 @@ T0581    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-L0210    DS    0H
+L0250    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -6000,29 +6254,32 @@ L0210    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BH    L0211
+         BH    L0251
          B     QS0052              skip the PERFORM site's exit cell
 SV0052   DS    F                   the PERFORM site's saved exit
+QV0052   DC    A(X0002)            pointer to the range's local exit
 QS0052   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0052           kept for the return
+         L     14,QV0052           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0052           kept for the return
          LA    15,R0052            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0212
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0252
          BR    15
-QP0212   DC    A(P0002)            local paragraph address
+QP0252   DC    A(P0002)            local paragraph address
 R0052    DS    0H
          BALR  12,0                addressing the local block locator
-QB0213   EQU   *
-         USING QB0213,12
-         L     12,QC0213           this block's base again
+QB0253   EQU   *
+         USING QB0253,12
+         L     12,QC0253           this block's base again
          USING B0032,12
-         B     QR0213              skip the local block locator
-QC0213   DC    A(B0032)            local block locator
-QR0213   DS    0H
+         B     QR0253              skip the local block locator
+QC0253   DC    A(B0032)            local block locator
+QR0253   DS    0H
          DROP  8
+         L     14,QV0052           the range exit cell address
          L     15,SV0052           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          ZAP   WK0+15(1),K0007+15(1)  literal
          ZAP   PWK2(16),WK0+15(1)
          L     8,BL0000            base locator
@@ -6035,20 +6292,20 @@ QR0213   DS    0H
          DP    NTWK(16),K0008+10(6)
          ZAP   DWK(8),NTWK+10(6)   the remainder
          CP    DWK(8),K0009+10(6)
-         BNH   L0214
+         BNH   L0254
          SP    DWK(8),K0008+10(6)  into the signed range
-L0214    DS    0H
+L0254    DS    0H
          CP    DWK(8),K0010+10(6)
-         BNL   L0215
+         BNL   L0255
          AP    DWK(8),K0008+10(6)
-L0215    DS    0H
+L0255    DS    0H
          DROP  8
          CVB   2,DWK               packed -> binary
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-         B     L0210
-L0211    DS    0H
+         B     L0250
+L0251    DS    0H
          DROP  8
 T0582    DS    0H
 * IF
@@ -6067,150 +6324,162 @@ T0583    DS    0H
 L0014    DS    0H
 T0584    DS    0H
 * MOVE A -> F
+         B     *+6                 skip the inline text bytes
+QT0256   DC    CL1'A'              inline literal
+         DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0256     literal move, space padded
 T0585    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0257   DC    CL1'B'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0257     literal move, space padded
 T0586    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0258   DC    CL1'C'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0258     literal move, space padded
 T0587    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0259   DC    CL1'D'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0259     literal move, space padded
 T0588    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0256     literal move, space padded
 T0589    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0257     literal move, space padded
 T0590    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0258     literal move, space padded
 T0591    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0259     literal move, space padded
 T0592    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0256     literal move, space padded
 T0593    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0257     literal move, space padded
 T0594    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0258     literal move, space padded
 T0595    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0259     literal move, space padded
 T0596    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0256     literal move, space padded
 T0597    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0257     literal move, space padded
 T0598    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0258     literal move, space padded
 T0599    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0259     literal move, space padded
 T0600    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0256     literal move, space padded
 T0601    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0257     literal move, space padded
 T0602    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0258     literal move, space padded
 T0603    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0259     literal move, space padded
 T0604    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0256     literal move, space padded
 T0605    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0257     literal move, space padded
 T0606    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0258     literal move, space padded
 T0607    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0259     literal move, space padded
 T0608    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0256     literal move, space padded
 T0609    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0257     literal move, space padded
 T0610    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0258     literal move, space padded
 T0611    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0259     literal move, space padded
 T0612    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0256     literal move, space padded
 T0613    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0257     literal move, space padded
 T0614    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0258     literal move, space padded
 T0615    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0259     literal move, space padded
 T0616    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0256     literal move, space padded
 T0617    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0257     literal move, space padded
 T0618    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0258     literal move, space padded
 T0619    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0259     literal move, space padded
 T0620    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0256     literal move, space padded
 T0621    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0257     literal move, space padded
 T0622    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0258     literal move, space padded
 T0623    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0259     literal move, space padded
 T0624    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0256     literal move, space padded
 T0625    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0257     literal move, space padded
 T0626    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0258     literal move, space padded
 T0627    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0259     literal move, space padded
 T0628    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0256     literal move, space padded
 T0629    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0257     literal move, space padded
 T0630    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0258     literal move, space padded
 T0631    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0259     literal move, space padded
 T0632    DS    0H
 * ADD 10 -> TOT
          L     2,D0000
@@ -6232,6 +6501,7 @@ T0633    DS    0H
 * end of a PERFORM range: return through its cell
          L     15,X0022
          BR    15
+X0022    DC    A(F0022)            the range's local exit
 F0022    DS    0H                  fall-through when not performed
          DROP  8
 * P011.
@@ -6252,37 +6522,40 @@ T0635    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT673
-L0216    DS    0H
+L0260    DS    0H
          DROP  8
          L     2,PT673
          LTR   2,2
-         BNP   L0217
+         BNP   L0261
          B     QS0053              skip the PERFORM site's exit cell
 SV0053   DS    F                   the PERFORM site's saved exit
+QV0053   DC    A(X0002)            pointer to the range's local exit
 QS0053   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0053           kept for the return
+         L     14,QV0053           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0053           kept for the return
          LA    15,R0053            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0218
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0262
          BR    15
-QP0218   DC    A(P0002)            local paragraph address
+QP0262   DC    A(P0002)            local paragraph address
 R0053    DS    0H
          BALR  12,0                addressing the local block locator
-QB0219   EQU   *
-         USING QB0219,12
-         L     12,QC0219           this block's base again
+QB0263   EQU   *
+         USING QB0263,12
+         L     12,QC0263           this block's base again
          USING B0034,12
-         B     QR0219              skip the local block locator
-QC0219   DC    A(B0034)            local block locator
-QR0219   DS    0H
+         B     QR0263              skip the local block locator
+QC0263   DC    A(B0034)            local block locator
+QR0263   DS    0H
+         L     14,QV0053           the range exit cell address
          L     15,SV0053           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          L     2,PT673
          BCTR  2,0
          ST    2,PT673
-         B     L0216
-L0217    DS    0H
+         B     L0260
+L0261    DS    0H
 T0636    DS    0H
 * PERFORM TICK
          ZAP   WK0+15(1),K0007+15(1)  literal
@@ -6294,7 +6567,7 @@ T0636    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-L0220    DS    0H
+L0264    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -6303,29 +6576,32 @@ L0220    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BH    L0221
+         BH    L0265
          B     QS0054              skip the PERFORM site's exit cell
 SV0054   DS    F                   the PERFORM site's saved exit
+QV0054   DC    A(X0002)            pointer to the range's local exit
 QS0054   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0054           kept for the return
+         L     14,QV0054           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0054           kept for the return
          LA    15,R0054            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0222
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0266
          BR    15
-QP0222   DC    A(P0002)            local paragraph address
+QP0266   DC    A(P0002)            local paragraph address
 R0054    DS    0H
          BALR  12,0                addressing the local block locator
-QB0223   EQU   *
-         USING QB0223,12
-         L     12,QC0223           this block's base again
+QB0267   EQU   *
+         USING QB0267,12
+         L     12,QC0267           this block's base again
          USING B0034,12
-         B     QR0223              skip the local block locator
-QC0223   DC    A(B0034)            local block locator
-QR0223   DS    0H
+         B     QR0267              skip the local block locator
+QC0267   DC    A(B0034)            local block locator
+QR0267   DS    0H
          DROP  8
+         L     14,QV0054           the range exit cell address
          L     15,SV0054           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          ZAP   WK0+15(1),K0007+15(1)  literal
          ZAP   PWK2(16),WK0+15(1)
          L     8,BL0000            base locator
@@ -6338,20 +6614,20 @@ QR0223   DS    0H
          DP    NTWK(16),K0008+10(6)
          ZAP   DWK(8),NTWK+10(6)   the remainder
          CP    DWK(8),K0009+10(6)
-         BNH   L0224
+         BNH   L0268
          SP    DWK(8),K0008+10(6)  into the signed range
-L0224    DS    0H
+L0268    DS    0H
          CP    DWK(8),K0010+10(6)
-         BNL   L0225
+         BNL   L0269
          AP    DWK(8),K0008+10(6)
-L0225    DS    0H
+L0269    DS    0H
          DROP  8
          CVB   2,DWK               packed -> binary
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-         B     L0220
-L0221    DS    0H
+         B     L0264
+L0265    DS    0H
          DROP  8
 T0637    DS    0H
 * IF
@@ -6370,150 +6646,162 @@ T0638    DS    0H
 L0015    DS    0H
 T0639    DS    0H
 * MOVE A -> F
+         B     *+6                 skip the inline text bytes
+QT0270   DC    CL1'A'              inline literal
+         DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0270     literal move, space padded
 T0640    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0271   DC    CL1'B'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0271     literal move, space padded
 T0641    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0272   DC    CL1'C'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0272     literal move, space padded
 T0642    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0273   DC    CL1'D'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0273     literal move, space padded
 T0643    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0270     literal move, space padded
 T0644    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0271     literal move, space padded
 T0645    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0272     literal move, space padded
 T0646    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0273     literal move, space padded
 T0647    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0270     literal move, space padded
 T0648    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0271     literal move, space padded
 T0649    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0272     literal move, space padded
 T0650    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0273     literal move, space padded
 T0651    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0270     literal move, space padded
 T0652    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0271     literal move, space padded
 T0653    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0272     literal move, space padded
 T0654    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0273     literal move, space padded
 T0655    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0270     literal move, space padded
 T0656    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0271     literal move, space padded
 T0657    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0272     literal move, space padded
 T0658    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0273     literal move, space padded
 T0659    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0270     literal move, space padded
 T0660    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0271     literal move, space padded
 T0661    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0272     literal move, space padded
 T0662    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0273     literal move, space padded
 T0663    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0270     literal move, space padded
 T0664    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0271     literal move, space padded
 T0665    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0272     literal move, space padded
 T0666    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0273     literal move, space padded
 T0667    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0270     literal move, space padded
 T0668    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0271     literal move, space padded
 T0669    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0272     literal move, space padded
 T0670    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0273     literal move, space padded
 T0671    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0270     literal move, space padded
 T0672    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0271     literal move, space padded
 T0673    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0272     literal move, space padded
 T0674    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0273     literal move, space padded
 T0675    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0270     literal move, space padded
 T0676    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0271     literal move, space padded
 T0677    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0272     literal move, space padded
 T0678    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0273     literal move, space padded
 T0679    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0270     literal move, space padded
 T0680    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0271     literal move, space padded
 T0681    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0272     literal move, space padded
 T0682    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0273     literal move, space padded
 T0683    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0270     literal move, space padded
 T0684    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0271     literal move, space padded
 T0685    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0272     literal move, space padded
 T0686    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0273     literal move, space padded
 T0687    DS    0H
 * ADD 11 -> TOT
          L     2,D0000
@@ -6535,6 +6823,7 @@ T0688    DS    0H
 * end of a PERFORM range: return through its cell
          L     15,X0024
          BR    15
+X0024    DC    A(F0024)            the range's local exit
 F0024    DS    0H                  fall-through when not performed
          DROP  8
 * P012.
@@ -6555,37 +6844,40 @@ T0690    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT731
-L0226    DS    0H
+L0274    DS    0H
          DROP  8
          L     2,PT731
          LTR   2,2
-         BNP   L0227
+         BNP   L0275
          B     QS0055              skip the PERFORM site's exit cell
 SV0055   DS    F                   the PERFORM site's saved exit
+QV0055   DC    A(X0002)            pointer to the range's local exit
 QS0055   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0055           kept for the return
+         L     14,QV0055           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0055           kept for the return
          LA    15,R0055            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0228
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0276
          BR    15
-QP0228   DC    A(P0002)            local paragraph address
+QP0276   DC    A(P0002)            local paragraph address
 R0055    DS    0H
          BALR  12,0                addressing the local block locator
-QB0229   EQU   *
-         USING QB0229,12
-         L     12,QC0229           this block's base again
+QB0277   EQU   *
+         USING QB0277,12
+         L     12,QC0277           this block's base again
          USING B0036,12
-         B     QR0229              skip the local block locator
-QC0229   DC    A(B0036)            local block locator
-QR0229   DS    0H
+         B     QR0277              skip the local block locator
+QC0277   DC    A(B0036)            local block locator
+QR0277   DS    0H
+         L     14,QV0055           the range exit cell address
          L     15,SV0055           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          L     2,PT731
          BCTR  2,0
          ST    2,PT731
-         B     L0226
-L0227    DS    0H
+         B     L0274
+L0275    DS    0H
 T0691    DS    0H
 * PERFORM TICK
          ZAP   WK0+15(1),K0007+15(1)  literal
@@ -6597,7 +6889,7 @@ T0691    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-L0230    DS    0H
+L0278    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -6606,29 +6898,32 @@ L0230    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BH    L0231
+         BH    L0279
          B     QS0056              skip the PERFORM site's exit cell
 SV0056   DS    F                   the PERFORM site's saved exit
+QV0056   DC    A(X0002)            pointer to the range's local exit
 QS0056   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0056           kept for the return
+         L     14,QV0056           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0056           kept for the return
          LA    15,R0056            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0232
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0280
          BR    15
-QP0232   DC    A(P0002)            local paragraph address
+QP0280   DC    A(P0002)            local paragraph address
 R0056    DS    0H
          BALR  12,0                addressing the local block locator
-QB0233   EQU   *
-         USING QB0233,12
-         L     12,QC0233           this block's base again
+QB0281   EQU   *
+         USING QB0281,12
+         L     12,QC0281           this block's base again
          USING B0036,12
-         B     QR0233              skip the local block locator
-QC0233   DC    A(B0036)            local block locator
-QR0233   DS    0H
+         B     QR0281              skip the local block locator
+QC0281   DC    A(B0036)            local block locator
+QR0281   DS    0H
          DROP  8
+         L     14,QV0056           the range exit cell address
          L     15,SV0056           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          ZAP   WK0+15(1),K0007+15(1)  literal
          ZAP   PWK2(16),WK0+15(1)
          L     8,BL0000            base locator
@@ -6641,20 +6936,20 @@ QR0233   DS    0H
          DP    NTWK(16),K0008+10(6)
          ZAP   DWK(8),NTWK+10(6)   the remainder
          CP    DWK(8),K0009+10(6)
-         BNH   L0234
+         BNH   L0282
          SP    DWK(8),K0008+10(6)  into the signed range
-L0234    DS    0H
+L0282    DS    0H
          CP    DWK(8),K0010+10(6)
-         BNL   L0235
+         BNL   L0283
          AP    DWK(8),K0008+10(6)
-L0235    DS    0H
+L0283    DS    0H
          DROP  8
          CVB   2,DWK               packed -> binary
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-         B     L0230
-L0231    DS    0H
+         B     L0278
+L0279    DS    0H
          DROP  8
 T0692    DS    0H
 * IF
@@ -6673,155 +6968,167 @@ T0693    DS    0H
 L0016    DS    0H
 T0694    DS    0H
 * MOVE A -> F
+         B     *+6                 skip the inline text bytes
+QT0284   DC    CL1'A'              inline literal
+         DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0284     literal move, space padded
 T0695    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0285   DC    CL1'B'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0285     literal move, space padded
 T0696    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0286   DC    CL1'C'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0286     literal move, space padded
 T0697    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0287   DC    CL1'D'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0287     literal move, space padded
 T0698    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0284     literal move, space padded
 T0699    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0285     literal move, space padded
 T0700    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0286     literal move, space padded
 T0701    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0287     literal move, space padded
 T0702    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0284     literal move, space padded
 T0703    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0285     literal move, space padded
 T0704    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0286     literal move, space padded
 T0705    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0287     literal move, space padded
 T0706    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0284     literal move, space padded
 T0707    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0285     literal move, space padded
 T0708    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0286     literal move, space padded
 T0709    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0287     literal move, space padded
 T0710    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0284     literal move, space padded
 T0711    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0285     literal move, space padded
 T0712    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0286     literal move, space padded
 T0713    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0287     literal move, space padded
 T0714    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0284     literal move, space padded
 T0715    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0285     literal move, space padded
 T0716    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0286     literal move, space padded
 T0717    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0287     literal move, space padded
 T0718    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0284     literal move, space padded
 T0719    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0285     literal move, space padded
 T0720    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0286     literal move, space padded
 T0721    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0287     literal move, space padded
 T0722    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0284     literal move, space padded
 T0723    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0285     literal move, space padded
 T0724    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0286     literal move, space padded
 T0725    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0287     literal move, space padded
 T0726    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0284     literal move, space padded
 T0727    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0285     literal move, space padded
 T0728    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0286     literal move, space padded
 T0729    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0287     literal move, space padded
 T0730    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0284     literal move, space padded
 T0731    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0285     literal move, space padded
 T0732    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0286     literal move, space padded
 T0733    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0287     literal move, space padded
 T0734    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0284     literal move, space padded
 T0735    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0285     literal move, space padded
 T0736    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0286     literal move, space padded
 T0737    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0287     literal move, space padded
 T0738    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0284     literal move, space padded
 T0739    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0285     literal move, space padded
 T0740    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0286     literal move, space padded
 T0741    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0287     literal move, space padded
 T0742    DS    0H
 * GO TO P012-X
-         L     15,QP0236
+         L     15,QP0288
          BR    15
-QP0236   DC    A(P0026)            local paragraph address
+QP0288   DC    A(P0026)            local paragraph address
 T0743    DS    0H
 * ADD 12 -> TOT
          L     2,D0000
@@ -6843,6 +7150,7 @@ T0744    DS    0H
 * end of a PERFORM range: return through its cell
          L     15,X0026
          BR    15
+X0026    DC    A(F0026)            the range's local exit
 F0026    DS    0H                  fall-through when not performed
          DROP  8
 * P013.
@@ -6863,37 +7171,40 @@ T0746    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT790
-L0237    DS    0H
+L0289    DS    0H
          DROP  8
          L     2,PT790
          LTR   2,2
-         BNP   L0238
+         BNP   L0290
          B     QS0057              skip the PERFORM site's exit cell
 SV0057   DS    F                   the PERFORM site's saved exit
+QV0057   DC    A(X0002)            pointer to the range's local exit
 QS0057   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0057           kept for the return
+         L     14,QV0057           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0057           kept for the return
          LA    15,R0057            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0239
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0291
          BR    15
-QP0239   DC    A(P0002)            local paragraph address
+QP0291   DC    A(P0002)            local paragraph address
 R0057    DS    0H
          BALR  12,0                addressing the local block locator
-QB0240   EQU   *
-         USING QB0240,12
-         L     12,QC0240           this block's base again
+QB0292   EQU   *
+         USING QB0292,12
+         L     12,QC0292           this block's base again
          USING B0038,12
-         B     QR0240              skip the local block locator
-QC0240   DC    A(B0038)            local block locator
-QR0240   DS    0H
+         B     QR0292              skip the local block locator
+QC0292   DC    A(B0038)            local block locator
+QR0292   DS    0H
+         L     14,QV0057           the range exit cell address
          L     15,SV0057           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          L     2,PT790
          BCTR  2,0
          ST    2,PT790
-         B     L0237
-L0238    DS    0H
+         B     L0289
+L0290    DS    0H
 T0747    DS    0H
 * PERFORM TICK
          ZAP   WK0+15(1),K0007+15(1)  literal
@@ -6905,7 +7216,7 @@ T0747    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-L0241    DS    0H
+L0293    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -6914,29 +7225,32 @@ L0241    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BH    L0242
+         BH    L0294
          B     QS0058              skip the PERFORM site's exit cell
 SV0058   DS    F                   the PERFORM site's saved exit
+QV0058   DC    A(X0002)            pointer to the range's local exit
 QS0058   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0058           kept for the return
+         L     14,QV0058           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0058           kept for the return
          LA    15,R0058            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0243
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0295
          BR    15
-QP0243   DC    A(P0002)            local paragraph address
+QP0295   DC    A(P0002)            local paragraph address
 R0058    DS    0H
          BALR  12,0                addressing the local block locator
-QB0244   EQU   *
-         USING QB0244,12
-         L     12,QC0244           this block's base again
+QB0296   EQU   *
+         USING QB0296,12
+         L     12,QC0296           this block's base again
          USING B0038,12
-         B     QR0244              skip the local block locator
-QC0244   DC    A(B0038)            local block locator
-QR0244   DS    0H
+         B     QR0296              skip the local block locator
+QC0296   DC    A(B0038)            local block locator
+QR0296   DS    0H
          DROP  8
+         L     14,QV0058           the range exit cell address
          L     15,SV0058           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          ZAP   WK0+15(1),K0007+15(1)  literal
          ZAP   PWK2(16),WK0+15(1)
          L     8,BL0000            base locator
@@ -6949,20 +7263,20 @@ QR0244   DS    0H
          DP    NTWK(16),K0008+10(6)
          ZAP   DWK(8),NTWK+10(6)   the remainder
          CP    DWK(8),K0009+10(6)
-         BNH   L0245
+         BNH   L0297
          SP    DWK(8),K0008+10(6)  into the signed range
-L0245    DS    0H
+L0297    DS    0H
          CP    DWK(8),K0010+10(6)
-         BNL   L0246
+         BNL   L0298
          AP    DWK(8),K0008+10(6)
-L0246    DS    0H
+L0298    DS    0H
          DROP  8
          CVB   2,DWK               packed -> binary
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-         B     L0241
-L0242    DS    0H
+         B     L0293
+L0294    DS    0H
          DROP  8
 T0748    DS    0H
 * IF
@@ -6981,150 +7295,162 @@ T0749    DS    0H
 L0017    DS    0H
 T0750    DS    0H
 * MOVE A -> F
+         B     *+6                 skip the inline text bytes
+QT0299   DC    CL1'A'              inline literal
+         DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0299     literal move, space padded
 T0751    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0300   DC    CL1'B'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0300     literal move, space padded
 T0752    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0301   DC    CL1'C'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0301     literal move, space padded
 T0753    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0302   DC    CL1'D'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0302     literal move, space padded
 T0754    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0299     literal move, space padded
 T0755    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0300     literal move, space padded
 T0756    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0301     literal move, space padded
 T0757    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0302     literal move, space padded
 T0758    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0299     literal move, space padded
 T0759    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0300     literal move, space padded
 T0760    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0301     literal move, space padded
 T0761    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0302     literal move, space padded
 T0762    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0299     literal move, space padded
 T0763    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0300     literal move, space padded
 T0764    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0301     literal move, space padded
 T0765    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0302     literal move, space padded
 T0766    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0299     literal move, space padded
 T0767    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0300     literal move, space padded
 T0768    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0301     literal move, space padded
 T0769    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0302     literal move, space padded
 T0770    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0299     literal move, space padded
 T0771    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0300     literal move, space padded
 T0772    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0301     literal move, space padded
 T0773    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0302     literal move, space padded
 T0774    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0299     literal move, space padded
 T0775    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0300     literal move, space padded
 T0776    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0301     literal move, space padded
 T0777    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0302     literal move, space padded
 T0778    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0299     literal move, space padded
 T0779    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0300     literal move, space padded
 T0780    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0301     literal move, space padded
 T0781    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0302     literal move, space padded
 T0782    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0299     literal move, space padded
 T0783    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0300     literal move, space padded
 T0784    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0301     literal move, space padded
 T0785    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0302     literal move, space padded
 T0786    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0299     literal move, space padded
 T0787    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0300     literal move, space padded
 T0788    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0301     literal move, space padded
 T0789    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0302     literal move, space padded
 T0790    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0299     literal move, space padded
 T0791    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0300     literal move, space padded
 T0792    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0301     literal move, space padded
 T0793    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0302     literal move, space padded
 T0794    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0299     literal move, space padded
 T0795    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0300     literal move, space padded
 T0796    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0301     literal move, space padded
 T0797    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0302     literal move, space padded
 T0798    DS    0H
 * ADD 13 -> TOT
          L     2,D0000
@@ -7146,6 +7472,7 @@ T0799    DS    0H
 * end of a PERFORM range: return through its cell
          L     15,X0028
          BR    15
+X0028    DC    A(F0028)            the range's local exit
 F0028    DS    0H                  fall-through when not performed
          DROP  8
 * P014.
@@ -7166,37 +7493,40 @@ T0801    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT848
-L0247    DS    0H
+L0303    DS    0H
          DROP  8
          L     2,PT848
          LTR   2,2
-         BNP   L0248
+         BNP   L0304
          B     QS0059              skip the PERFORM site's exit cell
 SV0059   DS    F                   the PERFORM site's saved exit
+QV0059   DC    A(X0002)            pointer to the range's local exit
 QS0059   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0059           kept for the return
+         L     14,QV0059           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0059           kept for the return
          LA    15,R0059            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0249
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0305
          BR    15
-QP0249   DC    A(P0002)            local paragraph address
+QP0305   DC    A(P0002)            local paragraph address
 R0059    DS    0H
          BALR  12,0                addressing the local block locator
-QB0250   EQU   *
-         USING QB0250,12
-         L     12,QC0250           this block's base again
+QB0306   EQU   *
+         USING QB0306,12
+         L     12,QC0306           this block's base again
          USING B0040,12
-         B     QR0250              skip the local block locator
-QC0250   DC    A(B0040)            local block locator
-QR0250   DS    0H
+         B     QR0306              skip the local block locator
+QC0306   DC    A(B0040)            local block locator
+QR0306   DS    0H
+         L     14,QV0059           the range exit cell address
          L     15,SV0059           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          L     2,PT848
          BCTR  2,0
          ST    2,PT848
-         B     L0247
-L0248    DS    0H
+         B     L0303
+L0304    DS    0H
 T0802    DS    0H
 * PERFORM TICK
          ZAP   WK0+15(1),K0007+15(1)  literal
@@ -7208,7 +7538,7 @@ T0802    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-L0251    DS    0H
+L0307    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -7217,29 +7547,32 @@ L0251    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BH    L0252
+         BH    L0308
          B     QS0060              skip the PERFORM site's exit cell
 SV0060   DS    F                   the PERFORM site's saved exit
+QV0060   DC    A(X0002)            pointer to the range's local exit
 QS0060   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0060           kept for the return
+         L     14,QV0060           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0060           kept for the return
          LA    15,R0060            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0253
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0309
          BR    15
-QP0253   DC    A(P0002)            local paragraph address
+QP0309   DC    A(P0002)            local paragraph address
 R0060    DS    0H
          BALR  12,0                addressing the local block locator
-QB0254   EQU   *
-         USING QB0254,12
-         L     12,QC0254           this block's base again
+QB0310   EQU   *
+         USING QB0310,12
+         L     12,QC0310           this block's base again
          USING B0040,12
-         B     QR0254              skip the local block locator
-QC0254   DC    A(B0040)            local block locator
-QR0254   DS    0H
+         B     QR0310              skip the local block locator
+QC0310   DC    A(B0040)            local block locator
+QR0310   DS    0H
          DROP  8
+         L     14,QV0060           the range exit cell address
          L     15,SV0060           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          ZAP   WK0+15(1),K0007+15(1)  literal
          ZAP   PWK2(16),WK0+15(1)
          L     8,BL0000            base locator
@@ -7252,20 +7585,20 @@ QR0254   DS    0H
          DP    NTWK(16),K0008+10(6)
          ZAP   DWK(8),NTWK+10(6)   the remainder
          CP    DWK(8),K0009+10(6)
-         BNH   L0255
+         BNH   L0311
          SP    DWK(8),K0008+10(6)  into the signed range
-L0255    DS    0H
+L0311    DS    0H
          CP    DWK(8),K0010+10(6)
-         BNL   L0256
+         BNL   L0312
          AP    DWK(8),K0008+10(6)
-L0256    DS    0H
+L0312    DS    0H
          DROP  8
          CVB   2,DWK               packed -> binary
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-         B     L0251
-L0252    DS    0H
+         B     L0307
+L0308    DS    0H
          DROP  8
 T0803    DS    0H
 * IF
@@ -7284,150 +7617,162 @@ T0804    DS    0H
 L0018    DS    0H
 T0805    DS    0H
 * MOVE A -> F
+         B     *+6                 skip the inline text bytes
+QT0313   DC    CL1'A'              inline literal
+         DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0313     literal move, space padded
 T0806    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0314   DC    CL1'B'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0314     literal move, space padded
 T0807    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0315   DC    CL1'C'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0315     literal move, space padded
 T0808    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0316   DC    CL1'D'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0316     literal move, space padded
 T0809    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0313     literal move, space padded
 T0810    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0314     literal move, space padded
 T0811    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0315     literal move, space padded
 T0812    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0316     literal move, space padded
 T0813    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0313     literal move, space padded
 T0814    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0314     literal move, space padded
 T0815    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0315     literal move, space padded
 T0816    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0316     literal move, space padded
 T0817    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0313     literal move, space padded
 T0818    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0314     literal move, space padded
 T0819    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0315     literal move, space padded
 T0820    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0316     literal move, space padded
 T0821    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0313     literal move, space padded
 T0822    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0314     literal move, space padded
 T0823    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0315     literal move, space padded
 T0824    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0316     literal move, space padded
 T0825    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0313     literal move, space padded
 T0826    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0314     literal move, space padded
 T0827    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0315     literal move, space padded
 T0828    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0316     literal move, space padded
 T0829    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0313     literal move, space padded
 T0830    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0314     literal move, space padded
 T0831    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0315     literal move, space padded
 T0832    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0316     literal move, space padded
 T0833    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0313     literal move, space padded
 T0834    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0314     literal move, space padded
 T0835    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0315     literal move, space padded
 T0836    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0316     literal move, space padded
 T0837    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0313     literal move, space padded
 T0838    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0314     literal move, space padded
 T0839    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0315     literal move, space padded
 T0840    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0316     literal move, space padded
 T0841    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0313     literal move, space padded
 T0842    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0314     literal move, space padded
 T0843    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0315     literal move, space padded
 T0844    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0316     literal move, space padded
 T0845    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0313     literal move, space padded
 T0846    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0314     literal move, space padded
 T0847    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0315     literal move, space padded
 T0848    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0316     literal move, space padded
 T0849    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0313     literal move, space padded
 T0850    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0314     literal move, space padded
 T0851    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0315     literal move, space padded
 T0852    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0316     literal move, space padded
 T0853    DS    0H
 * ADD 14 -> TOT
          L     2,D0000
@@ -7449,6 +7794,7 @@ T0854    DS    0H
 * end of a PERFORM range: return through its cell
          L     15,X0030
          BR    15
+X0030    DC    A(F0030)            the range's local exit
 F0030    DS    0H                  fall-through when not performed
          DROP  8
 * P015.
@@ -7469,37 +7815,40 @@ T0856    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT906
-L0257    DS    0H
+L0317    DS    0H
          DROP  8
          L     2,PT906
          LTR   2,2
-         BNP   L0258
+         BNP   L0318
          B     QS0061              skip the PERFORM site's exit cell
 SV0061   DS    F                   the PERFORM site's saved exit
+QV0061   DC    A(X0002)            pointer to the range's local exit
 QS0061   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0061           kept for the return
+         L     14,QV0061           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0061           kept for the return
          LA    15,R0061            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0259
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0319
          BR    15
-QP0259   DC    A(P0002)            local paragraph address
+QP0319   DC    A(P0002)            local paragraph address
 R0061    DS    0H
          BALR  12,0                addressing the local block locator
-QB0260   EQU   *
-         USING QB0260,12
-         L     12,QC0260           this block's base again
+QB0320   EQU   *
+         USING QB0320,12
+         L     12,QC0320           this block's base again
          USING B0042,12
-         B     QR0260              skip the local block locator
-QC0260   DC    A(B0042)            local block locator
-QR0260   DS    0H
+         B     QR0320              skip the local block locator
+QC0320   DC    A(B0042)            local block locator
+QR0320   DS    0H
+         L     14,QV0061           the range exit cell address
          L     15,SV0061           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          L     2,PT906
          BCTR  2,0
          ST    2,PT906
-         B     L0257
-L0258    DS    0H
+         B     L0317
+L0318    DS    0H
 T0857    DS    0H
 * PERFORM TICK
          ZAP   WK0+15(1),K0007+15(1)  literal
@@ -7511,7 +7860,7 @@ T0857    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-L0261    DS    0H
+L0321    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -7520,29 +7869,32 @@ L0261    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BH    L0262
+         BH    L0322
          B     QS0062              skip the PERFORM site's exit cell
 SV0062   DS    F                   the PERFORM site's saved exit
+QV0062   DC    A(X0002)            pointer to the range's local exit
 QS0062   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0062           kept for the return
+         L     14,QV0062           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0062           kept for the return
          LA    15,R0062            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0263
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0323
          BR    15
-QP0263   DC    A(P0002)            local paragraph address
+QP0323   DC    A(P0002)            local paragraph address
 R0062    DS    0H
          BALR  12,0                addressing the local block locator
-QB0264   EQU   *
-         USING QB0264,12
-         L     12,QC0264           this block's base again
+QB0324   EQU   *
+         USING QB0324,12
+         L     12,QC0324           this block's base again
          USING B0042,12
-         B     QR0264              skip the local block locator
-QC0264   DC    A(B0042)            local block locator
-QR0264   DS    0H
+         B     QR0324              skip the local block locator
+QC0324   DC    A(B0042)            local block locator
+QR0324   DS    0H
          DROP  8
+         L     14,QV0062           the range exit cell address
          L     15,SV0062           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          ZAP   WK0+15(1),K0007+15(1)  literal
          ZAP   PWK2(16),WK0+15(1)
          L     8,BL0000            base locator
@@ -7555,20 +7907,20 @@ QR0264   DS    0H
          DP    NTWK(16),K0008+10(6)
          ZAP   DWK(8),NTWK+10(6)   the remainder
          CP    DWK(8),K0009+10(6)
-         BNH   L0265
+         BNH   L0325
          SP    DWK(8),K0008+10(6)  into the signed range
-L0265    DS    0H
+L0325    DS    0H
          CP    DWK(8),K0010+10(6)
-         BNL   L0266
+         BNL   L0326
          AP    DWK(8),K0008+10(6)
-L0266    DS    0H
+L0326    DS    0H
          DROP  8
          CVB   2,DWK               packed -> binary
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-         B     L0261
-L0262    DS    0H
+         B     L0321
+L0322    DS    0H
          DROP  8
 T0858    DS    0H
 * IF
@@ -7587,155 +7939,167 @@ T0859    DS    0H
 L0019    DS    0H
 T0860    DS    0H
 * MOVE A -> F
+         B     *+6                 skip the inline text bytes
+QT0327   DC    CL1'A'              inline literal
+         DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0327     literal move, space padded
 T0861    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0328   DC    CL1'B'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0328     literal move, space padded
 T0862    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0329   DC    CL1'C'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0329     literal move, space padded
 T0863    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0330   DC    CL1'D'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0330     literal move, space padded
 T0864    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0327     literal move, space padded
 T0865    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0328     literal move, space padded
 T0866    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0329     literal move, space padded
 T0867    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0330     literal move, space padded
 T0868    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0327     literal move, space padded
 T0869    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0328     literal move, space padded
 T0870    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0329     literal move, space padded
 T0871    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0330     literal move, space padded
 T0872    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0327     literal move, space padded
 T0873    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0328     literal move, space padded
 T0874    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0329     literal move, space padded
 T0875    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0330     literal move, space padded
 T0876    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0327     literal move, space padded
 T0877    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0328     literal move, space padded
 T0878    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0329     literal move, space padded
 T0879    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0330     literal move, space padded
 T0880    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0327     literal move, space padded
 T0881    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0328     literal move, space padded
 T0882    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0329     literal move, space padded
 T0883    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0330     literal move, space padded
 T0884    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0327     literal move, space padded
 T0885    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0328     literal move, space padded
 T0886    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0329     literal move, space padded
 T0887    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0330     literal move, space padded
 T0888    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0327     literal move, space padded
 T0889    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0328     literal move, space padded
 T0890    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0329     literal move, space padded
 T0891    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0330     literal move, space padded
 T0892    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0327     literal move, space padded
 T0893    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0328     literal move, space padded
 T0894    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0329     literal move, space padded
 T0895    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0330     literal move, space padded
 T0896    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0327     literal move, space padded
 T0897    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0328     literal move, space padded
 T0898    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0329     literal move, space padded
 T0899    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0330     literal move, space padded
 T0900    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0327     literal move, space padded
 T0901    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0328     literal move, space padded
 T0902    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0329     literal move, space padded
 T0903    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0330     literal move, space padded
 T0904    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0327     literal move, space padded
 T0905    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0328     literal move, space padded
 T0906    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0329     literal move, space padded
 T0907    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0330     literal move, space padded
 T0908    DS    0H
 * GO TO P015-X
-         L     15,QP0267
+         L     15,QP0331
          BR    15
-QP0267   DC    A(P0032)            local paragraph address
+QP0331   DC    A(P0032)            local paragraph address
 T0909    DS    0H
 * ADD 15 -> TOT
          L     2,D0000
@@ -7757,6 +8121,7 @@ T0910    DS    0H
 * end of a PERFORM range: return through its cell
          L     15,X0032
          BR    15
+X0032    DC    A(F0032)            the range's local exit
 F0032    DS    0H                  fall-through when not performed
          DROP  8
 * P016.
@@ -7777,37 +8142,40 @@ T0912    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT965
-L0268    DS    0H
+L0332    DS    0H
          DROP  8
          L     2,PT965
          LTR   2,2
-         BNP   L0269
+         BNP   L0333
          B     QS0063              skip the PERFORM site's exit cell
 SV0063   DS    F                   the PERFORM site's saved exit
+QV0063   DC    A(X0002)            pointer to the range's local exit
 QS0063   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0063           kept for the return
+         L     14,QV0063           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0063           kept for the return
          LA    15,R0063            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0270
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0334
          BR    15
-QP0270   DC    A(P0002)            local paragraph address
+QP0334   DC    A(P0002)            local paragraph address
 R0063    DS    0H
          BALR  12,0                addressing the local block locator
-QB0271   EQU   *
-         USING QB0271,12
-         L     12,QC0271           this block's base again
+QB0335   EQU   *
+         USING QB0335,12
+         L     12,QC0335           this block's base again
          USING B0044,12
-         B     QR0271              skip the local block locator
-QC0271   DC    A(B0044)            local block locator
-QR0271   DS    0H
+         B     QR0335              skip the local block locator
+QC0335   DC    A(B0044)            local block locator
+QR0335   DS    0H
+         L     14,QV0063           the range exit cell address
          L     15,SV0063           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          L     2,PT965
          BCTR  2,0
          ST    2,PT965
-         B     L0268
-L0269    DS    0H
+         B     L0332
+L0333    DS    0H
 T0913    DS    0H
 * PERFORM TICK
          ZAP   WK0+15(1),K0007+15(1)  literal
@@ -7819,7 +8187,7 @@ T0913    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-L0272    DS    0H
+L0336    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -7828,29 +8196,32 @@ L0272    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BH    L0273
+         BH    L0337
          B     QS0064              skip the PERFORM site's exit cell
 SV0064   DS    F                   the PERFORM site's saved exit
+QV0064   DC    A(X0002)            pointer to the range's local exit
 QS0064   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0064           kept for the return
+         L     14,QV0064           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0064           kept for the return
          LA    15,R0064            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0274
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0338
          BR    15
-QP0274   DC    A(P0002)            local paragraph address
+QP0338   DC    A(P0002)            local paragraph address
 R0064    DS    0H
          BALR  12,0                addressing the local block locator
-QB0275   EQU   *
-         USING QB0275,12
-         L     12,QC0275           this block's base again
+QB0339   EQU   *
+         USING QB0339,12
+         L     12,QC0339           this block's base again
          USING B0044,12
-         B     QR0275              skip the local block locator
-QC0275   DC    A(B0044)            local block locator
-QR0275   DS    0H
+         B     QR0339              skip the local block locator
+QC0339   DC    A(B0044)            local block locator
+QR0339   DS    0H
          DROP  8
+         L     14,QV0064           the range exit cell address
          L     15,SV0064           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          ZAP   WK0+15(1),K0007+15(1)  literal
          ZAP   PWK2(16),WK0+15(1)
          L     8,BL0000            base locator
@@ -7863,20 +8234,20 @@ QR0275   DS    0H
          DP    NTWK(16),K0008+10(6)
          ZAP   DWK(8),NTWK+10(6)   the remainder
          CP    DWK(8),K0009+10(6)
-         BNH   L0276
+         BNH   L0340
          SP    DWK(8),K0008+10(6)  into the signed range
-L0276    DS    0H
+L0340    DS    0H
          CP    DWK(8),K0010+10(6)
-         BNL   L0277
+         BNL   L0341
          AP    DWK(8),K0008+10(6)
-L0277    DS    0H
+L0341    DS    0H
          DROP  8
          CVB   2,DWK               packed -> binary
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-         B     L0272
-L0273    DS    0H
+         B     L0336
+L0337    DS    0H
          DROP  8
 T0914    DS    0H
 * IF
@@ -7895,150 +8266,162 @@ T0915    DS    0H
 L0020    DS    0H
 T0916    DS    0H
 * MOVE A -> F
+         B     *+6                 skip the inline text bytes
+QT0342   DC    CL1'A'              inline literal
+         DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0342     literal move, space padded
 T0917    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0343   DC    CL1'B'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0343     literal move, space padded
 T0918    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0344   DC    CL1'C'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0344     literal move, space padded
 T0919    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0345   DC    CL1'D'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0345     literal move, space padded
 T0920    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0342     literal move, space padded
 T0921    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0343     literal move, space padded
 T0922    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0344     literal move, space padded
 T0923    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0345     literal move, space padded
 T0924    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0342     literal move, space padded
 T0925    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0343     literal move, space padded
 T0926    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0344     literal move, space padded
 T0927    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0345     literal move, space padded
 T0928    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0342     literal move, space padded
 T0929    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0343     literal move, space padded
 T0930    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0344     literal move, space padded
 T0931    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0345     literal move, space padded
 T0932    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0342     literal move, space padded
 T0933    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0343     literal move, space padded
 T0934    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0344     literal move, space padded
 T0935    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0345     literal move, space padded
 T0936    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0342     literal move, space padded
 T0937    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0343     literal move, space padded
 T0938    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0344     literal move, space padded
 T0939    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0345     literal move, space padded
 T0940    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0342     literal move, space padded
 T0941    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0343     literal move, space padded
 T0942    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0344     literal move, space padded
 T0943    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0345     literal move, space padded
 T0944    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0342     literal move, space padded
 T0945    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0343     literal move, space padded
 T0946    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0344     literal move, space padded
 T0947    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0345     literal move, space padded
 T0948    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0342     literal move, space padded
 T0949    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0343     literal move, space padded
 T0950    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0344     literal move, space padded
 T0951    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0345     literal move, space padded
 T0952    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0342     literal move, space padded
 T0953    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0343     literal move, space padded
 T0954    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0344     literal move, space padded
 T0955    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0345     literal move, space padded
 T0956    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0342     literal move, space padded
 T0957    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0343     literal move, space padded
 T0958    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0344     literal move, space padded
 T0959    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0345     literal move, space padded
 T0960    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0342     literal move, space padded
 T0961    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0343     literal move, space padded
 T0962    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0344     literal move, space padded
 T0963    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0345     literal move, space padded
 T0964    DS    0H
 * ADD 16 -> TOT
          L     2,D0000
@@ -8060,6 +8443,7 @@ T0965    DS    0H
 * end of a PERFORM range: return through its cell
          L     15,X0034
          BR    15
+X0034    DC    A(F0034)            the range's local exit
 F0034    DS    0H                  fall-through when not performed
          DROP  8
 * P017.
@@ -8080,37 +8464,40 @@ T0967    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT1023
-L0278    DS    0H
+L0346    DS    0H
          DROP  8
          L     2,PT1023
          LTR   2,2
-         BNP   L0279
+         BNP   L0347
          B     QS0065              skip the PERFORM site's exit cell
 SV0065   DS    F                   the PERFORM site's saved exit
+QV0065   DC    A(X0002)            pointer to the range's local exit
 QS0065   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0065           kept for the return
+         L     14,QV0065           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0065           kept for the return
          LA    15,R0065            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0280
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0348
          BR    15
-QP0280   DC    A(P0002)            local paragraph address
+QP0348   DC    A(P0002)            local paragraph address
 R0065    DS    0H
          BALR  12,0                addressing the local block locator
-QB0281   EQU   *
-         USING QB0281,12
-         L     12,QC0281           this block's base again
+QB0349   EQU   *
+         USING QB0349,12
+         L     12,QC0349           this block's base again
          USING B0046,12
-         B     QR0281              skip the local block locator
-QC0281   DC    A(B0046)            local block locator
-QR0281   DS    0H
+         B     QR0349              skip the local block locator
+QC0349   DC    A(B0046)            local block locator
+QR0349   DS    0H
+         L     14,QV0065           the range exit cell address
          L     15,SV0065           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          L     2,PT1023
          BCTR  2,0
          ST    2,PT1023
-         B     L0278
-L0279    DS    0H
+         B     L0346
+L0347    DS    0H
 T0968    DS    0H
 * PERFORM TICK
          ZAP   WK0+15(1),K0007+15(1)  literal
@@ -8122,7 +8509,7 @@ T0968    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-L0282    DS    0H
+L0350    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -8131,29 +8518,32 @@ L0282    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BH    L0283
+         BH    L0351
          B     QS0066              skip the PERFORM site's exit cell
 SV0066   DS    F                   the PERFORM site's saved exit
+QV0066   DC    A(X0002)            pointer to the range's local exit
 QS0066   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0066           kept for the return
+         L     14,QV0066           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0066           kept for the return
          LA    15,R0066            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0284
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0352
          BR    15
-QP0284   DC    A(P0002)            local paragraph address
+QP0352   DC    A(P0002)            local paragraph address
 R0066    DS    0H
          BALR  12,0                addressing the local block locator
-QB0285   EQU   *
-         USING QB0285,12
-         L     12,QC0285           this block's base again
+QB0353   EQU   *
+         USING QB0353,12
+         L     12,QC0353           this block's base again
          USING B0046,12
-         B     QR0285              skip the local block locator
-QC0285   DC    A(B0046)            local block locator
-QR0285   DS    0H
+         B     QR0353              skip the local block locator
+QC0353   DC    A(B0046)            local block locator
+QR0353   DS    0H
          DROP  8
+         L     14,QV0066           the range exit cell address
          L     15,SV0066           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          ZAP   WK0+15(1),K0007+15(1)  literal
          ZAP   PWK2(16),WK0+15(1)
          L     8,BL0000            base locator
@@ -8166,20 +8556,20 @@ QR0285   DS    0H
          DP    NTWK(16),K0008+10(6)
          ZAP   DWK(8),NTWK+10(6)   the remainder
          CP    DWK(8),K0009+10(6)
-         BNH   L0286
+         BNH   L0354
          SP    DWK(8),K0008+10(6)  into the signed range
-L0286    DS    0H
+L0354    DS    0H
          CP    DWK(8),K0010+10(6)
-         BNL   L0287
+         BNL   L0355
          AP    DWK(8),K0008+10(6)
-L0287    DS    0H
+L0355    DS    0H
          DROP  8
          CVB   2,DWK               packed -> binary
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-         B     L0282
-L0283    DS    0H
+         B     L0350
+L0351    DS    0H
          DROP  8
 T0969    DS    0H
 * IF
@@ -8198,150 +8588,162 @@ T0970    DS    0H
 L0021    DS    0H
 T0971    DS    0H
 * MOVE A -> F
+         B     *+6                 skip the inline text bytes
+QT0356   DC    CL1'A'              inline literal
+         DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0356     literal move, space padded
 T0972    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0357   DC    CL1'B'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0357     literal move, space padded
 T0973    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0358   DC    CL1'C'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0358     literal move, space padded
 T0974    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0359   DC    CL1'D'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0359     literal move, space padded
 T0975    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0356     literal move, space padded
 T0976    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0357     literal move, space padded
 T0977    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0358     literal move, space padded
 T0978    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0359     literal move, space padded
 T0979    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0356     literal move, space padded
 T0980    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0357     literal move, space padded
 T0981    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0358     literal move, space padded
 T0982    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0359     literal move, space padded
 T0983    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0356     literal move, space padded
 T0984    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0357     literal move, space padded
 T0985    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0358     literal move, space padded
 T0986    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0359     literal move, space padded
 T0987    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0356     literal move, space padded
 T0988    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0357     literal move, space padded
 T0989    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0358     literal move, space padded
 T0990    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0359     literal move, space padded
 T0991    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0356     literal move, space padded
 T0992    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0357     literal move, space padded
 T0993    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0358     literal move, space padded
 T0994    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0359     literal move, space padded
 T0995    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0356     literal move, space padded
 T0996    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0357     literal move, space padded
 T0997    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0358     literal move, space padded
 T0998    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0359     literal move, space padded
 T0999    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0356     literal move, space padded
 T1000    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0357     literal move, space padded
 T1001    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0358     literal move, space padded
 T1002    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0359     literal move, space padded
 T1003    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0356     literal move, space padded
 T1004    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0357     literal move, space padded
 T1005    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0358     literal move, space padded
 T1006    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0359     literal move, space padded
 T1007    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0356     literal move, space padded
 T1008    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0357     literal move, space padded
 T1009    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0358     literal move, space padded
 T1010    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0359     literal move, space padded
 T1011    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0356     literal move, space padded
 T1012    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0357     literal move, space padded
 T1013    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0358     literal move, space padded
 T1014    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0359     literal move, space padded
 T1015    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0356     literal move, space padded
 T1016    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0357     literal move, space padded
 T1017    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0358     literal move, space padded
 T1018    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0359     literal move, space padded
 T1019    DS    0H
 * ADD 17 -> TOT
          L     2,D0000
@@ -8363,6 +8765,7 @@ T1020    DS    0H
 * end of a PERFORM range: return through its cell
          L     15,X0036
          BR    15
+X0036    DC    A(F0036)            the range's local exit
 F0036    DS    0H                  fall-through when not performed
          DROP  8
 * P018.
@@ -8383,37 +8786,40 @@ T1022    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT1081
-L0288    DS    0H
+L0360    DS    0H
          DROP  8
          L     2,PT1081
          LTR   2,2
-         BNP   L0289
+         BNP   L0361
          B     QS0067              skip the PERFORM site's exit cell
 SV0067   DS    F                   the PERFORM site's saved exit
+QV0067   DC    A(X0002)            pointer to the range's local exit
 QS0067   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0067           kept for the return
+         L     14,QV0067           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0067           kept for the return
          LA    15,R0067            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0290
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0362
          BR    15
-QP0290   DC    A(P0002)            local paragraph address
+QP0362   DC    A(P0002)            local paragraph address
 R0067    DS    0H
          BALR  12,0                addressing the local block locator
-QB0291   EQU   *
-         USING QB0291,12
-         L     12,QC0291           this block's base again
+QB0363   EQU   *
+         USING QB0363,12
+         L     12,QC0363           this block's base again
          USING B0048,12
-         B     QR0291              skip the local block locator
-QC0291   DC    A(B0048)            local block locator
-QR0291   DS    0H
+         B     QR0363              skip the local block locator
+QC0363   DC    A(B0048)            local block locator
+QR0363   DS    0H
+         L     14,QV0067           the range exit cell address
          L     15,SV0067           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          L     2,PT1081
          BCTR  2,0
          ST    2,PT1081
-         B     L0288
-L0289    DS    0H
+         B     L0360
+L0361    DS    0H
 T1023    DS    0H
 * PERFORM TICK
          ZAP   WK0+15(1),K0007+15(1)  literal
@@ -8425,7 +8831,7 @@ T1023    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-L0292    DS    0H
+L0364    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -8434,29 +8840,32 @@ L0292    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BH    L0293
+         BH    L0365
          B     QS0068              skip the PERFORM site's exit cell
 SV0068   DS    F                   the PERFORM site's saved exit
+QV0068   DC    A(X0002)            pointer to the range's local exit
 QS0068   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0068           kept for the return
+         L     14,QV0068           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0068           kept for the return
          LA    15,R0068            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0294
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0366
          BR    15
-QP0294   DC    A(P0002)            local paragraph address
+QP0366   DC    A(P0002)            local paragraph address
 R0068    DS    0H
          BALR  12,0                addressing the local block locator
-QB0295   EQU   *
-         USING QB0295,12
-         L     12,QC0295           this block's base again
+QB0367   EQU   *
+         USING QB0367,12
+         L     12,QC0367           this block's base again
          USING B0048,12
-         B     QR0295              skip the local block locator
-QC0295   DC    A(B0048)            local block locator
-QR0295   DS    0H
+         B     QR0367              skip the local block locator
+QC0367   DC    A(B0048)            local block locator
+QR0367   DS    0H
          DROP  8
+         L     14,QV0068           the range exit cell address
          L     15,SV0068           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          ZAP   WK0+15(1),K0007+15(1)  literal
          ZAP   PWK2(16),WK0+15(1)
          L     8,BL0000            base locator
@@ -8469,20 +8878,20 @@ QR0295   DS    0H
          DP    NTWK(16),K0008+10(6)
          ZAP   DWK(8),NTWK+10(6)   the remainder
          CP    DWK(8),K0009+10(6)
-         BNH   L0296
+         BNH   L0368
          SP    DWK(8),K0008+10(6)  into the signed range
-L0296    DS    0H
+L0368    DS    0H
          CP    DWK(8),K0010+10(6)
-         BNL   L0297
+         BNL   L0369
          AP    DWK(8),K0008+10(6)
-L0297    DS    0H
+L0369    DS    0H
          DROP  8
          CVB   2,DWK               packed -> binary
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-         B     L0292
-L0293    DS    0H
+         B     L0364
+L0365    DS    0H
          DROP  8
 T1024    DS    0H
 * IF
@@ -8501,155 +8910,167 @@ T1025    DS    0H
 L0022    DS    0H
 T1026    DS    0H
 * MOVE A -> F
+         B     *+6                 skip the inline text bytes
+QT0370   DC    CL1'A'              inline literal
+         DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0370     literal move, space padded
 T1027    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0371   DC    CL1'B'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0371     literal move, space padded
 T1028    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0372   DC    CL1'C'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0372     literal move, space padded
 T1029    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0373   DC    CL1'D'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0373     literal move, space padded
 T1030    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0370     literal move, space padded
 T1031    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0371     literal move, space padded
 T1032    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0372     literal move, space padded
 T1033    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0373     literal move, space padded
 T1034    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0370     literal move, space padded
 T1035    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0371     literal move, space padded
 T1036    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0372     literal move, space padded
 T1037    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0373     literal move, space padded
 T1038    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0370     literal move, space padded
 T1039    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0371     literal move, space padded
 T1040    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0372     literal move, space padded
 T1041    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0373     literal move, space padded
 T1042    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0370     literal move, space padded
 T1043    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0371     literal move, space padded
 T1044    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0372     literal move, space padded
 T1045    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0373     literal move, space padded
 T1046    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0370     literal move, space padded
 T1047    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0371     literal move, space padded
 T1048    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0372     literal move, space padded
 T1049    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0373     literal move, space padded
 T1050    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0370     literal move, space padded
 T1051    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0371     literal move, space padded
 T1052    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0372     literal move, space padded
 T1053    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0373     literal move, space padded
 T1054    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0370     literal move, space padded
 T1055    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0371     literal move, space padded
 T1056    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0372     literal move, space padded
 T1057    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0373     literal move, space padded
 T1058    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0370     literal move, space padded
 T1059    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0371     literal move, space padded
 T1060    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0372     literal move, space padded
 T1061    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0373     literal move, space padded
 T1062    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0370     literal move, space padded
 T1063    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0371     literal move, space padded
 T1064    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0372     literal move, space padded
 T1065    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0373     literal move, space padded
 T1066    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0370     literal move, space padded
 T1067    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0371     literal move, space padded
 T1068    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0372     literal move, space padded
 T1069    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0373     literal move, space padded
 T1070    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0370     literal move, space padded
 T1071    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0371     literal move, space padded
 T1072    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0372     literal move, space padded
 T1073    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0373     literal move, space padded
 T1074    DS    0H
 * GO TO P018-X
-         L     15,QP0298
+         L     15,QP0374
          BR    15
-QP0298   DC    A(P0038)            local paragraph address
+QP0374   DC    A(P0038)            local paragraph address
 T1075    DS    0H
 * ADD 18 -> TOT
          L     2,D0000
@@ -8671,6 +9092,7 @@ T1076    DS    0H
 * end of a PERFORM range: return through its cell
          L     15,X0038
          BR    15
+X0038    DC    A(F0038)            the range's local exit
 F0038    DS    0H                  fall-through when not performed
          DROP  8
 * P019.
@@ -8691,37 +9113,40 @@ T1078    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT1140
-L0299    DS    0H
+L0375    DS    0H
          DROP  8
          L     2,PT1140
          LTR   2,2
-         BNP   L0300
+         BNP   L0376
          B     QS0069              skip the PERFORM site's exit cell
 SV0069   DS    F                   the PERFORM site's saved exit
+QV0069   DC    A(X0002)            pointer to the range's local exit
 QS0069   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0069           kept for the return
+         L     14,QV0069           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0069           kept for the return
          LA    15,R0069            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0301
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0377
          BR    15
-QP0301   DC    A(P0002)            local paragraph address
+QP0377   DC    A(P0002)            local paragraph address
 R0069    DS    0H
          BALR  12,0                addressing the local block locator
-QB0302   EQU   *
-         USING QB0302,12
-         L     12,QC0302           this block's base again
+QB0378   EQU   *
+         USING QB0378,12
+         L     12,QC0378           this block's base again
          USING B0050,12
-         B     QR0302              skip the local block locator
-QC0302   DC    A(B0050)            local block locator
-QR0302   DS    0H
+         B     QR0378              skip the local block locator
+QC0378   DC    A(B0050)            local block locator
+QR0378   DS    0H
+         L     14,QV0069           the range exit cell address
          L     15,SV0069           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          L     2,PT1140
          BCTR  2,0
          ST    2,PT1140
-         B     L0299
-L0300    DS    0H
+         B     L0375
+L0376    DS    0H
 T1079    DS    0H
 * PERFORM TICK
          ZAP   WK0+15(1),K0007+15(1)  literal
@@ -8733,7 +9158,7 @@ T1079    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-L0303    DS    0H
+L0379    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -8742,29 +9167,32 @@ L0303    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BH    L0304
+         BH    L0380
          B     QS0070              skip the PERFORM site's exit cell
 SV0070   DS    F                   the PERFORM site's saved exit
+QV0070   DC    A(X0002)            pointer to the range's local exit
 QS0070   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0070           kept for the return
+         L     14,QV0070           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0070           kept for the return
          LA    15,R0070            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0305
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0381
          BR    15
-QP0305   DC    A(P0002)            local paragraph address
+QP0381   DC    A(P0002)            local paragraph address
 R0070    DS    0H
          BALR  12,0                addressing the local block locator
-QB0306   EQU   *
-         USING QB0306,12
-         L     12,QC0306           this block's base again
+QB0382   EQU   *
+         USING QB0382,12
+         L     12,QC0382           this block's base again
          USING B0050,12
-         B     QR0306              skip the local block locator
-QC0306   DC    A(B0050)            local block locator
-QR0306   DS    0H
+         B     QR0382              skip the local block locator
+QC0382   DC    A(B0050)            local block locator
+QR0382   DS    0H
          DROP  8
+         L     14,QV0070           the range exit cell address
          L     15,SV0070           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          ZAP   WK0+15(1),K0007+15(1)  literal
          ZAP   PWK2(16),WK0+15(1)
          L     8,BL0000            base locator
@@ -8777,20 +9205,20 @@ QR0306   DS    0H
          DP    NTWK(16),K0008+10(6)
          ZAP   DWK(8),NTWK+10(6)   the remainder
          CP    DWK(8),K0009+10(6)
-         BNH   L0307
+         BNH   L0383
          SP    DWK(8),K0008+10(6)  into the signed range
-L0307    DS    0H
+L0383    DS    0H
          CP    DWK(8),K0010+10(6)
-         BNL   L0308
+         BNL   L0384
          AP    DWK(8),K0008+10(6)
-L0308    DS    0H
+L0384    DS    0H
          DROP  8
          CVB   2,DWK               packed -> binary
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-         B     L0303
-L0304    DS    0H
+         B     L0379
+L0380    DS    0H
          DROP  8
 T1080    DS    0H
 * IF
@@ -8809,150 +9237,162 @@ T1081    DS    0H
 L0023    DS    0H
 T1082    DS    0H
 * MOVE A -> F
+         B     *+6                 skip the inline text bytes
+QT0385   DC    CL1'A'              inline literal
+         DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0385     literal move, space padded
 T1083    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0386   DC    CL1'B'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0386     literal move, space padded
 T1084    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0387   DC    CL1'C'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0387     literal move, space padded
 T1085    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0388   DC    CL1'D'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0388     literal move, space padded
 T1086    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0385     literal move, space padded
 T1087    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0386     literal move, space padded
 T1088    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0387     literal move, space padded
 T1089    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0388     literal move, space padded
 T1090    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0385     literal move, space padded
 T1091    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0386     literal move, space padded
 T1092    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0387     literal move, space padded
 T1093    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0388     literal move, space padded
 T1094    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0385     literal move, space padded
 T1095    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0386     literal move, space padded
 T1096    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0387     literal move, space padded
 T1097    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0388     literal move, space padded
 T1098    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0385     literal move, space padded
 T1099    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0386     literal move, space padded
 T1100    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0387     literal move, space padded
 T1101    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0388     literal move, space padded
 T1102    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0385     literal move, space padded
 T1103    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0386     literal move, space padded
 T1104    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0387     literal move, space padded
 T1105    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0388     literal move, space padded
 T1106    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0385     literal move, space padded
 T1107    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0386     literal move, space padded
 T1108    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0387     literal move, space padded
 T1109    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0388     literal move, space padded
 T1110    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0385     literal move, space padded
 T1111    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0386     literal move, space padded
 T1112    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0387     literal move, space padded
 T1113    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0388     literal move, space padded
 T1114    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0385     literal move, space padded
 T1115    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0386     literal move, space padded
 T1116    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0387     literal move, space padded
 T1117    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0388     literal move, space padded
 T1118    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0385     literal move, space padded
 T1119    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0386     literal move, space padded
 T1120    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0387     literal move, space padded
 T1121    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0388     literal move, space padded
 T1122    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0385     literal move, space padded
 T1123    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0386     literal move, space padded
 T1124    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0387     literal move, space padded
 T1125    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0388     literal move, space padded
 T1126    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0385     literal move, space padded
 T1127    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0386     literal move, space padded
 T1128    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0387     literal move, space padded
 T1129    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0388     literal move, space padded
 T1130    DS    0H
 * ADD 19 -> TOT
          L     2,D0000
@@ -8974,6 +9414,7 @@ T1131    DS    0H
 * end of a PERFORM range: return through its cell
          L     15,X0040
          BR    15
+X0040    DC    A(F0040)            the range's local exit
 F0040    DS    0H                  fall-through when not performed
          DROP  8
 * P020.
@@ -8994,37 +9435,40 @@ T1133    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT1198
-L0309    DS    0H
+L0389    DS    0H
          DROP  8
          L     2,PT1198
          LTR   2,2
-         BNP   L0310
+         BNP   L0390
          B     QS0071              skip the PERFORM site's exit cell
 SV0071   DS    F                   the PERFORM site's saved exit
+QV0071   DC    A(X0002)            pointer to the range's local exit
 QS0071   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0071           kept for the return
+         L     14,QV0071           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0071           kept for the return
          LA    15,R0071            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0311
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0391
          BR    15
-QP0311   DC    A(P0002)            local paragraph address
+QP0391   DC    A(P0002)            local paragraph address
 R0071    DS    0H
          BALR  12,0                addressing the local block locator
-QB0312   EQU   *
-         USING QB0312,12
-         L     12,QC0312           this block's base again
+QB0392   EQU   *
+         USING QB0392,12
+         L     12,QC0392           this block's base again
          USING B0052,12
-         B     QR0312              skip the local block locator
-QC0312   DC    A(B0052)            local block locator
-QR0312   DS    0H
+         B     QR0392              skip the local block locator
+QC0392   DC    A(B0052)            local block locator
+QR0392   DS    0H
+         L     14,QV0071           the range exit cell address
          L     15,SV0071           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          L     2,PT1198
          BCTR  2,0
          ST    2,PT1198
-         B     L0309
-L0310    DS    0H
+         B     L0389
+L0390    DS    0H
 T1134    DS    0H
 * PERFORM TICK
          ZAP   WK0+15(1),K0007+15(1)  literal
@@ -9036,7 +9480,7 @@ T1134    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-L0313    DS    0H
+L0393    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -9045,29 +9489,32 @@ L0313    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BH    L0314
+         BH    L0394
          B     QS0072              skip the PERFORM site's exit cell
 SV0072   DS    F                   the PERFORM site's saved exit
+QV0072   DC    A(X0002)            pointer to the range's local exit
 QS0072   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0072           kept for the return
+         L     14,QV0072           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0072           kept for the return
          LA    15,R0072            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0315
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0395
          BR    15
-QP0315   DC    A(P0002)            local paragraph address
+QP0395   DC    A(P0002)            local paragraph address
 R0072    DS    0H
          BALR  12,0                addressing the local block locator
-QB0316   EQU   *
-         USING QB0316,12
-         L     12,QC0316           this block's base again
+QB0396   EQU   *
+         USING QB0396,12
+         L     12,QC0396           this block's base again
          USING B0052,12
-         B     QR0316              skip the local block locator
-QC0316   DC    A(B0052)            local block locator
-QR0316   DS    0H
+         B     QR0396              skip the local block locator
+QC0396   DC    A(B0052)            local block locator
+QR0396   DS    0H
          DROP  8
+         L     14,QV0072           the range exit cell address
          L     15,SV0072           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          ZAP   WK0+15(1),K0007+15(1)  literal
          ZAP   PWK2(16),WK0+15(1)
          L     8,BL0000            base locator
@@ -9080,20 +9527,20 @@ QR0316   DS    0H
          DP    NTWK(16),K0008+10(6)
          ZAP   DWK(8),NTWK+10(6)   the remainder
          CP    DWK(8),K0009+10(6)
-         BNH   L0317
+         BNH   L0397
          SP    DWK(8),K0008+10(6)  into the signed range
-L0317    DS    0H
+L0397    DS    0H
          CP    DWK(8),K0010+10(6)
-         BNL   L0318
+         BNL   L0398
          AP    DWK(8),K0008+10(6)
-L0318    DS    0H
+L0398    DS    0H
          DROP  8
          CVB   2,DWK               packed -> binary
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-         B     L0313
-L0314    DS    0H
+         B     L0393
+L0394    DS    0H
          DROP  8
 T1135    DS    0H
 * IF
@@ -9112,150 +9559,162 @@ T1136    DS    0H
 L0024    DS    0H
 T1137    DS    0H
 * MOVE A -> F
+         B     *+6                 skip the inline text bytes
+QT0399   DC    CL1'A'              inline literal
+         DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0399     literal move, space padded
 T1138    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0400   DC    CL1'B'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0400     literal move, space padded
 T1139    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0401   DC    CL1'C'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0401     literal move, space padded
 T1140    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0402   DC    CL1'D'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0402     literal move, space padded
 T1141    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0399     literal move, space padded
 T1142    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0400     literal move, space padded
 T1143    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0401     literal move, space padded
 T1144    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0402     literal move, space padded
 T1145    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0399     literal move, space padded
 T1146    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0400     literal move, space padded
 T1147    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0401     literal move, space padded
 T1148    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0402     literal move, space padded
 T1149    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0399     literal move, space padded
 T1150    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0400     literal move, space padded
 T1151    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0401     literal move, space padded
 T1152    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0402     literal move, space padded
 T1153    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0399     literal move, space padded
 T1154    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0400     literal move, space padded
 T1155    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0401     literal move, space padded
 T1156    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0402     literal move, space padded
 T1157    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0399     literal move, space padded
 T1158    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0400     literal move, space padded
 T1159    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0401     literal move, space padded
 T1160    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0402     literal move, space padded
 T1161    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0399     literal move, space padded
 T1162    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0400     literal move, space padded
 T1163    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0401     literal move, space padded
 T1164    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0402     literal move, space padded
 T1165    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0399     literal move, space padded
 T1166    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0400     literal move, space padded
 T1167    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0401     literal move, space padded
 T1168    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0402     literal move, space padded
 T1169    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0399     literal move, space padded
 T1170    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0400     literal move, space padded
 T1171    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0401     literal move, space padded
 T1172    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0402     literal move, space padded
 T1173    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0399     literal move, space padded
 T1174    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0400     literal move, space padded
 T1175    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0401     literal move, space padded
 T1176    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0402     literal move, space padded
 T1177    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0399     literal move, space padded
 T1178    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0400     literal move, space padded
 T1179    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0401     literal move, space padded
 T1180    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0402     literal move, space padded
 T1181    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0399     literal move, space padded
 T1182    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0400     literal move, space padded
 T1183    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0401     literal move, space padded
 T1184    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0402     literal move, space padded
 T1185    DS    0H
 * ADD 20 -> TOT
          L     2,D0000
@@ -9277,6 +9736,7 @@ T1186    DS    0H
 * end of a PERFORM range: return through its cell
          L     15,X0042
          BR    15
+X0042    DC    A(F0042)            the range's local exit
 F0042    DS    0H                  fall-through when not performed
          DROP  8
 * P021.
@@ -9297,37 +9757,40 @@ T1188    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT1256
-L0319    DS    0H
+L0403    DS    0H
          DROP  8
          L     2,PT1256
          LTR   2,2
-         BNP   L0320
+         BNP   L0404
          B     QS0073              skip the PERFORM site's exit cell
 SV0073   DS    F                   the PERFORM site's saved exit
+QV0073   DC    A(X0002)            pointer to the range's local exit
 QS0073   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0073           kept for the return
+         L     14,QV0073           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0073           kept for the return
          LA    15,R0073            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0321
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0405
          BR    15
-QP0321   DC    A(P0002)            local paragraph address
+QP0405   DC    A(P0002)            local paragraph address
 R0073    DS    0H
          BALR  12,0                addressing the local block locator
-QB0322   EQU   *
-         USING QB0322,12
-         L     12,QC0322           this block's base again
+QB0406   EQU   *
+         USING QB0406,12
+         L     12,QC0406           this block's base again
          USING B0054,12
-         B     QR0322              skip the local block locator
-QC0322   DC    A(B0054)            local block locator
-QR0322   DS    0H
+         B     QR0406              skip the local block locator
+QC0406   DC    A(B0054)            local block locator
+QR0406   DS    0H
+         L     14,QV0073           the range exit cell address
          L     15,SV0073           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          L     2,PT1256
          BCTR  2,0
          ST    2,PT1256
-         B     L0319
-L0320    DS    0H
+         B     L0403
+L0404    DS    0H
 T1189    DS    0H
 * PERFORM TICK
          ZAP   WK0+15(1),K0007+15(1)  literal
@@ -9339,7 +9802,7 @@ T1189    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-L0323    DS    0H
+L0407    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -9348,29 +9811,32 @@ L0323    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BH    L0324
+         BH    L0408
          B     QS0074              skip the PERFORM site's exit cell
 SV0074   DS    F                   the PERFORM site's saved exit
+QV0074   DC    A(X0002)            pointer to the range's local exit
 QS0074   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0074           kept for the return
+         L     14,QV0074           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0074           kept for the return
          LA    15,R0074            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0325
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0409
          BR    15
-QP0325   DC    A(P0002)            local paragraph address
+QP0409   DC    A(P0002)            local paragraph address
 R0074    DS    0H
          BALR  12,0                addressing the local block locator
-QB0326   EQU   *
-         USING QB0326,12
-         L     12,QC0326           this block's base again
+QB0410   EQU   *
+         USING QB0410,12
+         L     12,QC0410           this block's base again
          USING B0054,12
-         B     QR0326              skip the local block locator
-QC0326   DC    A(B0054)            local block locator
-QR0326   DS    0H
+         B     QR0410              skip the local block locator
+QC0410   DC    A(B0054)            local block locator
+QR0410   DS    0H
          DROP  8
+         L     14,QV0074           the range exit cell address
          L     15,SV0074           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          ZAP   WK0+15(1),K0007+15(1)  literal
          ZAP   PWK2(16),WK0+15(1)
          L     8,BL0000            base locator
@@ -9383,20 +9849,20 @@ QR0326   DS    0H
          DP    NTWK(16),K0008+10(6)
          ZAP   DWK(8),NTWK+10(6)   the remainder
          CP    DWK(8),K0009+10(6)
-         BNH   L0327
+         BNH   L0411
          SP    DWK(8),K0008+10(6)  into the signed range
-L0327    DS    0H
+L0411    DS    0H
          CP    DWK(8),K0010+10(6)
-         BNL   L0328
+         BNL   L0412
          AP    DWK(8),K0008+10(6)
-L0328    DS    0H
+L0412    DS    0H
          DROP  8
          CVB   2,DWK               packed -> binary
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-         B     L0323
-L0324    DS    0H
+         B     L0407
+L0408    DS    0H
          DROP  8
 T1190    DS    0H
 * IF
@@ -9415,155 +9881,167 @@ T1191    DS    0H
 L0025    DS    0H
 T1192    DS    0H
 * MOVE A -> F
+         B     *+6                 skip the inline text bytes
+QT0413   DC    CL1'A'              inline literal
+         DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0413     literal move, space padded
 T1193    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0414   DC    CL1'B'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0414     literal move, space padded
 T1194    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0415   DC    CL1'C'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0415     literal move, space padded
 T1195    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0416   DC    CL1'D'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0416     literal move, space padded
 T1196    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0413     literal move, space padded
 T1197    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0414     literal move, space padded
 T1198    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0415     literal move, space padded
 T1199    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0416     literal move, space padded
 T1200    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0413     literal move, space padded
 T1201    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0414     literal move, space padded
 T1202    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0415     literal move, space padded
 T1203    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0416     literal move, space padded
 T1204    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0413     literal move, space padded
 T1205    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0414     literal move, space padded
 T1206    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0415     literal move, space padded
 T1207    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0416     literal move, space padded
 T1208    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0413     literal move, space padded
 T1209    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0414     literal move, space padded
 T1210    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0415     literal move, space padded
 T1211    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0416     literal move, space padded
 T1212    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0413     literal move, space padded
 T1213    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0414     literal move, space padded
 T1214    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0415     literal move, space padded
 T1215    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0416     literal move, space padded
 T1216    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0413     literal move, space padded
 T1217    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0414     literal move, space padded
 T1218    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0415     literal move, space padded
 T1219    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0416     literal move, space padded
 T1220    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0413     literal move, space padded
 T1221    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0414     literal move, space padded
 T1222    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0415     literal move, space padded
 T1223    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0416     literal move, space padded
 T1224    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0413     literal move, space padded
 T1225    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0414     literal move, space padded
 T1226    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0415     literal move, space padded
 T1227    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0416     literal move, space padded
 T1228    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0413     literal move, space padded
 T1229    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0414     literal move, space padded
 T1230    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0415     literal move, space padded
 T1231    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0416     literal move, space padded
 T1232    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0413     literal move, space padded
 T1233    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0414     literal move, space padded
 T1234    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0415     literal move, space padded
 T1235    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0416     literal move, space padded
 T1236    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0413     literal move, space padded
 T1237    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0414     literal move, space padded
 T1238    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0415     literal move, space padded
 T1239    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0416     literal move, space padded
 T1240    DS    0H
 * GO TO P021-X
-         L     15,QP0329
+         L     15,QP0417
          BR    15
-QP0329   DC    A(P0044)            local paragraph address
+QP0417   DC    A(P0044)            local paragraph address
 T1241    DS    0H
 * ADD 21 -> TOT
          L     2,D0000
@@ -9585,6 +10063,7 @@ T1242    DS    0H
 * end of a PERFORM range: return through its cell
          L     15,X0044
          BR    15
+X0044    DC    A(F0044)            the range's local exit
 F0044    DS    0H                  fall-through when not performed
          DROP  8
 * P022.
@@ -9605,37 +10084,40 @@ T1244    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT1315
-L0330    DS    0H
+L0418    DS    0H
          DROP  8
          L     2,PT1315
          LTR   2,2
-         BNP   L0331
+         BNP   L0419
          B     QS0075              skip the PERFORM site's exit cell
 SV0075   DS    F                   the PERFORM site's saved exit
+QV0075   DC    A(X0002)            pointer to the range's local exit
 QS0075   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0075           kept for the return
+         L     14,QV0075           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0075           kept for the return
          LA    15,R0075            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0332
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0420
          BR    15
-QP0332   DC    A(P0002)            local paragraph address
+QP0420   DC    A(P0002)            local paragraph address
 R0075    DS    0H
          BALR  12,0                addressing the local block locator
-QB0333   EQU   *
-         USING QB0333,12
-         L     12,QC0333           this block's base again
+QB0421   EQU   *
+         USING QB0421,12
+         L     12,QC0421           this block's base again
          USING B0056,12
-         B     QR0333              skip the local block locator
-QC0333   DC    A(B0056)            local block locator
-QR0333   DS    0H
+         B     QR0421              skip the local block locator
+QC0421   DC    A(B0056)            local block locator
+QR0421   DS    0H
+         L     14,QV0075           the range exit cell address
          L     15,SV0075           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          L     2,PT1315
          BCTR  2,0
          ST    2,PT1315
-         B     L0330
-L0331    DS    0H
+         B     L0418
+L0419    DS    0H
 T1245    DS    0H
 * PERFORM TICK
          ZAP   WK0+15(1),K0007+15(1)  literal
@@ -9647,7 +10129,7 @@ T1245    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-L0334    DS    0H
+L0422    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -9656,29 +10138,32 @@ L0334    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BH    L0335
+         BH    L0423
          B     QS0076              skip the PERFORM site's exit cell
 SV0076   DS    F                   the PERFORM site's saved exit
+QV0076   DC    A(X0002)            pointer to the range's local exit
 QS0076   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0076           kept for the return
+         L     14,QV0076           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0076           kept for the return
          LA    15,R0076            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0336
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0424
          BR    15
-QP0336   DC    A(P0002)            local paragraph address
+QP0424   DC    A(P0002)            local paragraph address
 R0076    DS    0H
          BALR  12,0                addressing the local block locator
-QB0337   EQU   *
-         USING QB0337,12
-         L     12,QC0337           this block's base again
+QB0425   EQU   *
+         USING QB0425,12
+         L     12,QC0425           this block's base again
          USING B0056,12
-         B     QR0337              skip the local block locator
-QC0337   DC    A(B0056)            local block locator
-QR0337   DS    0H
+         B     QR0425              skip the local block locator
+QC0425   DC    A(B0056)            local block locator
+QR0425   DS    0H
          DROP  8
+         L     14,QV0076           the range exit cell address
          L     15,SV0076           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          ZAP   WK0+15(1),K0007+15(1)  literal
          ZAP   PWK2(16),WK0+15(1)
          L     8,BL0000            base locator
@@ -9691,20 +10176,20 @@ QR0337   DS    0H
          DP    NTWK(16),K0008+10(6)
          ZAP   DWK(8),NTWK+10(6)   the remainder
          CP    DWK(8),K0009+10(6)
-         BNH   L0338
+         BNH   L0426
          SP    DWK(8),K0008+10(6)  into the signed range
-L0338    DS    0H
+L0426    DS    0H
          CP    DWK(8),K0010+10(6)
-         BNL   L0339
+         BNL   L0427
          AP    DWK(8),K0008+10(6)
-L0339    DS    0H
+L0427    DS    0H
          DROP  8
          CVB   2,DWK               packed -> binary
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-         B     L0334
-L0335    DS    0H
+         B     L0422
+L0423    DS    0H
          DROP  8
 T1246    DS    0H
 * IF
@@ -9723,150 +10208,162 @@ T1247    DS    0H
 L0026    DS    0H
 T1248    DS    0H
 * MOVE A -> F
+         B     *+6                 skip the inline text bytes
+QT0428   DC    CL1'A'              inline literal
+         DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0428     literal move, space padded
 T1249    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0429   DC    CL1'B'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0429     literal move, space padded
 T1250    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0430   DC    CL1'C'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0430     literal move, space padded
 T1251    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0431   DC    CL1'D'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0431     literal move, space padded
 T1252    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0428     literal move, space padded
 T1253    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0429     literal move, space padded
 T1254    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0430     literal move, space padded
 T1255    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0431     literal move, space padded
 T1256    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0428     literal move, space padded
 T1257    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0429     literal move, space padded
 T1258    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0430     literal move, space padded
 T1259    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0431     literal move, space padded
 T1260    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0428     literal move, space padded
 T1261    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0429     literal move, space padded
 T1262    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0430     literal move, space padded
 T1263    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0431     literal move, space padded
 T1264    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0428     literal move, space padded
 T1265    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0429     literal move, space padded
 T1266    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0430     literal move, space padded
 T1267    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0431     literal move, space padded
 T1268    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0428     literal move, space padded
 T1269    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0429     literal move, space padded
 T1270    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0430     literal move, space padded
 T1271    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0431     literal move, space padded
 T1272    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0428     literal move, space padded
 T1273    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0429     literal move, space padded
 T1274    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0430     literal move, space padded
 T1275    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0431     literal move, space padded
 T1276    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0428     literal move, space padded
 T1277    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0429     literal move, space padded
 T1278    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0430     literal move, space padded
 T1279    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0431     literal move, space padded
 T1280    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0428     literal move, space padded
 T1281    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0429     literal move, space padded
 T1282    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0430     literal move, space padded
 T1283    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0431     literal move, space padded
 T1284    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0428     literal move, space padded
 T1285    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0429     literal move, space padded
 T1286    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0430     literal move, space padded
 T1287    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0431     literal move, space padded
 T1288    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0428     literal move, space padded
 T1289    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0429     literal move, space padded
 T1290    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0430     literal move, space padded
 T1291    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0431     literal move, space padded
 T1292    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0428     literal move, space padded
 T1293    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0429     literal move, space padded
 T1294    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0430     literal move, space padded
 T1295    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0431     literal move, space padded
 T1296    DS    0H
 * ADD 22 -> TOT
          L     2,D0000
@@ -9888,6 +10385,7 @@ T1297    DS    0H
 * end of a PERFORM range: return through its cell
          L     15,X0046
          BR    15
+X0046    DC    A(F0046)            the range's local exit
 F0046    DS    0H                  fall-through when not performed
          DROP  8
 * P023.
@@ -9908,37 +10406,40 @@ T1299    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT1373
-L0340    DS    0H
+L0432    DS    0H
          DROP  8
          L     2,PT1373
          LTR   2,2
-         BNP   L0341
+         BNP   L0433
          B     QS0077              skip the PERFORM site's exit cell
 SV0077   DS    F                   the PERFORM site's saved exit
+QV0077   DC    A(X0002)            pointer to the range's local exit
 QS0077   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0077           kept for the return
+         L     14,QV0077           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0077           kept for the return
          LA    15,R0077            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0342
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0434
          BR    15
-QP0342   DC    A(P0002)            local paragraph address
+QP0434   DC    A(P0002)            local paragraph address
 R0077    DS    0H
          BALR  12,0                addressing the local block locator
-QB0343   EQU   *
-         USING QB0343,12
-         L     12,QC0343           this block's base again
+QB0435   EQU   *
+         USING QB0435,12
+         L     12,QC0435           this block's base again
          USING B0058,12
-         B     QR0343              skip the local block locator
-QC0343   DC    A(B0058)            local block locator
-QR0343   DS    0H
+         B     QR0435              skip the local block locator
+QC0435   DC    A(B0058)            local block locator
+QR0435   DS    0H
+         L     14,QV0077           the range exit cell address
          L     15,SV0077           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          L     2,PT1373
          BCTR  2,0
          ST    2,PT1373
-         B     L0340
-L0341    DS    0H
+         B     L0432
+L0433    DS    0H
 T1300    DS    0H
 * PERFORM TICK
          ZAP   WK0+15(1),K0007+15(1)  literal
@@ -9950,7 +10451,7 @@ T1300    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-L0344    DS    0H
+L0436    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -9959,29 +10460,32 @@ L0344    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BH    L0345
+         BH    L0437
          B     QS0078              skip the PERFORM site's exit cell
 SV0078   DS    F                   the PERFORM site's saved exit
+QV0078   DC    A(X0002)            pointer to the range's local exit
 QS0078   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0078           kept for the return
+         L     14,QV0078           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0078           kept for the return
          LA    15,R0078            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0346
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0438
          BR    15
-QP0346   DC    A(P0002)            local paragraph address
+QP0438   DC    A(P0002)            local paragraph address
 R0078    DS    0H
          BALR  12,0                addressing the local block locator
-QB0347   EQU   *
-         USING QB0347,12
-         L     12,QC0347           this block's base again
+QB0439   EQU   *
+         USING QB0439,12
+         L     12,QC0439           this block's base again
          USING B0058,12
-         B     QR0347              skip the local block locator
-QC0347   DC    A(B0058)            local block locator
-QR0347   DS    0H
+         B     QR0439              skip the local block locator
+QC0439   DC    A(B0058)            local block locator
+QR0439   DS    0H
          DROP  8
+         L     14,QV0078           the range exit cell address
          L     15,SV0078           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          ZAP   WK0+15(1),K0007+15(1)  literal
          ZAP   PWK2(16),WK0+15(1)
          L     8,BL0000            base locator
@@ -9994,20 +10498,20 @@ QR0347   DS    0H
          DP    NTWK(16),K0008+10(6)
          ZAP   DWK(8),NTWK+10(6)   the remainder
          CP    DWK(8),K0009+10(6)
-         BNH   L0348
+         BNH   L0440
          SP    DWK(8),K0008+10(6)  into the signed range
-L0348    DS    0H
+L0440    DS    0H
          CP    DWK(8),K0010+10(6)
-         BNL   L0349
+         BNL   L0441
          AP    DWK(8),K0008+10(6)
-L0349    DS    0H
+L0441    DS    0H
          DROP  8
          CVB   2,DWK               packed -> binary
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-         B     L0344
-L0345    DS    0H
+         B     L0436
+L0437    DS    0H
          DROP  8
 T1301    DS    0H
 * IF
@@ -10026,150 +10530,162 @@ T1302    DS    0H
 L0027    DS    0H
 T1303    DS    0H
 * MOVE A -> F
+         B     *+6                 skip the inline text bytes
+QT0442   DC    CL1'A'              inline literal
+         DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0442     literal move, space padded
 T1304    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0443   DC    CL1'B'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0443     literal move, space padded
 T1305    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0444   DC    CL1'C'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0444     literal move, space padded
 T1306    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0445   DC    CL1'D'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0445     literal move, space padded
 T1307    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0442     literal move, space padded
 T1308    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0443     literal move, space padded
 T1309    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0444     literal move, space padded
 T1310    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0445     literal move, space padded
 T1311    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0442     literal move, space padded
 T1312    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0443     literal move, space padded
 T1313    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0444     literal move, space padded
 T1314    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0445     literal move, space padded
 T1315    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0442     literal move, space padded
 T1316    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0443     literal move, space padded
 T1317    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0444     literal move, space padded
 T1318    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0445     literal move, space padded
 T1319    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0442     literal move, space padded
 T1320    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0443     literal move, space padded
 T1321    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0444     literal move, space padded
 T1322    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0445     literal move, space padded
 T1323    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0442     literal move, space padded
 T1324    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0443     literal move, space padded
 T1325    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0444     literal move, space padded
 T1326    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0445     literal move, space padded
 T1327    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0442     literal move, space padded
 T1328    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0443     literal move, space padded
 T1329    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0444     literal move, space padded
 T1330    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0445     literal move, space padded
 T1331    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0442     literal move, space padded
 T1332    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0443     literal move, space padded
 T1333    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0444     literal move, space padded
 T1334    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0445     literal move, space padded
 T1335    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0442     literal move, space padded
 T1336    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0443     literal move, space padded
 T1337    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0444     literal move, space padded
 T1338    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0445     literal move, space padded
 T1339    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0442     literal move, space padded
 T1340    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0443     literal move, space padded
 T1341    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0444     literal move, space padded
 T1342    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0445     literal move, space padded
 T1343    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0442     literal move, space padded
 T1344    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0443     literal move, space padded
 T1345    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0444     literal move, space padded
 T1346    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0445     literal move, space padded
 T1347    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0442     literal move, space padded
 T1348    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0443     literal move, space padded
 T1349    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0444     literal move, space padded
 T1350    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0445     literal move, space padded
 T1351    DS    0H
 * ADD 23 -> TOT
          L     2,D0000
@@ -10191,6 +10707,7 @@ T1352    DS    0H
 * end of a PERFORM range: return through its cell
          L     15,X0048
          BR    15
+X0048    DC    A(F0048)            the range's local exit
 F0048    DS    0H                  fall-through when not performed
          DROP  8
 * P024.
@@ -10211,37 +10728,40 @@ T1354    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT1431
-L0350    DS    0H
+L0446    DS    0H
          DROP  8
          L     2,PT1431
          LTR   2,2
-         BNP   L0351
+         BNP   L0447
          B     QS0079              skip the PERFORM site's exit cell
 SV0079   DS    F                   the PERFORM site's saved exit
+QV0079   DC    A(X0002)            pointer to the range's local exit
 QS0079   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0079           kept for the return
+         L     14,QV0079           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0079           kept for the return
          LA    15,R0079            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0352
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0448
          BR    15
-QP0352   DC    A(P0002)            local paragraph address
+QP0448   DC    A(P0002)            local paragraph address
 R0079    DS    0H
          BALR  12,0                addressing the local block locator
-QB0353   EQU   *
-         USING QB0353,12
-         L     12,QC0353           this block's base again
+QB0449   EQU   *
+         USING QB0449,12
+         L     12,QC0449           this block's base again
          USING B0060,12
-         B     QR0353              skip the local block locator
-QC0353   DC    A(B0060)            local block locator
-QR0353   DS    0H
+         B     QR0449              skip the local block locator
+QC0449   DC    A(B0060)            local block locator
+QR0449   DS    0H
+         L     14,QV0079           the range exit cell address
          L     15,SV0079           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          L     2,PT1431
          BCTR  2,0
          ST    2,PT1431
-         B     L0350
-L0351    DS    0H
+         B     L0446
+L0447    DS    0H
 T1355    DS    0H
 * PERFORM TICK
          ZAP   WK0+15(1),K0007+15(1)  literal
@@ -10253,7 +10773,7 @@ T1355    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-L0354    DS    0H
+L0450    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -10262,29 +10782,32 @@ L0354    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BH    L0355
+         BH    L0451
          B     QS0080              skip the PERFORM site's exit cell
 SV0080   DS    F                   the PERFORM site's saved exit
+QV0080   DC    A(X0002)            pointer to the range's local exit
 QS0080   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0080           kept for the return
+         L     14,QV0080           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0080           kept for the return
          LA    15,R0080            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0356
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0452
          BR    15
-QP0356   DC    A(P0002)            local paragraph address
+QP0452   DC    A(P0002)            local paragraph address
 R0080    DS    0H
          BALR  12,0                addressing the local block locator
-QB0357   EQU   *
-         USING QB0357,12
-         L     12,QC0357           this block's base again
+QB0453   EQU   *
+         USING QB0453,12
+         L     12,QC0453           this block's base again
          USING B0060,12
-         B     QR0357              skip the local block locator
-QC0357   DC    A(B0060)            local block locator
-QR0357   DS    0H
+         B     QR0453              skip the local block locator
+QC0453   DC    A(B0060)            local block locator
+QR0453   DS    0H
          DROP  8
+         L     14,QV0080           the range exit cell address
          L     15,SV0080           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          ZAP   WK0+15(1),K0007+15(1)  literal
          ZAP   PWK2(16),WK0+15(1)
          L     8,BL0000            base locator
@@ -10297,20 +10820,20 @@ QR0357   DS    0H
          DP    NTWK(16),K0008+10(6)
          ZAP   DWK(8),NTWK+10(6)   the remainder
          CP    DWK(8),K0009+10(6)
-         BNH   L0358
+         BNH   L0454
          SP    DWK(8),K0008+10(6)  into the signed range
-L0358    DS    0H
+L0454    DS    0H
          CP    DWK(8),K0010+10(6)
-         BNL   L0359
+         BNL   L0455
          AP    DWK(8),K0008+10(6)
-L0359    DS    0H
+L0455    DS    0H
          DROP  8
          CVB   2,DWK               packed -> binary
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-         B     L0354
-L0355    DS    0H
+         B     L0450
+L0451    DS    0H
          DROP  8
 T1356    DS    0H
 * IF
@@ -10329,155 +10852,167 @@ T1357    DS    0H
 L0028    DS    0H
 T1358    DS    0H
 * MOVE A -> F
+         B     *+6                 skip the inline text bytes
+QT0456   DC    CL1'A'              inline literal
+         DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0456     literal move, space padded
 T1359    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0457   DC    CL1'B'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0457     literal move, space padded
 T1360    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0458   DC    CL1'C'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0458     literal move, space padded
 T1361    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0459   DC    CL1'D'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0459     literal move, space padded
 T1362    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0456     literal move, space padded
 T1363    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0457     literal move, space padded
 T1364    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0458     literal move, space padded
 T1365    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0459     literal move, space padded
 T1366    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0456     literal move, space padded
 T1367    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0457     literal move, space padded
 T1368    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0458     literal move, space padded
 T1369    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0459     literal move, space padded
 T1370    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0456     literal move, space padded
 T1371    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0457     literal move, space padded
 T1372    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0458     literal move, space padded
 T1373    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0459     literal move, space padded
 T1374    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0456     literal move, space padded
 T1375    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0457     literal move, space padded
 T1376    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0458     literal move, space padded
 T1377    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0459     literal move, space padded
 T1378    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0456     literal move, space padded
 T1379    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0457     literal move, space padded
 T1380    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0458     literal move, space padded
 T1381    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0459     literal move, space padded
 T1382    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0456     literal move, space padded
 T1383    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0457     literal move, space padded
 T1384    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0458     literal move, space padded
 T1385    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0459     literal move, space padded
 T1386    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0456     literal move, space padded
 T1387    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0457     literal move, space padded
 T1388    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0458     literal move, space padded
 T1389    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0459     literal move, space padded
 T1390    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0456     literal move, space padded
 T1391    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0457     literal move, space padded
 T1392    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0458     literal move, space padded
 T1393    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0459     literal move, space padded
 T1394    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0456     literal move, space padded
 T1395    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0457     literal move, space padded
 T1396    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0458     literal move, space padded
 T1397    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0459     literal move, space padded
 T1398    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0456     literal move, space padded
 T1399    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0457     literal move, space padded
 T1400    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0458     literal move, space padded
 T1401    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0459     literal move, space padded
 T1402    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0456     literal move, space padded
 T1403    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0457     literal move, space padded
 T1404    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0458     literal move, space padded
 T1405    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0459     literal move, space padded
 T1406    DS    0H
 * GO TO P024-X
-         L     15,QP0360
+         L     15,QP0460
          BR    15
-QP0360   DC    A(P0050)            local paragraph address
+QP0460   DC    A(P0050)            local paragraph address
 T1407    DS    0H
 * ADD 24 -> TOT
          L     2,D0000
@@ -10499,6 +11034,7 @@ T1408    DS    0H
 * end of a PERFORM range: return through its cell
          L     15,X0050
          BR    15
+X0050    DC    A(F0050)            the range's local exit
 F0050    DS    0H                  fall-through when not performed
          DROP  8
 * P025.
@@ -10519,37 +11055,40 @@ T1410    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT1490
-L0361    DS    0H
+L0461    DS    0H
          DROP  8
          L     2,PT1490
          LTR   2,2
-         BNP   L0362
+         BNP   L0462
          B     QS0081              skip the PERFORM site's exit cell
 SV0081   DS    F                   the PERFORM site's saved exit
+QV0081   DC    A(X0002)            pointer to the range's local exit
 QS0081   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0081           kept for the return
+         L     14,QV0081           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0081           kept for the return
          LA    15,R0081            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0363
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0463
          BR    15
-QP0363   DC    A(P0002)            local paragraph address
+QP0463   DC    A(P0002)            local paragraph address
 R0081    DS    0H
          BALR  12,0                addressing the local block locator
-QB0364   EQU   *
-         USING QB0364,12
-         L     12,QC0364           this block's base again
+QB0464   EQU   *
+         USING QB0464,12
+         L     12,QC0464           this block's base again
          USING B0062,12
-         B     QR0364              skip the local block locator
-QC0364   DC    A(B0062)            local block locator
-QR0364   DS    0H
+         B     QR0464              skip the local block locator
+QC0464   DC    A(B0062)            local block locator
+QR0464   DS    0H
+         L     14,QV0081           the range exit cell address
          L     15,SV0081           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          L     2,PT1490
          BCTR  2,0
          ST    2,PT1490
-         B     L0361
-L0362    DS    0H
+         B     L0461
+L0462    DS    0H
 T1411    DS    0H
 * PERFORM TICK
          ZAP   WK0+15(1),K0007+15(1)  literal
@@ -10561,7 +11100,7 @@ T1411    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-L0365    DS    0H
+L0465    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -10570,29 +11109,32 @@ L0365    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BH    L0366
+         BH    L0466
          B     QS0082              skip the PERFORM site's exit cell
 SV0082   DS    F                   the PERFORM site's saved exit
+QV0082   DC    A(X0002)            pointer to the range's local exit
 QS0082   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0082           kept for the return
+         L     14,QV0082           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0082           kept for the return
          LA    15,R0082            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0367
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0467
          BR    15
-QP0367   DC    A(P0002)            local paragraph address
+QP0467   DC    A(P0002)            local paragraph address
 R0082    DS    0H
          BALR  12,0                addressing the local block locator
-QB0368   EQU   *
-         USING QB0368,12
-         L     12,QC0368           this block's base again
+QB0468   EQU   *
+         USING QB0468,12
+         L     12,QC0468           this block's base again
          USING B0062,12
-         B     QR0368              skip the local block locator
-QC0368   DC    A(B0062)            local block locator
-QR0368   DS    0H
+         B     QR0468              skip the local block locator
+QC0468   DC    A(B0062)            local block locator
+QR0468   DS    0H
          DROP  8
+         L     14,QV0082           the range exit cell address
          L     15,SV0082           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          ZAP   WK0+15(1),K0007+15(1)  literal
          ZAP   PWK2(16),WK0+15(1)
          L     8,BL0000            base locator
@@ -10605,20 +11147,20 @@ QR0368   DS    0H
          DP    NTWK(16),K0008+10(6)
          ZAP   DWK(8),NTWK+10(6)   the remainder
          CP    DWK(8),K0009+10(6)
-         BNH   L0369
+         BNH   L0469
          SP    DWK(8),K0008+10(6)  into the signed range
-L0369    DS    0H
+L0469    DS    0H
          CP    DWK(8),K0010+10(6)
-         BNL   L0370
+         BNL   L0470
          AP    DWK(8),K0008+10(6)
-L0370    DS    0H
+L0470    DS    0H
          DROP  8
          CVB   2,DWK               packed -> binary
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-         B     L0365
-L0366    DS    0H
+         B     L0465
+L0466    DS    0H
          DROP  8
 T1412    DS    0H
 * IF
@@ -10637,150 +11179,162 @@ T1413    DS    0H
 L0029    DS    0H
 T1414    DS    0H
 * MOVE A -> F
+         B     *+6                 skip the inline text bytes
+QT0471   DC    CL1'A'              inline literal
+         DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0471     literal move, space padded
 T1415    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0472   DC    CL1'B'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0472     literal move, space padded
 T1416    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0473   DC    CL1'C'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0473     literal move, space padded
 T1417    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0474   DC    CL1'D'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0474     literal move, space padded
 T1418    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0471     literal move, space padded
 T1419    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0472     literal move, space padded
 T1420    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0473     literal move, space padded
 T1421    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0474     literal move, space padded
 T1422    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0471     literal move, space padded
 T1423    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0472     literal move, space padded
 T1424    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0473     literal move, space padded
 T1425    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0474     literal move, space padded
 T1426    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0471     literal move, space padded
 T1427    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0472     literal move, space padded
 T1428    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0473     literal move, space padded
 T1429    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0474     literal move, space padded
 T1430    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0471     literal move, space padded
 T1431    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0472     literal move, space padded
 T1432    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0473     literal move, space padded
 T1433    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0474     literal move, space padded
 T1434    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0471     literal move, space padded
 T1435    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0472     literal move, space padded
 T1436    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0473     literal move, space padded
 T1437    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0474     literal move, space padded
 T1438    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0471     literal move, space padded
 T1439    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0472     literal move, space padded
 T1440    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0473     literal move, space padded
 T1441    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0474     literal move, space padded
 T1442    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0471     literal move, space padded
 T1443    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0472     literal move, space padded
 T1444    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0473     literal move, space padded
 T1445    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0474     literal move, space padded
 T1446    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0471     literal move, space padded
 T1447    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0472     literal move, space padded
 T1448    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0473     literal move, space padded
 T1449    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0474     literal move, space padded
 T1450    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0471     literal move, space padded
 T1451    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0472     literal move, space padded
 T1452    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0473     literal move, space padded
 T1453    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0474     literal move, space padded
 T1454    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0471     literal move, space padded
 T1455    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0472     literal move, space padded
 T1456    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0473     literal move, space padded
 T1457    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0474     literal move, space padded
 T1458    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0471     literal move, space padded
 T1459    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0472     literal move, space padded
 T1460    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0473     literal move, space padded
 T1461    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0474     literal move, space padded
 T1462    DS    0H
 * ADD 25 -> TOT
          L     2,D0000
@@ -10802,6 +11356,7 @@ T1463    DS    0H
 * end of a PERFORM range: return through its cell
          L     15,X0052
          BR    15
+X0052    DC    A(F0052)            the range's local exit
 F0052    DS    0H                  fall-through when not performed
          DROP  8
 * P026.
@@ -10822,37 +11377,40 @@ T1465    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT1548
-L0371    DS    0H
+L0475    DS    0H
          DROP  8
          L     2,PT1548
          LTR   2,2
-         BNP   L0372
+         BNP   L0476
          B     QS0083              skip the PERFORM site's exit cell
 SV0083   DS    F                   the PERFORM site's saved exit
+QV0083   DC    A(X0002)            pointer to the range's local exit
 QS0083   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0083           kept for the return
+         L     14,QV0083           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0083           kept for the return
          LA    15,R0083            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0373
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0477
          BR    15
-QP0373   DC    A(P0002)            local paragraph address
+QP0477   DC    A(P0002)            local paragraph address
 R0083    DS    0H
          BALR  12,0                addressing the local block locator
-QB0374   EQU   *
-         USING QB0374,12
-         L     12,QC0374           this block's base again
+QB0478   EQU   *
+         USING QB0478,12
+         L     12,QC0478           this block's base again
          USING B0064,12
-         B     QR0374              skip the local block locator
-QC0374   DC    A(B0064)            local block locator
-QR0374   DS    0H
+         B     QR0478              skip the local block locator
+QC0478   DC    A(B0064)            local block locator
+QR0478   DS    0H
+         L     14,QV0083           the range exit cell address
          L     15,SV0083           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          L     2,PT1548
          BCTR  2,0
          ST    2,PT1548
-         B     L0371
-L0372    DS    0H
+         B     L0475
+L0476    DS    0H
 T1466    DS    0H
 * PERFORM TICK
          ZAP   WK0+15(1),K0007+15(1)  literal
@@ -10864,7 +11422,7 @@ T1466    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-L0375    DS    0H
+L0479    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -10873,29 +11431,32 @@ L0375    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BH    L0376
+         BH    L0480
          B     QS0084              skip the PERFORM site's exit cell
 SV0084   DS    F                   the PERFORM site's saved exit
+QV0084   DC    A(X0002)            pointer to the range's local exit
 QS0084   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0084           kept for the return
+         L     14,QV0084           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0084           kept for the return
          LA    15,R0084            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0377
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0481
          BR    15
-QP0377   DC    A(P0002)            local paragraph address
+QP0481   DC    A(P0002)            local paragraph address
 R0084    DS    0H
          BALR  12,0                addressing the local block locator
-QB0378   EQU   *
-         USING QB0378,12
-         L     12,QC0378           this block's base again
+QB0482   EQU   *
+         USING QB0482,12
+         L     12,QC0482           this block's base again
          USING B0064,12
-         B     QR0378              skip the local block locator
-QC0378   DC    A(B0064)            local block locator
-QR0378   DS    0H
+         B     QR0482              skip the local block locator
+QC0482   DC    A(B0064)            local block locator
+QR0482   DS    0H
          DROP  8
+         L     14,QV0084           the range exit cell address
          L     15,SV0084           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          ZAP   WK0+15(1),K0007+15(1)  literal
          ZAP   PWK2(16),WK0+15(1)
          L     8,BL0000            base locator
@@ -10908,20 +11469,20 @@ QR0378   DS    0H
          DP    NTWK(16),K0008+10(6)
          ZAP   DWK(8),NTWK+10(6)   the remainder
          CP    DWK(8),K0009+10(6)
-         BNH   L0379
+         BNH   L0483
          SP    DWK(8),K0008+10(6)  into the signed range
-L0379    DS    0H
+L0483    DS    0H
          CP    DWK(8),K0010+10(6)
-         BNL   L0380
+         BNL   L0484
          AP    DWK(8),K0008+10(6)
-L0380    DS    0H
+L0484    DS    0H
          DROP  8
          CVB   2,DWK               packed -> binary
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-         B     L0375
-L0376    DS    0H
+         B     L0479
+L0480    DS    0H
          DROP  8
 T1467    DS    0H
 * IF
@@ -10940,150 +11501,162 @@ T1468    DS    0H
 L0030    DS    0H
 T1469    DS    0H
 * MOVE A -> F
+         B     *+6                 skip the inline text bytes
+QT0485   DC    CL1'A'              inline literal
+         DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0485     literal move, space padded
 T1470    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0486   DC    CL1'B'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0486     literal move, space padded
 T1471    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0487   DC    CL1'C'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0487     literal move, space padded
 T1472    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0488   DC    CL1'D'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0488     literal move, space padded
 T1473    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0485     literal move, space padded
 T1474    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0486     literal move, space padded
 T1475    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0487     literal move, space padded
 T1476    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0488     literal move, space padded
 T1477    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0485     literal move, space padded
 T1478    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0486     literal move, space padded
 T1479    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0487     literal move, space padded
 T1480    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0488     literal move, space padded
 T1481    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0485     literal move, space padded
 T1482    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0486     literal move, space padded
 T1483    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0487     literal move, space padded
 T1484    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0488     literal move, space padded
 T1485    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0485     literal move, space padded
 T1486    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0486     literal move, space padded
 T1487    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0487     literal move, space padded
 T1488    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0488     literal move, space padded
 T1489    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0485     literal move, space padded
 T1490    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0486     literal move, space padded
 T1491    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0487     literal move, space padded
 T1492    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0488     literal move, space padded
 T1493    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0485     literal move, space padded
 T1494    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0486     literal move, space padded
 T1495    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0487     literal move, space padded
 T1496    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0488     literal move, space padded
 T1497    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0485     literal move, space padded
 T1498    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0486     literal move, space padded
 T1499    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0487     literal move, space padded
 T1500    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0488     literal move, space padded
 T1501    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0485     literal move, space padded
 T1502    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0486     literal move, space padded
 T1503    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0487     literal move, space padded
 T1504    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0488     literal move, space padded
 T1505    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0485     literal move, space padded
 T1506    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0486     literal move, space padded
 T1507    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0487     literal move, space padded
 T1508    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0488     literal move, space padded
 T1509    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0485     literal move, space padded
 T1510    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0486     literal move, space padded
 T1511    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0487     literal move, space padded
 T1512    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0488     literal move, space padded
 T1513    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0485     literal move, space padded
 T1514    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0486     literal move, space padded
 T1515    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0487     literal move, space padded
 T1516    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0488     literal move, space padded
 T1517    DS    0H
 * ADD 26 -> TOT
          L     2,D0000
@@ -11105,6 +11678,7 @@ T1518    DS    0H
 * end of a PERFORM range: return through its cell
          L     15,X0054
          BR    15
+X0054    DC    A(F0054)            the range's local exit
 F0054    DS    0H                  fall-through when not performed
          DROP  8
 * P027.
@@ -11125,37 +11699,40 @@ T1520    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT1606
-L0381    DS    0H
+L0489    DS    0H
          DROP  8
          L     2,PT1606
          LTR   2,2
-         BNP   L0382
+         BNP   L0490
          B     QS0085              skip the PERFORM site's exit cell
 SV0085   DS    F                   the PERFORM site's saved exit
+QV0085   DC    A(X0002)            pointer to the range's local exit
 QS0085   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0085           kept for the return
+         L     14,QV0085           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0085           kept for the return
          LA    15,R0085            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0383
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0491
          BR    15
-QP0383   DC    A(P0002)            local paragraph address
+QP0491   DC    A(P0002)            local paragraph address
 R0085    DS    0H
          BALR  12,0                addressing the local block locator
-QB0384   EQU   *
-         USING QB0384,12
-         L     12,QC0384           this block's base again
+QB0492   EQU   *
+         USING QB0492,12
+         L     12,QC0492           this block's base again
          USING B0066,12
-         B     QR0384              skip the local block locator
-QC0384   DC    A(B0066)            local block locator
-QR0384   DS    0H
+         B     QR0492              skip the local block locator
+QC0492   DC    A(B0066)            local block locator
+QR0492   DS    0H
+         L     14,QV0085           the range exit cell address
          L     15,SV0085           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          L     2,PT1606
          BCTR  2,0
          ST    2,PT1606
-         B     L0381
-L0382    DS    0H
+         B     L0489
+L0490    DS    0H
 T1521    DS    0H
 * PERFORM TICK
          ZAP   WK0+15(1),K0007+15(1)  literal
@@ -11167,7 +11744,7 @@ T1521    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-L0385    DS    0H
+L0493    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -11176,29 +11753,32 @@ L0385    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BH    L0386
+         BH    L0494
          B     QS0086              skip the PERFORM site's exit cell
 SV0086   DS    F                   the PERFORM site's saved exit
+QV0086   DC    A(X0002)            pointer to the range's local exit
 QS0086   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0086           kept for the return
+         L     14,QV0086           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0086           kept for the return
          LA    15,R0086            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0387
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0495
          BR    15
-QP0387   DC    A(P0002)            local paragraph address
+QP0495   DC    A(P0002)            local paragraph address
 R0086    DS    0H
          BALR  12,0                addressing the local block locator
-QB0388   EQU   *
-         USING QB0388,12
-         L     12,QC0388           this block's base again
+QB0496   EQU   *
+         USING QB0496,12
+         L     12,QC0496           this block's base again
          USING B0066,12
-         B     QR0388              skip the local block locator
-QC0388   DC    A(B0066)            local block locator
-QR0388   DS    0H
+         B     QR0496              skip the local block locator
+QC0496   DC    A(B0066)            local block locator
+QR0496   DS    0H
          DROP  8
+         L     14,QV0086           the range exit cell address
          L     15,SV0086           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          ZAP   WK0+15(1),K0007+15(1)  literal
          ZAP   PWK2(16),WK0+15(1)
          L     8,BL0000            base locator
@@ -11211,20 +11791,20 @@ QR0388   DS    0H
          DP    NTWK(16),K0008+10(6)
          ZAP   DWK(8),NTWK+10(6)   the remainder
          CP    DWK(8),K0009+10(6)
-         BNH   L0389
+         BNH   L0497
          SP    DWK(8),K0008+10(6)  into the signed range
-L0389    DS    0H
+L0497    DS    0H
          CP    DWK(8),K0010+10(6)
-         BNL   L0390
+         BNL   L0498
          AP    DWK(8),K0008+10(6)
-L0390    DS    0H
+L0498    DS    0H
          DROP  8
          CVB   2,DWK               packed -> binary
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-         B     L0385
-L0386    DS    0H
+         B     L0493
+L0494    DS    0H
          DROP  8
 T1522    DS    0H
 * IF
@@ -11243,155 +11823,167 @@ T1523    DS    0H
 L0031    DS    0H
 T1524    DS    0H
 * MOVE A -> F
+         B     *+6                 skip the inline text bytes
+QT0499   DC    CL1'A'              inline literal
+         DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0499     literal move, space padded
 T1525    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0500   DC    CL1'B'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0500     literal move, space padded
 T1526    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0501   DC    CL1'C'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0501     literal move, space padded
 T1527    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0502   DC    CL1'D'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0502     literal move, space padded
 T1528    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0499     literal move, space padded
 T1529    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0500     literal move, space padded
 T1530    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0501     literal move, space padded
 T1531    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0502     literal move, space padded
 T1532    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0499     literal move, space padded
 T1533    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0500     literal move, space padded
 T1534    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0501     literal move, space padded
 T1535    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0502     literal move, space padded
 T1536    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0499     literal move, space padded
 T1537    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0500     literal move, space padded
 T1538    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0501     literal move, space padded
 T1539    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0502     literal move, space padded
 T1540    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0499     literal move, space padded
 T1541    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0500     literal move, space padded
 T1542    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0501     literal move, space padded
 T1543    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0502     literal move, space padded
 T1544    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0499     literal move, space padded
 T1545    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0500     literal move, space padded
 T1546    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0501     literal move, space padded
 T1547    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0502     literal move, space padded
 T1548    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0499     literal move, space padded
 T1549    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0500     literal move, space padded
 T1550    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0501     literal move, space padded
 T1551    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0502     literal move, space padded
 T1552    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0499     literal move, space padded
 T1553    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0500     literal move, space padded
 T1554    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0501     literal move, space padded
 T1555    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0502     literal move, space padded
 T1556    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0499     literal move, space padded
 T1557    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0500     literal move, space padded
 T1558    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0501     literal move, space padded
 T1559    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0502     literal move, space padded
 T1560    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0499     literal move, space padded
 T1561    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0500     literal move, space padded
 T1562    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0501     literal move, space padded
 T1563    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0502     literal move, space padded
 T1564    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0499     literal move, space padded
 T1565    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0500     literal move, space padded
 T1566    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0501     literal move, space padded
 T1567    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0502     literal move, space padded
 T1568    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0499     literal move, space padded
 T1569    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0500     literal move, space padded
 T1570    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0501     literal move, space padded
 T1571    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0502     literal move, space padded
 T1572    DS    0H
 * GO TO P027-X
-         L     15,QP0391
+         L     15,QP0503
          BR    15
-QP0391   DC    A(P0056)            local paragraph address
+QP0503   DC    A(P0056)            local paragraph address
 T1573    DS    0H
 * ADD 27 -> TOT
          L     2,D0000
@@ -11413,6 +12005,7 @@ T1574    DS    0H
 * end of a PERFORM range: return through its cell
          L     15,X0056
          BR    15
+X0056    DC    A(F0056)            the range's local exit
 F0056    DS    0H                  fall-through when not performed
          DROP  8
 * P028.
@@ -11433,37 +12026,40 @@ T1576    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT1665
-L0392    DS    0H
+L0504    DS    0H
          DROP  8
          L     2,PT1665
          LTR   2,2
-         BNP   L0393
+         BNP   L0505
          B     QS0087              skip the PERFORM site's exit cell
 SV0087   DS    F                   the PERFORM site's saved exit
+QV0087   DC    A(X0002)            pointer to the range's local exit
 QS0087   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0087           kept for the return
+         L     14,QV0087           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0087           kept for the return
          LA    15,R0087            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0394
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0506
          BR    15
-QP0394   DC    A(P0002)            local paragraph address
+QP0506   DC    A(P0002)            local paragraph address
 R0087    DS    0H
          BALR  12,0                addressing the local block locator
-QB0395   EQU   *
-         USING QB0395,12
-         L     12,QC0395           this block's base again
+QB0507   EQU   *
+         USING QB0507,12
+         L     12,QC0507           this block's base again
          USING B0068,12
-         B     QR0395              skip the local block locator
-QC0395   DC    A(B0068)            local block locator
-QR0395   DS    0H
+         B     QR0507              skip the local block locator
+QC0507   DC    A(B0068)            local block locator
+QR0507   DS    0H
+         L     14,QV0087           the range exit cell address
          L     15,SV0087           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          L     2,PT1665
          BCTR  2,0
          ST    2,PT1665
-         B     L0392
-L0393    DS    0H
+         B     L0504
+L0505    DS    0H
 T1577    DS    0H
 * PERFORM TICK
          ZAP   WK0+15(1),K0007+15(1)  literal
@@ -11475,7 +12071,7 @@ T1577    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-L0396    DS    0H
+L0508    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -11484,29 +12080,32 @@ L0396    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BH    L0397
+         BH    L0509
          B     QS0088              skip the PERFORM site's exit cell
 SV0088   DS    F                   the PERFORM site's saved exit
+QV0088   DC    A(X0002)            pointer to the range's local exit
 QS0088   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0088           kept for the return
+         L     14,QV0088           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0088           kept for the return
          LA    15,R0088            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0398
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0510
          BR    15
-QP0398   DC    A(P0002)            local paragraph address
+QP0510   DC    A(P0002)            local paragraph address
 R0088    DS    0H
          BALR  12,0                addressing the local block locator
-QB0399   EQU   *
-         USING QB0399,12
-         L     12,QC0399           this block's base again
+QB0511   EQU   *
+         USING QB0511,12
+         L     12,QC0511           this block's base again
          USING B0068,12
-         B     QR0399              skip the local block locator
-QC0399   DC    A(B0068)            local block locator
-QR0399   DS    0H
+         B     QR0511              skip the local block locator
+QC0511   DC    A(B0068)            local block locator
+QR0511   DS    0H
          DROP  8
+         L     14,QV0088           the range exit cell address
          L     15,SV0088           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          ZAP   WK0+15(1),K0007+15(1)  literal
          ZAP   PWK2(16),WK0+15(1)
          L     8,BL0000            base locator
@@ -11519,20 +12118,20 @@ QR0399   DS    0H
          DP    NTWK(16),K0008+10(6)
          ZAP   DWK(8),NTWK+10(6)   the remainder
          CP    DWK(8),K0009+10(6)
-         BNH   L0400
+         BNH   L0512
          SP    DWK(8),K0008+10(6)  into the signed range
-L0400    DS    0H
+L0512    DS    0H
          CP    DWK(8),K0010+10(6)
-         BNL   L0401
+         BNL   L0513
          AP    DWK(8),K0008+10(6)
-L0401    DS    0H
+L0513    DS    0H
          DROP  8
          CVB   2,DWK               packed -> binary
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-         B     L0396
-L0397    DS    0H
+         B     L0508
+L0509    DS    0H
          DROP  8
 T1578    DS    0H
 * IF
@@ -11551,150 +12150,162 @@ T1579    DS    0H
 L0032    DS    0H
 T1580    DS    0H
 * MOVE A -> F
+         B     *+6                 skip the inline text bytes
+QT0514   DC    CL1'A'              inline literal
+         DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0514     literal move, space padded
 T1581    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0515   DC    CL1'B'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0515     literal move, space padded
 T1582    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0516   DC    CL1'C'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0516     literal move, space padded
 T1583    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0517   DC    CL1'D'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0517     literal move, space padded
 T1584    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0514     literal move, space padded
 T1585    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0515     literal move, space padded
 T1586    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0516     literal move, space padded
 T1587    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0517     literal move, space padded
 T1588    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0514     literal move, space padded
 T1589    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0515     literal move, space padded
 T1590    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0516     literal move, space padded
 T1591    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0517     literal move, space padded
 T1592    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0514     literal move, space padded
 T1593    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0515     literal move, space padded
 T1594    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0516     literal move, space padded
 T1595    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0517     literal move, space padded
 T1596    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0514     literal move, space padded
 T1597    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0515     literal move, space padded
 T1598    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0516     literal move, space padded
 T1599    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0517     literal move, space padded
 T1600    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0514     literal move, space padded
 T1601    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0515     literal move, space padded
 T1602    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0516     literal move, space padded
 T1603    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0517     literal move, space padded
 T1604    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0514     literal move, space padded
 T1605    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0515     literal move, space padded
 T1606    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0516     literal move, space padded
 T1607    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0517     literal move, space padded
 T1608    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0514     literal move, space padded
 T1609    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0515     literal move, space padded
 T1610    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0516     literal move, space padded
 T1611    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0517     literal move, space padded
 T1612    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0514     literal move, space padded
 T1613    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0515     literal move, space padded
 T1614    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0516     literal move, space padded
 T1615    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0517     literal move, space padded
 T1616    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0514     literal move, space padded
 T1617    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0515     literal move, space padded
 T1618    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0516     literal move, space padded
 T1619    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0517     literal move, space padded
 T1620    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0514     literal move, space padded
 T1621    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0515     literal move, space padded
 T1622    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0516     literal move, space padded
 T1623    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0517     literal move, space padded
 T1624    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0514     literal move, space padded
 T1625    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0515     literal move, space padded
 T1626    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0516     literal move, space padded
 T1627    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0517     literal move, space padded
 T1628    DS    0H
 * ADD 28 -> TOT
          L     2,D0000
@@ -11716,6 +12327,7 @@ T1629    DS    0H
 * end of a PERFORM range: return through its cell
          L     15,X0058
          BR    15
+X0058    DC    A(F0058)            the range's local exit
 F0058    DS    0H                  fall-through when not performed
          DROP  8
 * P029.
@@ -11736,37 +12348,40 @@ T1631    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT1723
-L0402    DS    0H
+L0518    DS    0H
          DROP  8
          L     2,PT1723
          LTR   2,2
-         BNP   L0403
+         BNP   L0519
          B     QS0089              skip the PERFORM site's exit cell
 SV0089   DS    F                   the PERFORM site's saved exit
+QV0089   DC    A(X0002)            pointer to the range's local exit
 QS0089   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0089           kept for the return
+         L     14,QV0089           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0089           kept for the return
          LA    15,R0089            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0404
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0520
          BR    15
-QP0404   DC    A(P0002)            local paragraph address
+QP0520   DC    A(P0002)            local paragraph address
 R0089    DS    0H
          BALR  12,0                addressing the local block locator
-QB0405   EQU   *
-         USING QB0405,12
-         L     12,QC0405           this block's base again
+QB0521   EQU   *
+         USING QB0521,12
+         L     12,QC0521           this block's base again
          USING B0070,12
-         B     QR0405              skip the local block locator
-QC0405   DC    A(B0070)            local block locator
-QR0405   DS    0H
+         B     QR0521              skip the local block locator
+QC0521   DC    A(B0070)            local block locator
+QR0521   DS    0H
+         L     14,QV0089           the range exit cell address
          L     15,SV0089           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          L     2,PT1723
          BCTR  2,0
          ST    2,PT1723
-         B     L0402
-L0403    DS    0H
+         B     L0518
+L0519    DS    0H
 T1632    DS    0H
 * PERFORM TICK
          ZAP   WK0+15(1),K0007+15(1)  literal
@@ -11778,7 +12393,7 @@ T1632    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-L0406    DS    0H
+L0522    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -11787,29 +12402,32 @@ L0406    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BH    L0407
+         BH    L0523
          B     QS0090              skip the PERFORM site's exit cell
 SV0090   DS    F                   the PERFORM site's saved exit
+QV0090   DC    A(X0002)            pointer to the range's local exit
 QS0090   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0090           kept for the return
+         L     14,QV0090           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0090           kept for the return
          LA    15,R0090            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0408
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0524
          BR    15
-QP0408   DC    A(P0002)            local paragraph address
+QP0524   DC    A(P0002)            local paragraph address
 R0090    DS    0H
          BALR  12,0                addressing the local block locator
-QB0409   EQU   *
-         USING QB0409,12
-         L     12,QC0409           this block's base again
+QB0525   EQU   *
+         USING QB0525,12
+         L     12,QC0525           this block's base again
          USING B0070,12
-         B     QR0409              skip the local block locator
-QC0409   DC    A(B0070)            local block locator
-QR0409   DS    0H
+         B     QR0525              skip the local block locator
+QC0525   DC    A(B0070)            local block locator
+QR0525   DS    0H
          DROP  8
+         L     14,QV0090           the range exit cell address
          L     15,SV0090           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          ZAP   WK0+15(1),K0007+15(1)  literal
          ZAP   PWK2(16),WK0+15(1)
          L     8,BL0000            base locator
@@ -11822,20 +12440,20 @@ QR0409   DS    0H
          DP    NTWK(16),K0008+10(6)
          ZAP   DWK(8),NTWK+10(6)   the remainder
          CP    DWK(8),K0009+10(6)
-         BNH   L0410
+         BNH   L0526
          SP    DWK(8),K0008+10(6)  into the signed range
-L0410    DS    0H
+L0526    DS    0H
          CP    DWK(8),K0010+10(6)
-         BNL   L0411
+         BNL   L0527
          AP    DWK(8),K0008+10(6)
-L0411    DS    0H
+L0527    DS    0H
          DROP  8
          CVB   2,DWK               packed -> binary
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-         B     L0406
-L0407    DS    0H
+         B     L0522
+L0523    DS    0H
          DROP  8
 T1633    DS    0H
 * IF
@@ -11854,150 +12472,162 @@ T1634    DS    0H
 L0033    DS    0H
 T1635    DS    0H
 * MOVE A -> F
+         B     *+6                 skip the inline text bytes
+QT0528   DC    CL1'A'              inline literal
+         DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0528     literal move, space padded
 T1636    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0529   DC    CL1'B'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0529     literal move, space padded
 T1637    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0530   DC    CL1'C'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0530     literal move, space padded
 T1638    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0531   DC    CL1'D'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0531     literal move, space padded
 T1639    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0528     literal move, space padded
 T1640    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0529     literal move, space padded
 T1641    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0530     literal move, space padded
 T1642    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0531     literal move, space padded
 T1643    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0528     literal move, space padded
 T1644    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0529     literal move, space padded
 T1645    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0530     literal move, space padded
 T1646    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0531     literal move, space padded
 T1647    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0528     literal move, space padded
 T1648    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0529     literal move, space padded
 T1649    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0530     literal move, space padded
 T1650    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0531     literal move, space padded
 T1651    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0528     literal move, space padded
 T1652    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0529     literal move, space padded
 T1653    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0530     literal move, space padded
 T1654    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0531     literal move, space padded
 T1655    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0528     literal move, space padded
 T1656    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0529     literal move, space padded
 T1657    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0530     literal move, space padded
 T1658    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0531     literal move, space padded
 T1659    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0528     literal move, space padded
 T1660    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0529     literal move, space padded
 T1661    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0530     literal move, space padded
 T1662    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0531     literal move, space padded
 T1663    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0528     literal move, space padded
 T1664    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0529     literal move, space padded
 T1665    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0530     literal move, space padded
 T1666    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0531     literal move, space padded
 T1667    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0528     literal move, space padded
 T1668    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0529     literal move, space padded
 T1669    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0530     literal move, space padded
 T1670    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0531     literal move, space padded
 T1671    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0528     literal move, space padded
 T1672    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0529     literal move, space padded
 T1673    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0530     literal move, space padded
 T1674    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0531     literal move, space padded
 T1675    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0528     literal move, space padded
 T1676    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0529     literal move, space padded
 T1677    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0530     literal move, space padded
 T1678    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0531     literal move, space padded
 T1679    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0528     literal move, space padded
 T1680    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0529     literal move, space padded
 T1681    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0530     literal move, space padded
 T1682    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0531     literal move, space padded
 T1683    DS    0H
 * ADD 29 -> TOT
          L     2,D0000
@@ -12019,6 +12649,7 @@ T1684    DS    0H
 * end of a PERFORM range: return through its cell
          L     15,X0060
          BR    15
+X0060    DC    A(F0060)            the range's local exit
 F0060    DS    0H                  fall-through when not performed
          DROP  8
 * P030.
@@ -12039,37 +12670,40 @@ T1686    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT1781
-L0412    DS    0H
+L0532    DS    0H
          DROP  8
          L     2,PT1781
          LTR   2,2
-         BNP   L0413
+         BNP   L0533
          B     QS0091              skip the PERFORM site's exit cell
 SV0091   DS    F                   the PERFORM site's saved exit
+QV0091   DC    A(X0002)            pointer to the range's local exit
 QS0091   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0091           kept for the return
+         L     14,QV0091           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0091           kept for the return
          LA    15,R0091            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0414
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0534
          BR    15
-QP0414   DC    A(P0002)            local paragraph address
+QP0534   DC    A(P0002)            local paragraph address
 R0091    DS    0H
          BALR  12,0                addressing the local block locator
-QB0415   EQU   *
-         USING QB0415,12
-         L     12,QC0415           this block's base again
+QB0535   EQU   *
+         USING QB0535,12
+         L     12,QC0535           this block's base again
          USING B0072,12
-         B     QR0415              skip the local block locator
-QC0415   DC    A(B0072)            local block locator
-QR0415   DS    0H
+         B     QR0535              skip the local block locator
+QC0535   DC    A(B0072)            local block locator
+QR0535   DS    0H
+         L     14,QV0091           the range exit cell address
          L     15,SV0091           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          L     2,PT1781
          BCTR  2,0
          ST    2,PT1781
-         B     L0412
-L0413    DS    0H
+         B     L0532
+L0533    DS    0H
 T1687    DS    0H
 * PERFORM TICK
          ZAP   WK0+15(1),K0007+15(1)  literal
@@ -12081,7 +12715,7 @@ T1687    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-L0416    DS    0H
+L0536    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -12090,29 +12724,32 @@ L0416    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BH    L0417
+         BH    L0537
          B     QS0092              skip the PERFORM site's exit cell
 SV0092   DS    F                   the PERFORM site's saved exit
+QV0092   DC    A(X0002)            pointer to the range's local exit
 QS0092   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0092           kept for the return
+         L     14,QV0092           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0092           kept for the return
          LA    15,R0092            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0418
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0538
          BR    15
-QP0418   DC    A(P0002)            local paragraph address
+QP0538   DC    A(P0002)            local paragraph address
 R0092    DS    0H
          BALR  12,0                addressing the local block locator
-QB0419   EQU   *
-         USING QB0419,12
-         L     12,QC0419           this block's base again
+QB0539   EQU   *
+         USING QB0539,12
+         L     12,QC0539           this block's base again
          USING B0072,12
-         B     QR0419              skip the local block locator
-QC0419   DC    A(B0072)            local block locator
-QR0419   DS    0H
+         B     QR0539              skip the local block locator
+QC0539   DC    A(B0072)            local block locator
+QR0539   DS    0H
          DROP  8
+         L     14,QV0092           the range exit cell address
          L     15,SV0092           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          ZAP   WK0+15(1),K0007+15(1)  literal
          ZAP   PWK2(16),WK0+15(1)
          L     8,BL0000            base locator
@@ -12125,20 +12762,20 @@ QR0419   DS    0H
          DP    NTWK(16),K0008+10(6)
          ZAP   DWK(8),NTWK+10(6)   the remainder
          CP    DWK(8),K0009+10(6)
-         BNH   L0420
+         BNH   L0540
          SP    DWK(8),K0008+10(6)  into the signed range
-L0420    DS    0H
+L0540    DS    0H
          CP    DWK(8),K0010+10(6)
-         BNL   L0421
+         BNL   L0541
          AP    DWK(8),K0008+10(6)
-L0421    DS    0H
+L0541    DS    0H
          DROP  8
          CVB   2,DWK               packed -> binary
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-         B     L0416
-L0417    DS    0H
+         B     L0536
+L0537    DS    0H
          DROP  8
 T1688    DS    0H
 * IF
@@ -12157,155 +12794,167 @@ T1689    DS    0H
 L0034    DS    0H
 T1690    DS    0H
 * MOVE A -> F
+         B     *+6                 skip the inline text bytes
+QT0542   DC    CL1'A'              inline literal
+         DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0542     literal move, space padded
 T1691    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0543   DC    CL1'B'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0543     literal move, space padded
 T1692    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0544   DC    CL1'C'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0544     literal move, space padded
 T1693    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0545   DC    CL1'D'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0545     literal move, space padded
 T1694    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0542     literal move, space padded
 T1695    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0543     literal move, space padded
 T1696    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0544     literal move, space padded
 T1697    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0545     literal move, space padded
 T1698    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0542     literal move, space padded
 T1699    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0543     literal move, space padded
 T1700    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0544     literal move, space padded
 T1701    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0545     literal move, space padded
 T1702    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0542     literal move, space padded
 T1703    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0543     literal move, space padded
 T1704    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0544     literal move, space padded
 T1705    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0545     literal move, space padded
 T1706    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0542     literal move, space padded
 T1707    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0543     literal move, space padded
 T1708    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0544     literal move, space padded
 T1709    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0545     literal move, space padded
 T1710    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0542     literal move, space padded
 T1711    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0543     literal move, space padded
 T1712    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0544     literal move, space padded
 T1713    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0545     literal move, space padded
 T1714    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0542     literal move, space padded
 T1715    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0543     literal move, space padded
 T1716    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0544     literal move, space padded
 T1717    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0545     literal move, space padded
 T1718    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0542     literal move, space padded
 T1719    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0543     literal move, space padded
 T1720    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0544     literal move, space padded
 T1721    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0545     literal move, space padded
 T1722    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0542     literal move, space padded
 T1723    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0543     literal move, space padded
 T1724    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0544     literal move, space padded
 T1725    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0545     literal move, space padded
 T1726    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0542     literal move, space padded
 T1727    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0543     literal move, space padded
 T1728    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0544     literal move, space padded
 T1729    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0545     literal move, space padded
 T1730    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0542     literal move, space padded
 T1731    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0543     literal move, space padded
 T1732    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0544     literal move, space padded
 T1733    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0545     literal move, space padded
 T1734    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0542     literal move, space padded
 T1735    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0543     literal move, space padded
 T1736    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0544     literal move, space padded
 T1737    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0545     literal move, space padded
 T1738    DS    0H
 * GO TO P030-X
-         L     15,QP0422
+         L     15,QP0546
          BR    15
-QP0422   DC    A(P0062)            local paragraph address
+QP0546   DC    A(P0062)            local paragraph address
 T1739    DS    0H
 * ADD 30 -> TOT
          L     2,D0000
@@ -12327,6 +12976,7 @@ T1740    DS    0H
 * end of a PERFORM range: return through its cell
          L     15,X0062
          BR    15
+X0062    DC    A(F0062)            the range's local exit
 F0062    DS    0H                  fall-through when not performed
          DROP  8
 * P031.
@@ -12347,37 +12997,40 @@ T1742    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT1840
-L0423    DS    0H
+L0547    DS    0H
          DROP  8
          L     2,PT1840
          LTR   2,2
-         BNP   L0424
+         BNP   L0548
          B     QS0093              skip the PERFORM site's exit cell
 SV0093   DS    F                   the PERFORM site's saved exit
+QV0093   DC    A(X0002)            pointer to the range's local exit
 QS0093   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0093           kept for the return
+         L     14,QV0093           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0093           kept for the return
          LA    15,R0093            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0425
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0549
          BR    15
-QP0425   DC    A(P0002)            local paragraph address
+QP0549   DC    A(P0002)            local paragraph address
 R0093    DS    0H
          BALR  12,0                addressing the local block locator
-QB0426   EQU   *
-         USING QB0426,12
-         L     12,QC0426           this block's base again
+QB0550   EQU   *
+         USING QB0550,12
+         L     12,QC0550           this block's base again
          USING B0074,12
-         B     QR0426              skip the local block locator
-QC0426   DC    A(B0074)            local block locator
-QR0426   DS    0H
+         B     QR0550              skip the local block locator
+QC0550   DC    A(B0074)            local block locator
+QR0550   DS    0H
+         L     14,QV0093           the range exit cell address
          L     15,SV0093           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          L     2,PT1840
          BCTR  2,0
          ST    2,PT1840
-         B     L0423
-L0424    DS    0H
+         B     L0547
+L0548    DS    0H
 T1743    DS    0H
 * PERFORM TICK
          ZAP   WK0+15(1),K0007+15(1)  literal
@@ -12389,7 +13042,7 @@ T1743    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-L0427    DS    0H
+L0551    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -12398,29 +13051,32 @@ L0427    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BH    L0428
+         BH    L0552
          B     QS0094              skip the PERFORM site's exit cell
 SV0094   DS    F                   the PERFORM site's saved exit
+QV0094   DC    A(X0002)            pointer to the range's local exit
 QS0094   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0094           kept for the return
+         L     14,QV0094           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0094           kept for the return
          LA    15,R0094            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0429
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0553
          BR    15
-QP0429   DC    A(P0002)            local paragraph address
+QP0553   DC    A(P0002)            local paragraph address
 R0094    DS    0H
          BALR  12,0                addressing the local block locator
-QB0430   EQU   *
-         USING QB0430,12
-         L     12,QC0430           this block's base again
+QB0554   EQU   *
+         USING QB0554,12
+         L     12,QC0554           this block's base again
          USING B0074,12
-         B     QR0430              skip the local block locator
-QC0430   DC    A(B0074)            local block locator
-QR0430   DS    0H
+         B     QR0554              skip the local block locator
+QC0554   DC    A(B0074)            local block locator
+QR0554   DS    0H
          DROP  8
+         L     14,QV0094           the range exit cell address
          L     15,SV0094           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          ZAP   WK0+15(1),K0007+15(1)  literal
          ZAP   PWK2(16),WK0+15(1)
          L     8,BL0000            base locator
@@ -12433,20 +13089,20 @@ QR0430   DS    0H
          DP    NTWK(16),K0008+10(6)
          ZAP   DWK(8),NTWK+10(6)   the remainder
          CP    DWK(8),K0009+10(6)
-         BNH   L0431
+         BNH   L0555
          SP    DWK(8),K0008+10(6)  into the signed range
-L0431    DS    0H
+L0555    DS    0H
          CP    DWK(8),K0010+10(6)
-         BNL   L0432
+         BNL   L0556
          AP    DWK(8),K0008+10(6)
-L0432    DS    0H
+L0556    DS    0H
          DROP  8
          CVB   2,DWK               packed -> binary
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-         B     L0427
-L0428    DS    0H
+         B     L0551
+L0552    DS    0H
          DROP  8
 T1744    DS    0H
 * IF
@@ -12465,150 +13121,162 @@ T1745    DS    0H
 L0035    DS    0H
 T1746    DS    0H
 * MOVE A -> F
+         B     *+6                 skip the inline text bytes
+QT0557   DC    CL1'A'              inline literal
+         DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0557     literal move, space padded
 T1747    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0558   DC    CL1'B'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0558     literal move, space padded
 T1748    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0559   DC    CL1'C'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0559     literal move, space padded
 T1749    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0560   DC    CL1'D'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0560     literal move, space padded
 T1750    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0557     literal move, space padded
 T1751    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0558     literal move, space padded
 T1752    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0559     literal move, space padded
 T1753    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0560     literal move, space padded
 T1754    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0557     literal move, space padded
 T1755    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0558     literal move, space padded
 T1756    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0559     literal move, space padded
 T1757    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0560     literal move, space padded
 T1758    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0557     literal move, space padded
 T1759    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0558     literal move, space padded
 T1760    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0559     literal move, space padded
 T1761    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0560     literal move, space padded
 T1762    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0557     literal move, space padded
 T1763    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0558     literal move, space padded
 T1764    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0559     literal move, space padded
 T1765    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0560     literal move, space padded
 T1766    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0557     literal move, space padded
 T1767    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0558     literal move, space padded
 T1768    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0559     literal move, space padded
 T1769    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0560     literal move, space padded
 T1770    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0557     literal move, space padded
 T1771    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0558     literal move, space padded
 T1772    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0559     literal move, space padded
 T1773    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0560     literal move, space padded
 T1774    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0557     literal move, space padded
 T1775    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0558     literal move, space padded
 T1776    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0559     literal move, space padded
 T1777    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0560     literal move, space padded
 T1778    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0557     literal move, space padded
 T1779    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0558     literal move, space padded
 T1780    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0559     literal move, space padded
 T1781    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0560     literal move, space padded
 T1782    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0557     literal move, space padded
 T1783    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0558     literal move, space padded
 T1784    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0559     literal move, space padded
 T1785    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0560     literal move, space padded
 T1786    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0557     literal move, space padded
 T1787    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0558     literal move, space padded
 T1788    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0559     literal move, space padded
 T1789    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0560     literal move, space padded
 T1790    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0557     literal move, space padded
 T1791    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0558     literal move, space padded
 T1792    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0559     literal move, space padded
 T1793    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0560     literal move, space padded
 T1794    DS    0H
 * ADD 31 -> TOT
          L     2,D0000
@@ -12646,37 +13314,40 @@ T1797    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT1898
-L0433    DS    0H
+L0561    DS    0H
          DROP  8
          L     2,PT1898
          LTR   2,2
-         BNP   L0434
+         BNP   L0562
          B     QS0095              skip the PERFORM site's exit cell
 SV0095   DS    F                   the PERFORM site's saved exit
+QV0095   DC    A(X0002)            pointer to the range's local exit
 QS0095   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0095           kept for the return
+         L     14,QV0095           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0095           kept for the return
          LA    15,R0095            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0435
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0563
          BR    15
-QP0435   DC    A(P0002)            local paragraph address
+QP0563   DC    A(P0002)            local paragraph address
 R0095    DS    0H
          BALR  12,0                addressing the local block locator
-QB0436   EQU   *
-         USING QB0436,12
-         L     12,QC0436           this block's base again
+QB0564   EQU   *
+         USING QB0564,12
+         L     12,QC0564           this block's base again
          USING B0076,12
-         B     QR0436              skip the local block locator
-QC0436   DC    A(B0076)            local block locator
-QR0436   DS    0H
+         B     QR0564              skip the local block locator
+QC0564   DC    A(B0076)            local block locator
+QR0564   DS    0H
+         L     14,QV0095           the range exit cell address
          L     15,SV0095           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          L     2,PT1898
          BCTR  2,0
          ST    2,PT1898
-         B     L0433
-L0434    DS    0H
+         B     L0561
+L0562    DS    0H
 T1798    DS    0H
 * PERFORM TICK
          ZAP   WK0+15(1),K0007+15(1)  literal
@@ -12688,7 +13359,7 @@ T1798    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-L0437    DS    0H
+L0565    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -12697,29 +13368,32 @@ L0437    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BH    L0438
+         BH    L0566
          B     QS0096              skip the PERFORM site's exit cell
 SV0096   DS    F                   the PERFORM site's saved exit
+QV0096   DC    A(X0002)            pointer to the range's local exit
 QS0096   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0096           kept for the return
+         L     14,QV0096           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0096           kept for the return
          LA    15,R0096            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0439
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0567
          BR    15
-QP0439   DC    A(P0002)            local paragraph address
+QP0567   DC    A(P0002)            local paragraph address
 R0096    DS    0H
          BALR  12,0                addressing the local block locator
-QB0440   EQU   *
-         USING QB0440,12
-         L     12,QC0440           this block's base again
+QB0568   EQU   *
+         USING QB0568,12
+         L     12,QC0568           this block's base again
          USING B0076,12
-         B     QR0440              skip the local block locator
-QC0440   DC    A(B0076)            local block locator
-QR0440   DS    0H
+         B     QR0568              skip the local block locator
+QC0568   DC    A(B0076)            local block locator
+QR0568   DS    0H
          DROP  8
+         L     14,QV0096           the range exit cell address
          L     15,SV0096           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          ZAP   WK0+15(1),K0007+15(1)  literal
          ZAP   PWK2(16),WK0+15(1)
          L     8,BL0000            base locator
@@ -12732,20 +13406,20 @@ QR0440   DS    0H
          DP    NTWK(16),K0008+10(6)
          ZAP   DWK(8),NTWK+10(6)   the remainder
          CP    DWK(8),K0009+10(6)
-         BNH   L0441
+         BNH   L0569
          SP    DWK(8),K0008+10(6)  into the signed range
-L0441    DS    0H
+L0569    DS    0H
          CP    DWK(8),K0010+10(6)
-         BNL   L0442
+         BNL   L0570
          AP    DWK(8),K0008+10(6)
-L0442    DS    0H
+L0570    DS    0H
          DROP  8
          CVB   2,DWK               packed -> binary
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-         B     L0437
-L0438    DS    0H
+         B     L0565
+L0566    DS    0H
          DROP  8
 T1799    DS    0H
 * IF
@@ -12764,150 +13438,162 @@ T1800    DS    0H
 L0036    DS    0H
 T1801    DS    0H
 * MOVE A -> F
+         B     *+6                 skip the inline text bytes
+QT0571   DC    CL1'A'              inline literal
+         DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0571     literal move, space padded
 T1802    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0572   DC    CL1'B'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0572     literal move, space padded
 T1803    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0573   DC    CL1'C'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0573     literal move, space padded
 T1804    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0574   DC    CL1'D'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0574     literal move, space padded
 T1805    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0571     literal move, space padded
 T1806    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0572     literal move, space padded
 T1807    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0573     literal move, space padded
 T1808    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0574     literal move, space padded
 T1809    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0571     literal move, space padded
 T1810    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0572     literal move, space padded
 T1811    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0573     literal move, space padded
 T1812    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0574     literal move, space padded
 T1813    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0571     literal move, space padded
 T1814    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0572     literal move, space padded
 T1815    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0573     literal move, space padded
 T1816    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0574     literal move, space padded
 T1817    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0571     literal move, space padded
 T1818    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0572     literal move, space padded
 T1819    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0573     literal move, space padded
 T1820    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0574     literal move, space padded
 T1821    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0571     literal move, space padded
 T1822    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0572     literal move, space padded
 T1823    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0573     literal move, space padded
 T1824    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0574     literal move, space padded
 T1825    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0571     literal move, space padded
 T1826    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0572     literal move, space padded
 T1827    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0573     literal move, space padded
 T1828    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0574     literal move, space padded
 T1829    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0571     literal move, space padded
 T1830    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0572     literal move, space padded
 T1831    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0573     literal move, space padded
 T1832    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0574     literal move, space padded
 T1833    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0571     literal move, space padded
 T1834    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0572     literal move, space padded
 T1835    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0573     literal move, space padded
 T1836    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0574     literal move, space padded
 T1837    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0571     literal move, space padded
 T1838    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0572     literal move, space padded
 T1839    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0573     literal move, space padded
 T1840    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0574     literal move, space padded
 T1841    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0571     literal move, space padded
 T1842    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0572     literal move, space padded
 T1843    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0573     literal move, space padded
 T1844    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0574     literal move, space padded
 T1845    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0571     literal move, space padded
 T1846    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0572     literal move, space padded
 T1847    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0573     literal move, space padded
 T1848    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0574     literal move, space padded
 T1849    DS    0H
 * ADD 32 -> TOT
          L     2,D0000
@@ -12945,37 +13631,40 @@ T1852    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT1956
-L0443    DS    0H
+L0575    DS    0H
          DROP  8
          L     2,PT1956
          LTR   2,2
-         BNP   L0444
+         BNP   L0576
          B     QS0097              skip the PERFORM site's exit cell
 SV0097   DS    F                   the PERFORM site's saved exit
+QV0097   DC    A(X0002)            pointer to the range's local exit
 QS0097   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0097           kept for the return
+         L     14,QV0097           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0097           kept for the return
          LA    15,R0097            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0445
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0577
          BR    15
-QP0445   DC    A(P0002)            local paragraph address
+QP0577   DC    A(P0002)            local paragraph address
 R0097    DS    0H
          BALR  12,0                addressing the local block locator
-QB0446   EQU   *
-         USING QB0446,12
-         L     12,QC0446           this block's base again
+QB0578   EQU   *
+         USING QB0578,12
+         L     12,QC0578           this block's base again
          USING B0078,12
-         B     QR0446              skip the local block locator
-QC0446   DC    A(B0078)            local block locator
-QR0446   DS    0H
+         B     QR0578              skip the local block locator
+QC0578   DC    A(B0078)            local block locator
+QR0578   DS    0H
+         L     14,QV0097           the range exit cell address
          L     15,SV0097           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          L     2,PT1956
          BCTR  2,0
          ST    2,PT1956
-         B     L0443
-L0444    DS    0H
+         B     L0575
+L0576    DS    0H
 T1853    DS    0H
 * PERFORM TICK
          ZAP   WK0+15(1),K0007+15(1)  literal
@@ -12987,7 +13676,7 @@ T1853    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-L0447    DS    0H
+L0579    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -12996,29 +13685,32 @@ L0447    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BH    L0448
+         BH    L0580
          B     QS0098              skip the PERFORM site's exit cell
 SV0098   DS    F                   the PERFORM site's saved exit
+QV0098   DC    A(X0002)            pointer to the range's local exit
 QS0098   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0098           kept for the return
+         L     14,QV0098           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0098           kept for the return
          LA    15,R0098            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0449
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0581
          BR    15
-QP0449   DC    A(P0002)            local paragraph address
+QP0581   DC    A(P0002)            local paragraph address
 R0098    DS    0H
          BALR  12,0                addressing the local block locator
-QB0450   EQU   *
-         USING QB0450,12
-         L     12,QC0450           this block's base again
+QB0582   EQU   *
+         USING QB0582,12
+         L     12,QC0582           this block's base again
          USING B0078,12
-         B     QR0450              skip the local block locator
-QC0450   DC    A(B0078)            local block locator
-QR0450   DS    0H
+         B     QR0582              skip the local block locator
+QC0582   DC    A(B0078)            local block locator
+QR0582   DS    0H
          DROP  8
+         L     14,QV0098           the range exit cell address
          L     15,SV0098           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          ZAP   WK0+15(1),K0007+15(1)  literal
          ZAP   PWK2(16),WK0+15(1)
          L     8,BL0000            base locator
@@ -13031,20 +13723,20 @@ QR0450   DS    0H
          DP    NTWK(16),K0008+10(6)
          ZAP   DWK(8),NTWK+10(6)   the remainder
          CP    DWK(8),K0009+10(6)
-         BNH   L0451
+         BNH   L0583
          SP    DWK(8),K0008+10(6)  into the signed range
-L0451    DS    0H
+L0583    DS    0H
          CP    DWK(8),K0010+10(6)
-         BNL   L0452
+         BNL   L0584
          AP    DWK(8),K0008+10(6)
-L0452    DS    0H
+L0584    DS    0H
          DROP  8
          CVB   2,DWK               packed -> binary
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-         B     L0447
-L0448    DS    0H
+         B     L0579
+L0580    DS    0H
          DROP  8
 T1854    DS    0H
 * IF
@@ -13063,155 +13755,167 @@ T1855    DS    0H
 L0037    DS    0H
 T1856    DS    0H
 * MOVE A -> F
+         B     *+6                 skip the inline text bytes
+QT0585   DC    CL1'A'              inline literal
+         DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0585     literal move, space padded
 T1857    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0586   DC    CL1'B'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0586     literal move, space padded
 T1858    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0587   DC    CL1'C'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0587     literal move, space padded
 T1859    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0588   DC    CL1'D'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0588     literal move, space padded
 T1860    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0585     literal move, space padded
 T1861    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0586     literal move, space padded
 T1862    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0587     literal move, space padded
 T1863    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0588     literal move, space padded
 T1864    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0585     literal move, space padded
 T1865    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0586     literal move, space padded
 T1866    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0587     literal move, space padded
 T1867    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0588     literal move, space padded
 T1868    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0585     literal move, space padded
 T1869    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0586     literal move, space padded
 T1870    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0587     literal move, space padded
 T1871    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0588     literal move, space padded
 T1872    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0585     literal move, space padded
 T1873    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0586     literal move, space padded
 T1874    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0587     literal move, space padded
 T1875    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0588     literal move, space padded
 T1876    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0585     literal move, space padded
 T1877    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0586     literal move, space padded
 T1878    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0587     literal move, space padded
 T1879    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0588     literal move, space padded
 T1880    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0585     literal move, space padded
 T1881    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0586     literal move, space padded
 T1882    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0587     literal move, space padded
 T1883    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0588     literal move, space padded
 T1884    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0585     literal move, space padded
 T1885    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0586     literal move, space padded
 T1886    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0587     literal move, space padded
 T1887    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0588     literal move, space padded
 T1888    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0585     literal move, space padded
 T1889    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0586     literal move, space padded
 T1890    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0587     literal move, space padded
 T1891    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0588     literal move, space padded
 T1892    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0585     literal move, space padded
 T1893    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0586     literal move, space padded
 T1894    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0587     literal move, space padded
 T1895    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0588     literal move, space padded
 T1896    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0585     literal move, space padded
 T1897    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0586     literal move, space padded
 T1898    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0587     literal move, space padded
 T1899    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0588     literal move, space padded
 T1900    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0585     literal move, space padded
 T1901    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0586     literal move, space padded
 T1902    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0587     literal move, space padded
 T1903    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0588     literal move, space padded
 T1904    DS    0H
 * GO TO P033-X
-         L     15,QP0453
+         L     15,QP0589
          BR    15
-QP0453   DC    A(P0068)            local paragraph address
+QP0589   DC    A(P0068)            local paragraph address
 T1905    DS    0H
 * ADD 33 -> TOT
          L     2,D0000
@@ -13249,37 +13953,40 @@ T1908    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT2015
-L0454    DS    0H
+L0590    DS    0H
          DROP  8
          L     2,PT2015
          LTR   2,2
-         BNP   L0455
+         BNP   L0591
          B     QS0099              skip the PERFORM site's exit cell
 SV0099   DS    F                   the PERFORM site's saved exit
+QV0099   DC    A(X0002)            pointer to the range's local exit
 QS0099   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0099           kept for the return
+         L     14,QV0099           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0099           kept for the return
          LA    15,R0099            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0456
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0592
          BR    15
-QP0456   DC    A(P0002)            local paragraph address
+QP0592   DC    A(P0002)            local paragraph address
 R0099    DS    0H
          BALR  12,0                addressing the local block locator
-QB0457   EQU   *
-         USING QB0457,12
-         L     12,QC0457           this block's base again
+QB0593   EQU   *
+         USING QB0593,12
+         L     12,QC0593           this block's base again
          USING B0080,12
-         B     QR0457              skip the local block locator
-QC0457   DC    A(B0080)            local block locator
-QR0457   DS    0H
+         B     QR0593              skip the local block locator
+QC0593   DC    A(B0080)            local block locator
+QR0593   DS    0H
+         L     14,QV0099           the range exit cell address
          L     15,SV0099           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          L     2,PT2015
          BCTR  2,0
          ST    2,PT2015
-         B     L0454
-L0455    DS    0H
+         B     L0590
+L0591    DS    0H
 T1909    DS    0H
 * PERFORM TICK
          ZAP   WK0+15(1),K0007+15(1)  literal
@@ -13291,7 +13998,7 @@ T1909    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-L0458    DS    0H
+L0594    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -13300,29 +14007,32 @@ L0458    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BH    L0459
+         BH    L0595
          B     QS0100              skip the PERFORM site's exit cell
 SV0100   DS    F                   the PERFORM site's saved exit
+QV0100   DC    A(X0002)            pointer to the range's local exit
 QS0100   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0100           kept for the return
+         L     14,QV0100           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0100           kept for the return
          LA    15,R0100            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0460
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0596
          BR    15
-QP0460   DC    A(P0002)            local paragraph address
+QP0596   DC    A(P0002)            local paragraph address
 R0100    DS    0H
          BALR  12,0                addressing the local block locator
-QB0461   EQU   *
-         USING QB0461,12
-         L     12,QC0461           this block's base again
+QB0597   EQU   *
+         USING QB0597,12
+         L     12,QC0597           this block's base again
          USING B0080,12
-         B     QR0461              skip the local block locator
-QC0461   DC    A(B0080)            local block locator
-QR0461   DS    0H
+         B     QR0597              skip the local block locator
+QC0597   DC    A(B0080)            local block locator
+QR0597   DS    0H
          DROP  8
+         L     14,QV0100           the range exit cell address
          L     15,SV0100           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          ZAP   WK0+15(1),K0007+15(1)  literal
          ZAP   PWK2(16),WK0+15(1)
          L     8,BL0000            base locator
@@ -13335,20 +14045,20 @@ QR0461   DS    0H
          DP    NTWK(16),K0008+10(6)
          ZAP   DWK(8),NTWK+10(6)   the remainder
          CP    DWK(8),K0009+10(6)
-         BNH   L0462
+         BNH   L0598
          SP    DWK(8),K0008+10(6)  into the signed range
-L0462    DS    0H
+L0598    DS    0H
          CP    DWK(8),K0010+10(6)
-         BNL   L0463
+         BNL   L0599
          AP    DWK(8),K0008+10(6)
-L0463    DS    0H
+L0599    DS    0H
          DROP  8
          CVB   2,DWK               packed -> binary
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-         B     L0458
-L0459    DS    0H
+         B     L0594
+L0595    DS    0H
          DROP  8
 T1910    DS    0H
 * IF
@@ -13367,150 +14077,162 @@ T1911    DS    0H
 L0038    DS    0H
 T1912    DS    0H
 * MOVE A -> F
+         B     *+6                 skip the inline text bytes
+QT0600   DC    CL1'A'              inline literal
+         DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0600     literal move, space padded
 T1913    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0601   DC    CL1'B'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0601     literal move, space padded
 T1914    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0602   DC    CL1'C'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0602     literal move, space padded
 T1915    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0603   DC    CL1'D'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0603     literal move, space padded
 T1916    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0600     literal move, space padded
 T1917    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0601     literal move, space padded
 T1918    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0602     literal move, space padded
 T1919    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0603     literal move, space padded
 T1920    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0600     literal move, space padded
 T1921    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0601     literal move, space padded
 T1922    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0602     literal move, space padded
 T1923    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0603     literal move, space padded
 T1924    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0600     literal move, space padded
 T1925    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0601     literal move, space padded
 T1926    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0602     literal move, space padded
 T1927    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0603     literal move, space padded
 T1928    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0600     literal move, space padded
 T1929    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0601     literal move, space padded
 T1930    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0602     literal move, space padded
 T1931    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0603     literal move, space padded
 T1932    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0600     literal move, space padded
 T1933    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0601     literal move, space padded
 T1934    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0602     literal move, space padded
 T1935    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0603     literal move, space padded
 T1936    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0600     literal move, space padded
 T1937    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0601     literal move, space padded
 T1938    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0602     literal move, space padded
 T1939    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0603     literal move, space padded
 T1940    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0600     literal move, space padded
 T1941    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0601     literal move, space padded
 T1942    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0602     literal move, space padded
 T1943    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0603     literal move, space padded
 T1944    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0600     literal move, space padded
 T1945    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0601     literal move, space padded
 T1946    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0602     literal move, space padded
 T1947    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0603     literal move, space padded
 T1948    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0600     literal move, space padded
 T1949    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0601     literal move, space padded
 T1950    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0602     literal move, space padded
 T1951    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0603     literal move, space padded
 T1952    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0600     literal move, space padded
 T1953    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0601     literal move, space padded
 T1954    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0602     literal move, space padded
 T1955    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0603     literal move, space padded
 T1956    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0600     literal move, space padded
 T1957    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0601     literal move, space padded
 T1958    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0602     literal move, space padded
 T1959    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0603     literal move, space padded
 T1960    DS    0H
 * ADD 34 -> TOT
          L     2,D0000
@@ -13548,37 +14270,40 @@ T1963    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT2073
-L0464    DS    0H
+L0604    DS    0H
          DROP  8
          L     2,PT2073
          LTR   2,2
-         BNP   L0465
+         BNP   L0605
          B     QS0101              skip the PERFORM site's exit cell
 SV0101   DS    F                   the PERFORM site's saved exit
+QV0101   DC    A(X0002)            pointer to the range's local exit
 QS0101   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0101           kept for the return
+         L     14,QV0101           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0101           kept for the return
          LA    15,R0101            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0466
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0606
          BR    15
-QP0466   DC    A(P0002)            local paragraph address
+QP0606   DC    A(P0002)            local paragraph address
 R0101    DS    0H
          BALR  12,0                addressing the local block locator
-QB0467   EQU   *
-         USING QB0467,12
-         L     12,QC0467           this block's base again
+QB0607   EQU   *
+         USING QB0607,12
+         L     12,QC0607           this block's base again
          USING B0082,12
-         B     QR0467              skip the local block locator
-QC0467   DC    A(B0082)            local block locator
-QR0467   DS    0H
+         B     QR0607              skip the local block locator
+QC0607   DC    A(B0082)            local block locator
+QR0607   DS    0H
+         L     14,QV0101           the range exit cell address
          L     15,SV0101           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          L     2,PT2073
          BCTR  2,0
          ST    2,PT2073
-         B     L0464
-L0465    DS    0H
+         B     L0604
+L0605    DS    0H
 T1964    DS    0H
 * PERFORM TICK
          ZAP   WK0+15(1),K0007+15(1)  literal
@@ -13590,7 +14315,7 @@ T1964    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-L0468    DS    0H
+L0608    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -13599,29 +14324,32 @@ L0468    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BH    L0469
+         BH    L0609
          B     QS0102              skip the PERFORM site's exit cell
 SV0102   DS    F                   the PERFORM site's saved exit
+QV0102   DC    A(X0002)            pointer to the range's local exit
 QS0102   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0102           kept for the return
+         L     14,QV0102           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0102           kept for the return
          LA    15,R0102            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0470
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0610
          BR    15
-QP0470   DC    A(P0002)            local paragraph address
+QP0610   DC    A(P0002)            local paragraph address
 R0102    DS    0H
          BALR  12,0                addressing the local block locator
-QB0471   EQU   *
-         USING QB0471,12
-         L     12,QC0471           this block's base again
+QB0611   EQU   *
+         USING QB0611,12
+         L     12,QC0611           this block's base again
          USING B0082,12
-         B     QR0471              skip the local block locator
-QC0471   DC    A(B0082)            local block locator
-QR0471   DS    0H
+         B     QR0611              skip the local block locator
+QC0611   DC    A(B0082)            local block locator
+QR0611   DS    0H
          DROP  8
+         L     14,QV0102           the range exit cell address
          L     15,SV0102           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          ZAP   WK0+15(1),K0007+15(1)  literal
          ZAP   PWK2(16),WK0+15(1)
          L     8,BL0000            base locator
@@ -13634,20 +14362,20 @@ QR0471   DS    0H
          DP    NTWK(16),K0008+10(6)
          ZAP   DWK(8),NTWK+10(6)   the remainder
          CP    DWK(8),K0009+10(6)
-         BNH   L0472
+         BNH   L0612
          SP    DWK(8),K0008+10(6)  into the signed range
-L0472    DS    0H
+L0612    DS    0H
          CP    DWK(8),K0010+10(6)
-         BNL   L0473
+         BNL   L0613
          AP    DWK(8),K0008+10(6)
-L0473    DS    0H
+L0613    DS    0H
          DROP  8
          CVB   2,DWK               packed -> binary
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-         B     L0468
-L0469    DS    0H
+         B     L0608
+L0609    DS    0H
          DROP  8
 T1965    DS    0H
 * IF
@@ -13666,150 +14394,162 @@ T1966    DS    0H
 L0039    DS    0H
 T1967    DS    0H
 * MOVE A -> F
+         B     *+6                 skip the inline text bytes
+QT0614   DC    CL1'A'              inline literal
+         DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0614     literal move, space padded
 T1968    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0615   DC    CL1'B'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0615     literal move, space padded
 T1969    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0616   DC    CL1'C'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0616     literal move, space padded
 T1970    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0617   DC    CL1'D'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0617     literal move, space padded
 T1971    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0614     literal move, space padded
 T1972    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0615     literal move, space padded
 T1973    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0616     literal move, space padded
 T1974    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0617     literal move, space padded
 T1975    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0614     literal move, space padded
 T1976    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0615     literal move, space padded
 T1977    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0616     literal move, space padded
 T1978    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0617     literal move, space padded
 T1979    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0614     literal move, space padded
 T1980    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0615     literal move, space padded
 T1981    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0616     literal move, space padded
 T1982    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0617     literal move, space padded
 T1983    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0614     literal move, space padded
 T1984    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0615     literal move, space padded
 T1985    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0616     literal move, space padded
 T1986    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0617     literal move, space padded
 T1987    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0614     literal move, space padded
 T1988    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0615     literal move, space padded
 T1989    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0616     literal move, space padded
 T1990    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0617     literal move, space padded
 T1991    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0614     literal move, space padded
 T1992    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0615     literal move, space padded
 T1993    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0616     literal move, space padded
 T1994    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0617     literal move, space padded
 T1995    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0614     literal move, space padded
 T1996    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0615     literal move, space padded
 T1997    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0616     literal move, space padded
 T1998    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0617     literal move, space padded
 T1999    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0614     literal move, space padded
 T2000    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0615     literal move, space padded
 T2001    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0616     literal move, space padded
 T2002    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0617     literal move, space padded
 T2003    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0614     literal move, space padded
 T2004    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0615     literal move, space padded
 T2005    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0616     literal move, space padded
 T2006    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0617     literal move, space padded
 T2007    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0614     literal move, space padded
 T2008    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0615     literal move, space padded
 T2009    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0616     literal move, space padded
 T2010    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0617     literal move, space padded
 T2011    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0614     literal move, space padded
 T2012    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0615     literal move, space padded
 T2013    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0616     literal move, space padded
 T2014    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0617     literal move, space padded
 T2015    DS    0H
 * ADD 35 -> TOT
          L     2,D0000
@@ -13847,37 +14587,40 @@ T2018    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT2131
-L0474    DS    0H
+L0618    DS    0H
          DROP  8
          L     2,PT2131
          LTR   2,2
-         BNP   L0475
+         BNP   L0619
          B     QS0103              skip the PERFORM site's exit cell
 SV0103   DS    F                   the PERFORM site's saved exit
+QV0103   DC    A(X0002)            pointer to the range's local exit
 QS0103   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0103           kept for the return
+         L     14,QV0103           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0103           kept for the return
          LA    15,R0103            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0476
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0620
          BR    15
-QP0476   DC    A(P0002)            local paragraph address
+QP0620   DC    A(P0002)            local paragraph address
 R0103    DS    0H
          BALR  12,0                addressing the local block locator
-QB0477   EQU   *
-         USING QB0477,12
-         L     12,QC0477           this block's base again
+QB0621   EQU   *
+         USING QB0621,12
+         L     12,QC0621           this block's base again
          USING B0084,12
-         B     QR0477              skip the local block locator
-QC0477   DC    A(B0084)            local block locator
-QR0477   DS    0H
+         B     QR0621              skip the local block locator
+QC0621   DC    A(B0084)            local block locator
+QR0621   DS    0H
+         L     14,QV0103           the range exit cell address
          L     15,SV0103           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          L     2,PT2131
          BCTR  2,0
          ST    2,PT2131
-         B     L0474
-L0475    DS    0H
+         B     L0618
+L0619    DS    0H
 T2019    DS    0H
 * PERFORM TICK
          ZAP   WK0+15(1),K0007+15(1)  literal
@@ -13889,7 +14632,7 @@ T2019    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-L0478    DS    0H
+L0622    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -13898,29 +14641,32 @@ L0478    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BH    L0479
+         BH    L0623
          B     QS0104              skip the PERFORM site's exit cell
 SV0104   DS    F                   the PERFORM site's saved exit
+QV0104   DC    A(X0002)            pointer to the range's local exit
 QS0104   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0104           kept for the return
+         L     14,QV0104           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0104           kept for the return
          LA    15,R0104            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0480
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0624
          BR    15
-QP0480   DC    A(P0002)            local paragraph address
+QP0624   DC    A(P0002)            local paragraph address
 R0104    DS    0H
          BALR  12,0                addressing the local block locator
-QB0481   EQU   *
-         USING QB0481,12
-         L     12,QC0481           this block's base again
+QB0625   EQU   *
+         USING QB0625,12
+         L     12,QC0625           this block's base again
          USING B0084,12
-         B     QR0481              skip the local block locator
-QC0481   DC    A(B0084)            local block locator
-QR0481   DS    0H
+         B     QR0625              skip the local block locator
+QC0625   DC    A(B0084)            local block locator
+QR0625   DS    0H
          DROP  8
+         L     14,QV0104           the range exit cell address
          L     15,SV0104           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          ZAP   WK0+15(1),K0007+15(1)  literal
          ZAP   PWK2(16),WK0+15(1)
          L     8,BL0000            base locator
@@ -13933,20 +14679,20 @@ QR0481   DS    0H
          DP    NTWK(16),K0008+10(6)
          ZAP   DWK(8),NTWK+10(6)   the remainder
          CP    DWK(8),K0009+10(6)
-         BNH   L0482
+         BNH   L0626
          SP    DWK(8),K0008+10(6)  into the signed range
-L0482    DS    0H
+L0626    DS    0H
          CP    DWK(8),K0010+10(6)
-         BNL   L0483
+         BNL   L0627
          AP    DWK(8),K0008+10(6)
-L0483    DS    0H
+L0627    DS    0H
          DROP  8
          CVB   2,DWK               packed -> binary
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-         B     L0478
-L0479    DS    0H
+         B     L0622
+L0623    DS    0H
          DROP  8
 T2020    DS    0H
 * IF
@@ -13965,155 +14711,167 @@ T2021    DS    0H
 L0040    DS    0H
 T2022    DS    0H
 * MOVE A -> F
+         B     *+6                 skip the inline text bytes
+QT0628   DC    CL1'A'              inline literal
+         DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0628     literal move, space padded
 T2023    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0629   DC    CL1'B'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0629     literal move, space padded
 T2024    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0630   DC    CL1'C'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0630     literal move, space padded
 T2025    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0631   DC    CL1'D'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0631     literal move, space padded
 T2026    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0628     literal move, space padded
 T2027    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0629     literal move, space padded
 T2028    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0630     literal move, space padded
 T2029    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0631     literal move, space padded
 T2030    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0628     literal move, space padded
 T2031    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0629     literal move, space padded
 T2032    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0630     literal move, space padded
 T2033    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0631     literal move, space padded
 T2034    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0628     literal move, space padded
 T2035    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0629     literal move, space padded
 T2036    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0630     literal move, space padded
 T2037    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0631     literal move, space padded
 T2038    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0628     literal move, space padded
 T2039    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0629     literal move, space padded
 T2040    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0630     literal move, space padded
 T2041    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0631     literal move, space padded
 T2042    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0628     literal move, space padded
 T2043    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0629     literal move, space padded
 T2044    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0630     literal move, space padded
 T2045    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0631     literal move, space padded
 T2046    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0628     literal move, space padded
 T2047    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0629     literal move, space padded
 T2048    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0630     literal move, space padded
 T2049    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0631     literal move, space padded
 T2050    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0628     literal move, space padded
 T2051    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0629     literal move, space padded
 T2052    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0630     literal move, space padded
 T2053    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0631     literal move, space padded
 T2054    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0628     literal move, space padded
 T2055    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0629     literal move, space padded
 T2056    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0630     literal move, space padded
 T2057    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0631     literal move, space padded
 T2058    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0628     literal move, space padded
 T2059    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0629     literal move, space padded
 T2060    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0630     literal move, space padded
 T2061    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0631     literal move, space padded
 T2062    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0628     literal move, space padded
 T2063    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0629     literal move, space padded
 T2064    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0630     literal move, space padded
 T2065    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0631     literal move, space padded
 T2066    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0628     literal move, space padded
 T2067    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0629     literal move, space padded
 T2068    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0630     literal move, space padded
 T2069    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0631     literal move, space padded
 T2070    DS    0H
 * GO TO P036-X
-         L     15,QP0484
+         L     15,QP0632
          BR    15
-QP0484   DC    A(P0074)            local paragraph address
+QP0632   DC    A(P0074)            local paragraph address
 T2071    DS    0H
 * ADD 36 -> TOT
          L     2,D0000
@@ -14151,37 +14909,40 @@ T2074    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT2190
-L0485    DS    0H
+L0633    DS    0H
          DROP  8
          L     2,PT2190
          LTR   2,2
-         BNP   L0486
+         BNP   L0634
          B     QS0105              skip the PERFORM site's exit cell
 SV0105   DS    F                   the PERFORM site's saved exit
+QV0105   DC    A(X0002)            pointer to the range's local exit
 QS0105   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0105           kept for the return
+         L     14,QV0105           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0105           kept for the return
          LA    15,R0105            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0487
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0635
          BR    15
-QP0487   DC    A(P0002)            local paragraph address
+QP0635   DC    A(P0002)            local paragraph address
 R0105    DS    0H
          BALR  12,0                addressing the local block locator
-QB0488   EQU   *
-         USING QB0488,12
-         L     12,QC0488           this block's base again
+QB0636   EQU   *
+         USING QB0636,12
+         L     12,QC0636           this block's base again
          USING B0086,12
-         B     QR0488              skip the local block locator
-QC0488   DC    A(B0086)            local block locator
-QR0488   DS    0H
+         B     QR0636              skip the local block locator
+QC0636   DC    A(B0086)            local block locator
+QR0636   DS    0H
+         L     14,QV0105           the range exit cell address
          L     15,SV0105           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          L     2,PT2190
          BCTR  2,0
          ST    2,PT2190
-         B     L0485
-L0486    DS    0H
+         B     L0633
+L0634    DS    0H
 T2075    DS    0H
 * PERFORM TICK
          ZAP   WK0+15(1),K0007+15(1)  literal
@@ -14193,7 +14954,7 @@ T2075    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-L0489    DS    0H
+L0637    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -14202,29 +14963,32 @@ L0489    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BH    L0490
+         BH    L0638
          B     QS0106              skip the PERFORM site's exit cell
 SV0106   DS    F                   the PERFORM site's saved exit
+QV0106   DC    A(X0002)            pointer to the range's local exit
 QS0106   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0106           kept for the return
+         L     14,QV0106           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0106           kept for the return
          LA    15,R0106            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0491
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0639
          BR    15
-QP0491   DC    A(P0002)            local paragraph address
+QP0639   DC    A(P0002)            local paragraph address
 R0106    DS    0H
          BALR  12,0                addressing the local block locator
-QB0492   EQU   *
-         USING QB0492,12
-         L     12,QC0492           this block's base again
+QB0640   EQU   *
+         USING QB0640,12
+         L     12,QC0640           this block's base again
          USING B0086,12
-         B     QR0492              skip the local block locator
-QC0492   DC    A(B0086)            local block locator
-QR0492   DS    0H
+         B     QR0640              skip the local block locator
+QC0640   DC    A(B0086)            local block locator
+QR0640   DS    0H
          DROP  8
+         L     14,QV0106           the range exit cell address
          L     15,SV0106           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          ZAP   WK0+15(1),K0007+15(1)  literal
          ZAP   PWK2(16),WK0+15(1)
          L     8,BL0000            base locator
@@ -14237,20 +15001,20 @@ QR0492   DS    0H
          DP    NTWK(16),K0008+10(6)
          ZAP   DWK(8),NTWK+10(6)   the remainder
          CP    DWK(8),K0009+10(6)
-         BNH   L0493
+         BNH   L0641
          SP    DWK(8),K0008+10(6)  into the signed range
-L0493    DS    0H
+L0641    DS    0H
          CP    DWK(8),K0010+10(6)
-         BNL   L0494
+         BNL   L0642
          AP    DWK(8),K0008+10(6)
-L0494    DS    0H
+L0642    DS    0H
          DROP  8
          CVB   2,DWK               packed -> binary
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-         B     L0489
-L0490    DS    0H
+         B     L0637
+L0638    DS    0H
          DROP  8
 T2076    DS    0H
 * IF
@@ -14269,150 +15033,162 @@ T2077    DS    0H
 L0041    DS    0H
 T2078    DS    0H
 * MOVE A -> F
+         B     *+6                 skip the inline text bytes
+QT0643   DC    CL1'A'              inline literal
+         DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0643     literal move, space padded
 T2079    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0644   DC    CL1'B'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0644     literal move, space padded
 T2080    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0645   DC    CL1'C'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0645     literal move, space padded
 T2081    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0646   DC    CL1'D'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0646     literal move, space padded
 T2082    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0643     literal move, space padded
 T2083    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0644     literal move, space padded
 T2084    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0645     literal move, space padded
 T2085    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0646     literal move, space padded
 T2086    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0643     literal move, space padded
 T2087    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0644     literal move, space padded
 T2088    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0645     literal move, space padded
 T2089    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0646     literal move, space padded
 T2090    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0643     literal move, space padded
 T2091    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0644     literal move, space padded
 T2092    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0645     literal move, space padded
 T2093    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0646     literal move, space padded
 T2094    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0643     literal move, space padded
 T2095    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0644     literal move, space padded
 T2096    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0645     literal move, space padded
 T2097    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0646     literal move, space padded
 T2098    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0643     literal move, space padded
 T2099    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0644     literal move, space padded
 T2100    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0645     literal move, space padded
 T2101    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0646     literal move, space padded
 T2102    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0643     literal move, space padded
 T2103    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0644     literal move, space padded
 T2104    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0645     literal move, space padded
 T2105    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0646     literal move, space padded
 T2106    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0643     literal move, space padded
 T2107    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0644     literal move, space padded
 T2108    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0645     literal move, space padded
 T2109    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0646     literal move, space padded
 T2110    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0643     literal move, space padded
 T2111    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0644     literal move, space padded
 T2112    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0645     literal move, space padded
 T2113    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0646     literal move, space padded
 T2114    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0643     literal move, space padded
 T2115    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0644     literal move, space padded
 T2116    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0645     literal move, space padded
 T2117    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0646     literal move, space padded
 T2118    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0643     literal move, space padded
 T2119    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0644     literal move, space padded
 T2120    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0645     literal move, space padded
 T2121    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0646     literal move, space padded
 T2122    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0643     literal move, space padded
 T2123    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0644     literal move, space padded
 T2124    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0645     literal move, space padded
 T2125    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0646     literal move, space padded
 T2126    DS    0H
 * ADD 37 -> TOT
          L     2,D0000
@@ -14450,37 +15226,40 @@ T2129    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT2248
-L0495    DS    0H
+L0647    DS    0H
          DROP  8
          L     2,PT2248
          LTR   2,2
-         BNP   L0496
+         BNP   L0648
          B     QS0107              skip the PERFORM site's exit cell
 SV0107   DS    F                   the PERFORM site's saved exit
+QV0107   DC    A(X0002)            pointer to the range's local exit
 QS0107   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0107           kept for the return
+         L     14,QV0107           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0107           kept for the return
          LA    15,R0107            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0497
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0649
          BR    15
-QP0497   DC    A(P0002)            local paragraph address
+QP0649   DC    A(P0002)            local paragraph address
 R0107    DS    0H
          BALR  12,0                addressing the local block locator
-QB0498   EQU   *
-         USING QB0498,12
-         L     12,QC0498           this block's base again
+QB0650   EQU   *
+         USING QB0650,12
+         L     12,QC0650           this block's base again
          USING B0088,12
-         B     QR0498              skip the local block locator
-QC0498   DC    A(B0088)            local block locator
-QR0498   DS    0H
+         B     QR0650              skip the local block locator
+QC0650   DC    A(B0088)            local block locator
+QR0650   DS    0H
+         L     14,QV0107           the range exit cell address
          L     15,SV0107           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          L     2,PT2248
          BCTR  2,0
          ST    2,PT2248
-         B     L0495
-L0496    DS    0H
+         B     L0647
+L0648    DS    0H
 T2130    DS    0H
 * PERFORM TICK
          ZAP   WK0+15(1),K0007+15(1)  literal
@@ -14492,7 +15271,7 @@ T2130    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-L0499    DS    0H
+L0651    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -14501,29 +15280,32 @@ L0499    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BH    L0500
+         BH    L0652
          B     QS0108              skip the PERFORM site's exit cell
 SV0108   DS    F                   the PERFORM site's saved exit
+QV0108   DC    A(X0002)            pointer to the range's local exit
 QS0108   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0108           kept for the return
+         L     14,QV0108           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0108           kept for the return
          LA    15,R0108            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0501
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0653
          BR    15
-QP0501   DC    A(P0002)            local paragraph address
+QP0653   DC    A(P0002)            local paragraph address
 R0108    DS    0H
          BALR  12,0                addressing the local block locator
-QB0502   EQU   *
-         USING QB0502,12
-         L     12,QC0502           this block's base again
+QB0654   EQU   *
+         USING QB0654,12
+         L     12,QC0654           this block's base again
          USING B0088,12
-         B     QR0502              skip the local block locator
-QC0502   DC    A(B0088)            local block locator
-QR0502   DS    0H
+         B     QR0654              skip the local block locator
+QC0654   DC    A(B0088)            local block locator
+QR0654   DS    0H
          DROP  8
+         L     14,QV0108           the range exit cell address
          L     15,SV0108           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          ZAP   WK0+15(1),K0007+15(1)  literal
          ZAP   PWK2(16),WK0+15(1)
          L     8,BL0000            base locator
@@ -14536,20 +15318,20 @@ QR0502   DS    0H
          DP    NTWK(16),K0008+10(6)
          ZAP   DWK(8),NTWK+10(6)   the remainder
          CP    DWK(8),K0009+10(6)
-         BNH   L0503
+         BNH   L0655
          SP    DWK(8),K0008+10(6)  into the signed range
-L0503    DS    0H
+L0655    DS    0H
          CP    DWK(8),K0010+10(6)
-         BNL   L0504
+         BNL   L0656
          AP    DWK(8),K0008+10(6)
-L0504    DS    0H
+L0656    DS    0H
          DROP  8
          CVB   2,DWK               packed -> binary
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-         B     L0499
-L0500    DS    0H
+         B     L0651
+L0652    DS    0H
          DROP  8
 T2131    DS    0H
 * IF
@@ -14568,150 +15350,162 @@ T2132    DS    0H
 L0042    DS    0H
 T2133    DS    0H
 * MOVE A -> F
+         B     *+6                 skip the inline text bytes
+QT0657   DC    CL1'A'              inline literal
+         DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0657     literal move, space padded
 T2134    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0658   DC    CL1'B'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0658     literal move, space padded
 T2135    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0659   DC    CL1'C'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0659     literal move, space padded
 T2136    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0660   DC    CL1'D'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0660     literal move, space padded
 T2137    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0657     literal move, space padded
 T2138    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0658     literal move, space padded
 T2139    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0659     literal move, space padded
 T2140    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0660     literal move, space padded
 T2141    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0657     literal move, space padded
 T2142    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0658     literal move, space padded
 T2143    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0659     literal move, space padded
 T2144    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0660     literal move, space padded
 T2145    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0657     literal move, space padded
 T2146    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0658     literal move, space padded
 T2147    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0659     literal move, space padded
 T2148    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0660     literal move, space padded
 T2149    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0657     literal move, space padded
 T2150    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0658     literal move, space padded
 T2151    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0659     literal move, space padded
 T2152    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0660     literal move, space padded
 T2153    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0657     literal move, space padded
 T2154    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0658     literal move, space padded
 T2155    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0659     literal move, space padded
 T2156    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0660     literal move, space padded
 T2157    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0657     literal move, space padded
 T2158    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0658     literal move, space padded
 T2159    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0659     literal move, space padded
 T2160    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0660     literal move, space padded
 T2161    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0657     literal move, space padded
 T2162    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0658     literal move, space padded
 T2163    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0659     literal move, space padded
 T2164    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0660     literal move, space padded
 T2165    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0657     literal move, space padded
 T2166    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0658     literal move, space padded
 T2167    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0659     literal move, space padded
 T2168    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0660     literal move, space padded
 T2169    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0657     literal move, space padded
 T2170    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0658     literal move, space padded
 T2171    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0659     literal move, space padded
 T2172    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0660     literal move, space padded
 T2173    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0657     literal move, space padded
 T2174    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0658     literal move, space padded
 T2175    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0659     literal move, space padded
 T2176    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0660     literal move, space padded
 T2177    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0657     literal move, space padded
 T2178    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0658     literal move, space padded
 T2179    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0659     literal move, space padded
 T2180    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0660     literal move, space padded
 T2181    DS    0H
 * ADD 38 -> TOT
          L     2,D0000
@@ -14749,37 +15543,40 @@ T2184    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT2306
-L0505    DS    0H
+L0661    DS    0H
          DROP  8
          L     2,PT2306
          LTR   2,2
-         BNP   L0506
+         BNP   L0662
          B     QS0109              skip the PERFORM site's exit cell
 SV0109   DS    F                   the PERFORM site's saved exit
+QV0109   DC    A(X0002)            pointer to the range's local exit
 QS0109   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0109           kept for the return
+         L     14,QV0109           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0109           kept for the return
          LA    15,R0109            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0507
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0663
          BR    15
-QP0507   DC    A(P0002)            local paragraph address
+QP0663   DC    A(P0002)            local paragraph address
 R0109    DS    0H
          BALR  12,0                addressing the local block locator
-QB0508   EQU   *
-         USING QB0508,12
-         L     12,QC0508           this block's base again
+QB0664   EQU   *
+         USING QB0664,12
+         L     12,QC0664           this block's base again
          USING B0090,12
-         B     QR0508              skip the local block locator
-QC0508   DC    A(B0090)            local block locator
-QR0508   DS    0H
+         B     QR0664              skip the local block locator
+QC0664   DC    A(B0090)            local block locator
+QR0664   DS    0H
+         L     14,QV0109           the range exit cell address
          L     15,SV0109           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          L     2,PT2306
          BCTR  2,0
          ST    2,PT2306
-         B     L0505
-L0506    DS    0H
+         B     L0661
+L0662    DS    0H
 T2185    DS    0H
 * PERFORM TICK
          ZAP   WK0+15(1),K0007+15(1)  literal
@@ -14791,7 +15588,7 @@ T2185    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-L0509    DS    0H
+L0665    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -14800,29 +15597,32 @@ L0509    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BH    L0510
+         BH    L0666
          B     QS0110              skip the PERFORM site's exit cell
 SV0110   DS    F                   the PERFORM site's saved exit
+QV0110   DC    A(X0002)            pointer to the range's local exit
 QS0110   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0110           kept for the return
+         L     14,QV0110           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0110           kept for the return
          LA    15,R0110            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0511
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0667
          BR    15
-QP0511   DC    A(P0002)            local paragraph address
+QP0667   DC    A(P0002)            local paragraph address
 R0110    DS    0H
          BALR  12,0                addressing the local block locator
-QB0512   EQU   *
-         USING QB0512,12
-         L     12,QC0512           this block's base again
+QB0668   EQU   *
+         USING QB0668,12
+         L     12,QC0668           this block's base again
          USING B0090,12
-         B     QR0512              skip the local block locator
-QC0512   DC    A(B0090)            local block locator
-QR0512   DS    0H
+         B     QR0668              skip the local block locator
+QC0668   DC    A(B0090)            local block locator
+QR0668   DS    0H
          DROP  8
+         L     14,QV0110           the range exit cell address
          L     15,SV0110           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          ZAP   WK0+15(1),K0007+15(1)  literal
          ZAP   PWK2(16),WK0+15(1)
          L     8,BL0000            base locator
@@ -14835,20 +15635,20 @@ QR0512   DS    0H
          DP    NTWK(16),K0008+10(6)
          ZAP   DWK(8),NTWK+10(6)   the remainder
          CP    DWK(8),K0009+10(6)
-         BNH   L0513
+         BNH   L0669
          SP    DWK(8),K0008+10(6)  into the signed range
-L0513    DS    0H
+L0669    DS    0H
          CP    DWK(8),K0010+10(6)
-         BNL   L0514
+         BNL   L0670
          AP    DWK(8),K0008+10(6)
-L0514    DS    0H
+L0670    DS    0H
          DROP  8
          CVB   2,DWK               packed -> binary
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-         B     L0509
-L0510    DS    0H
+         B     L0665
+L0666    DS    0H
          DROP  8
 T2186    DS    0H
 * IF
@@ -14867,155 +15667,167 @@ T2187    DS    0H
 L0043    DS    0H
 T2188    DS    0H
 * MOVE A -> F
+         B     *+6                 skip the inline text bytes
+QT0671   DC    CL1'A'              inline literal
+         DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0671     literal move, space padded
 T2189    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0672   DC    CL1'B'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0672     literal move, space padded
 T2190    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0673   DC    CL1'C'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0673     literal move, space padded
 T2191    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0674   DC    CL1'D'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0674     literal move, space padded
 T2192    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0671     literal move, space padded
 T2193    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0672     literal move, space padded
 T2194    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0673     literal move, space padded
 T2195    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0674     literal move, space padded
 T2196    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0671     literal move, space padded
 T2197    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0672     literal move, space padded
 T2198    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0673     literal move, space padded
 T2199    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0674     literal move, space padded
 T2200    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0671     literal move, space padded
 T2201    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0672     literal move, space padded
 T2202    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0673     literal move, space padded
 T2203    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0674     literal move, space padded
 T2204    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0671     literal move, space padded
 T2205    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0672     literal move, space padded
 T2206    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0673     literal move, space padded
 T2207    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0674     literal move, space padded
 T2208    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0671     literal move, space padded
 T2209    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0672     literal move, space padded
 T2210    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0673     literal move, space padded
 T2211    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0674     literal move, space padded
 T2212    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0671     literal move, space padded
 T2213    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0672     literal move, space padded
 T2214    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0673     literal move, space padded
 T2215    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0674     literal move, space padded
 T2216    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0671     literal move, space padded
 T2217    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0672     literal move, space padded
 T2218    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0673     literal move, space padded
 T2219    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0674     literal move, space padded
 T2220    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0671     literal move, space padded
 T2221    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0672     literal move, space padded
 T2222    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0673     literal move, space padded
 T2223    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0674     literal move, space padded
 T2224    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0671     literal move, space padded
 T2225    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0672     literal move, space padded
 T2226    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0673     literal move, space padded
 T2227    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0674     literal move, space padded
 T2228    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0671     literal move, space padded
 T2229    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0672     literal move, space padded
 T2230    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0673     literal move, space padded
 T2231    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0674     literal move, space padded
 T2232    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0671     literal move, space padded
 T2233    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0672     literal move, space padded
 T2234    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0673     literal move, space padded
 T2235    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0674     literal move, space padded
 T2236    DS    0H
 * GO TO P039-X
-         L     15,QP0515
+         L     15,QP0675
          BR    15
-QP0515   DC    A(P0080)            local paragraph address
+QP0675   DC    A(P0080)            local paragraph address
 T2237    DS    0H
 * ADD 39 -> TOT
          L     2,D0000
@@ -15053,37 +15865,40 @@ T2240    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT2365
-L0516    DS    0H
+L0676    DS    0H
          DROP  8
          L     2,PT2365
          LTR   2,2
-         BNP   L0517
+         BNP   L0677
          B     QS0111              skip the PERFORM site's exit cell
 SV0111   DS    F                   the PERFORM site's saved exit
+QV0111   DC    A(X0002)            pointer to the range's local exit
 QS0111   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0111           kept for the return
+         L     14,QV0111           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0111           kept for the return
          LA    15,R0111            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0518
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0678
          BR    15
-QP0518   DC    A(P0002)            local paragraph address
+QP0678   DC    A(P0002)            local paragraph address
 R0111    DS    0H
          BALR  12,0                addressing the local block locator
-QB0519   EQU   *
-         USING QB0519,12
-         L     12,QC0519           this block's base again
+QB0679   EQU   *
+         USING QB0679,12
+         L     12,QC0679           this block's base again
          USING B0092,12
-         B     QR0519              skip the local block locator
-QC0519   DC    A(B0092)            local block locator
-QR0519   DS    0H
+         B     QR0679              skip the local block locator
+QC0679   DC    A(B0092)            local block locator
+QR0679   DS    0H
+         L     14,QV0111           the range exit cell address
          L     15,SV0111           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          L     2,PT2365
          BCTR  2,0
          ST    2,PT2365
-         B     L0516
-L0517    DS    0H
+         B     L0676
+L0677    DS    0H
 T2241    DS    0H
 * PERFORM TICK
          ZAP   WK0+15(1),K0007+15(1)  literal
@@ -15095,7 +15910,7 @@ T2241    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-L0520    DS    0H
+L0680    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -15104,29 +15919,32 @@ L0520    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BH    L0521
+         BH    L0681
          B     QS0112              skip the PERFORM site's exit cell
 SV0112   DS    F                   the PERFORM site's saved exit
+QV0112   DC    A(X0002)            pointer to the range's local exit
 QS0112   DS    0H
-         L     14,X0002            what the exit cell holds
-         ST    14,SV0112           kept for the return
+         L     14,QV0112           the range exit cell address
+         L     15,0(,14)           what the exit cell holds
+         ST    15,SV0112           kept for the return
          LA    15,R0112            return here
-         ST    15,X0002            into the range's exit cell
-         L     15,QP0522
+         ST    15,0(,14)           into the range's exit cell
+         L     15,QP0682
          BR    15
-QP0522   DC    A(P0002)            local paragraph address
+QP0682   DC    A(P0002)            local paragraph address
 R0112    DS    0H
          BALR  12,0                addressing the local block locator
-QB0523   EQU   *
-         USING QB0523,12
-         L     12,QC0523           this block's base again
+QB0683   EQU   *
+         USING QB0683,12
+         L     12,QC0683           this block's base again
          USING B0092,12
-         B     QR0523              skip the local block locator
-QC0523   DC    A(B0092)            local block locator
-QR0523   DS    0H
+         B     QR0683              skip the local block locator
+QC0683   DC    A(B0092)            local block locator
+QR0683   DS    0H
          DROP  8
+         L     14,QV0112           the range exit cell address
          L     15,SV0112           what the cell held before
-         ST    15,X0002
+         ST    15,0(,14)
          ZAP   WK0+15(1),K0007+15(1)  literal
          ZAP   PWK2(16),WK0+15(1)
          L     8,BL0000            base locator
@@ -15139,20 +15957,20 @@ QR0523   DS    0H
          DP    NTWK(16),K0008+10(6)
          ZAP   DWK(8),NTWK+10(6)   the remainder
          CP    DWK(8),K0009+10(6)
-         BNH   L0524
+         BNH   L0684
          SP    DWK(8),K0008+10(6)  into the signed range
-L0524    DS    0H
+L0684    DS    0H
          CP    DWK(8),K0010+10(6)
-         BNL   L0525
+         BNL   L0685
          AP    DWK(8),K0008+10(6)
-L0525    DS    0H
+L0685    DS    0H
          DROP  8
          CVB   2,DWK               packed -> binary
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   2,D0002
-         B     L0520
-L0521    DS    0H
+         B     L0680
+L0681    DS    0H
          DROP  8
 T2242    DS    0H
 * IF
@@ -15171,150 +15989,162 @@ T2243    DS    0H
 L0044    DS    0H
 T2244    DS    0H
 * MOVE A -> F
+         B     *+6                 skip the inline text bytes
+QT0686   DC    CL1'A'              inline literal
+         DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0686     literal move, space padded
 T2245    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0687   DC    CL1'B'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0687     literal move, space padded
 T2246    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0688   DC    CL1'C'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0688     literal move, space padded
 T2247    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         B     *+6                 skip the inline text bytes
+QT0689   DC    CL1'D'              inline literal
+         DS    0H
+         MVC   D0006(1),QT0689     literal move, space padded
 T2248    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0686     literal move, space padded
 T2249    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0687     literal move, space padded
 T2250    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0688     literal move, space padded
 T2251    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0689     literal move, space padded
 T2252    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0686     literal move, space padded
 T2253    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0687     literal move, space padded
 T2254    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0688     literal move, space padded
 T2255    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0689     literal move, space padded
 T2256    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0686     literal move, space padded
 T2257    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0687     literal move, space padded
 T2258    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0688     literal move, space padded
 T2259    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0689     literal move, space padded
 T2260    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0686     literal move, space padded
 T2261    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0687     literal move, space padded
 T2262    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0688     literal move, space padded
 T2263    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0689     literal move, space padded
 T2264    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0686     literal move, space padded
 T2265    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0687     literal move, space padded
 T2266    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0688     literal move, space padded
 T2267    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0689     literal move, space padded
 T2268    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0686     literal move, space padded
 T2269    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0687     literal move, space padded
 T2270    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0688     literal move, space padded
 T2271    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0689     literal move, space padded
 T2272    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0686     literal move, space padded
 T2273    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0687     literal move, space padded
 T2274    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0688     literal move, space padded
 T2275    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0689     literal move, space padded
 T2276    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0686     literal move, space padded
 T2277    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0687     literal move, space padded
 T2278    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0688     literal move, space padded
 T2279    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0689     literal move, space padded
 T2280    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0686     literal move, space padded
 T2281    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0687     literal move, space padded
 T2282    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0688     literal move, space padded
 T2283    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0689     literal move, space padded
 T2284    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0686     literal move, space padded
 T2285    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0687     literal move, space padded
 T2286    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0688     literal move, space padded
 T2287    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0689     literal move, space padded
 T2288    DS    0H
 * MOVE A -> F
-         MVC   D0006(1),S0005      literal move, space padded
+         MVC   D0006(1),QT0686     literal move, space padded
 T2289    DS    0H
 * MOVE B -> F
-         MVC   D0006(1),S0006      literal move, space padded
+         MVC   D0006(1),QT0687     literal move, space padded
 T2290    DS    0H
 * MOVE C -> F
-         MVC   D0006(1),S0007      literal move, space padded
+         MVC   D0006(1),QT0688     literal move, space padded
 T2291    DS    0H
 * MOVE D -> F
-         MVC   D0006(1),S0008      literal move, space padded
+         MVC   D0006(1),QT0689     literal move, space padded
 T2292    DS    0H
 * ADD 40 -> TOT
          L     2,D0000
@@ -15336,18 +16166,19 @@ T2293    DS    0H
 * end of a PERFORM range: return through its cell
          L     15,X0082
          BR    15
+X0082    DC    A(F0082)            the range's local exit
 F0082    DS    0H                  fall-through when not performed
 * end of the Procedure Division: an implicit GOBACK
 * GOBACK
          L     14,4(13)            the caller's save area
          L     14,12(14)           where this program returns to
          CLI   0(14),X'0A'         an SVC 3: the system started it
-         BNE   L0526
+         BNE   L0690
          CLI   1(14),X'03'
-         BNE   L0526
+         BNE   L0690
          L     15,VTERM            close anything the runtime opened
          BALR  14,15
-L0526    DS    0H
+L0690    DS    0H
          LH    15,D0007            RETURN-CODE -> the step's condition
          L     13,4(13)            restore caller's save area
          L     14,12(13)           caller's return address
@@ -15437,39 +16268,36 @@ PT2248   DC    F'0'                PERFORM n TIMES counter: 40000 TIMES
 PT2306   DC    F'0'                PERFORM n TIMES counter: 40000 TIMES
          DS    0F
 PT2365   DC    F'0'                PERFORM n TIMES counter: 40000 TIMES
-X0001    DC    A(F0001)            CALLER
-X0002    DC    A(F0002)            TICK
-X0004    DC    A(F0004)            P001-X
-X0006    DC    A(F0006)            P002-X
-X0008    DC    A(F0008)            P003-X
-X0010    DC    A(F0010)            P004-X
-X0012    DC    A(F0012)            P005-X
-X0014    DC    A(F0014)            P006-X
-X0016    DC    A(F0016)            P007-X
-X0018    DC    A(F0018)            P008-X
-X0020    DC    A(F0020)            P009-X
-X0022    DC    A(F0022)            P010-X
-X0024    DC    A(F0024)            P011-X
-X0026    DC    A(F0026)            P012-X
-X0028    DC    A(F0028)            P013-X
-X0030    DC    A(F0030)            P014-X
-X0032    DC    A(F0032)            P015-X
-X0034    DC    A(F0034)            P016-X
-X0036    DC    A(F0036)            P017-X
-X0038    DC    A(F0038)            P018-X
-X0040    DC    A(F0040)            P019-X
-X0042    DC    A(F0042)            P020-X
-X0044    DC    A(F0044)            P021-X
-X0046    DC    A(F0046)            P022-X
-X0048    DC    A(F0048)            P023-X
-X0050    DC    A(F0050)            P024-X
-X0052    DC    A(F0052)            P025-X
-X0054    DC    A(F0054)            P026-X
-X0056    DC    A(F0056)            P027-X
-X0058    DC    A(F0058)            P028-X
-X0060    DC    A(F0060)            P029-X
-X0062    DC    A(F0062)            P030-X
-X0082    DC    A(F0082)            P040-X
+XA0004   DC    A(X0004)            P001-X
+XA0006   DC    A(X0006)            P002-X
+XA0008   DC    A(X0008)            P003-X
+XA0010   DC    A(X0010)            P004-X
+XA0012   DC    A(X0012)            P005-X
+XA0014   DC    A(X0014)            P006-X
+XA0016   DC    A(X0016)            P007-X
+XA0018   DC    A(X0018)            P008-X
+XA0020   DC    A(X0020)            P009-X
+XA0022   DC    A(X0022)            P010-X
+XA0024   DC    A(X0024)            P011-X
+XA0026   DC    A(X0026)            P012-X
+XA0028   DC    A(X0028)            P013-X
+XA0030   DC    A(X0030)            P014-X
+XA0032   DC    A(X0032)            P015-X
+XA0034   DC    A(X0034)            P016-X
+XA0036   DC    A(X0036)            P017-X
+XA0038   DC    A(X0038)            P018-X
+XA0040   DC    A(X0040)            P019-X
+XA0042   DC    A(X0042)            P020-X
+XA0044   DC    A(X0044)            P021-X
+XA0046   DC    A(X0046)            P022-X
+XA0048   DC    A(X0048)            P023-X
+XA0050   DC    A(X0050)            P024-X
+XA0052   DC    A(X0052)            P025-X
+XA0054   DC    A(X0054)            P026-X
+XA0056   DC    A(X0056)            P027-X
+XA0058   DC    A(X0058)            P028-X
+XA0060   DC    A(X0060)            P029-X
+XA0062   DC    A(X0062)            P030-X
 VDISP    DC    V(COBDISP)
 VTERM    DC    V(COBTERM)
 PARM0001 DC    A(DSPBUF)
@@ -15565,14 +16393,6 @@ H0037    DC    H'37'
 H0038    DC    H'38'
 H0039    DC    H'39'
 H0040    DC    H'40'
-S0001    DC    CL6'TOTAL '         nonnumeric constants
-S0002    DC    CL6'CALLS '
-S0003    DC    CL13'BIGLOCAL PASS'
-S0004    DC    CL15'BIGLOCAL FAILED'
-S0005    DC    CL1'A'
-S0006    DC    CL1'B'
-S0007    DC    CL1'C'
-S0008    DC    CL1'D'
 * base locator cells, one per 4096 bytes of COBWS
 BL0000   DC    A(WSC0000)
 DSPBUF   DS    CL121               DISPLAY line

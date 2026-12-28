@@ -235,12 +235,22 @@ test: cobc370
 	@d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
 	 cat $(T)/localcells.cbl > "$$d/cellctrl.cbl" && \
 	 awk 'BEGIN { print "       UNUSED-PARAGRAPH."; \
-	              for (i = 0; i < 2048; i++) print "           MOVE 0 TO CALL-COUNT." }' >> "$$d/cellctrl.cbl" && \
+	              for (i = 0; i < 2048; i++) print "           MOVE 0 TO CALL-COUNT."; \
+	              print "           MOVE \"91\" TO CALL-COUNT."; \
+	              print "           MOVE \"91\" TO CALL-COUNT." }' >> "$$d/cellctrl.cbl" && \
 	 ./cobc370 "$$d/cellctrl.cbl" -o "$$d/cellctrl.asm" && \
 	 grep -q 'local paragraph address' "$$d/cellctrl.asm" && \
 	 grep -q 'local block locator' "$$d/cellctrl.asm" && \
 	 grep -q 'skip the PERFORM site' "$$d/cellctrl.asm" && \
+	 grep -q '^QV[0-9]* *DC *A(X[0-9]*)' "$$d/cellctrl.asm" && \
+	 grep -q '^X[0-9]* *DC *A(F[0-9]*).*local exit' "$$d/cellctrl.asm" && \
+	 test "$$(grep -c "^QT[0-9]* *DC *CL2'91'.*inline literal" "$$d/cellctrl.asm")" -eq 1 && \
 	 ! grep -q '^CB[0-9]* *DC' "$$d/cellctrl.asm"
+	@echo "--- large procedures can use more than 8 KiB of padded literals ---"
+	@d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
+	 awk -f $(T)/bigtext.awk > "$$d/bigtext.cbl" && \
+	 ./cobc370 "$$d/bigtext.cbl" -o "$$d/bigtext.asm" && \
+	 grep -q "^QT[0-9]* *DC *CL40'ITEM-0239" "$$d/bigtext.asm"
 	@echo "--- distinct table strides use the bounded halfword constant pool ---"
 	@d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
 	 for count in 64 65 256; do \
