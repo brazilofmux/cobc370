@@ -291,10 +291,10 @@ T0023    DS    0H
 * crossfooting
          L     8,BL0000            base locator
          USING WSC0000,8
-         ZAP   PWK1(16),D0043(2)
+         ZAP   PWK1(16),D0039(2)
          ZAP   PWK2(16),D0038(2)
          AP    PWK1(16),PWK2(16)   ACCT-CNT
-         ZAP   D0043(2),PWK1(16)
+         ZAP   D0039(2),PWK1(16)
          DROP  8
 * rolling forward
          L     8,BL0000            base locator
@@ -435,10 +435,10 @@ L0013    DS    0H
 * crossfooting
          L     8,BL0000            base locator
          USING WSC0000,8
-         ZAP   PWK1(16),D0043(2)
+         ZAP   PWK1(16),D0039(2)
          ZAP   PWK2(16),D0038(2)
          AP    PWK1(16),PWK2(16)   ACCT-CNT
-         ZAP   D0043(2),PWK1(16)
+         ZAP   D0039(2),PWK1(16)
          DROP  8
 * rolling forward
          L     8,BL0000            base locator
@@ -536,13 +536,6 @@ L0012    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
-         ZAP   PWK1(16),D0039(2)
-         PACK  PWK2(16),D0011(1)   zoned -> packed
-         AP    PWK1(16),PWK2(16)   WS-ONE
-         ZAP   D0039(2),PWK1(16)
-         DROP  8
-         L     8,BL0000            base locator
-         USING WSC0000,8
          ZAP   PWK1(16),D0041(2)
          PACK  PWK2(16),D0011(1)   zoned -> packed
          AP    PWK1(16),PWK2(16)   WS-ONE
@@ -550,10 +543,17 @@ L0012    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
-         ZAP   PWK1(16),D0041(2)
+         ZAP   PWK1(16),D0043(2)
          PACK  PWK2(16),D0011(1)   zoned -> packed
          AP    PWK1(16),PWK2(16)   WS-ONE
-         ZAP   D0041(2),PWK1(16)
+         ZAP   D0043(2),PWK1(16)
+         DROP  8
+         L     8,BL0000            base locator
+         USING WSC0000,8
+         ZAP   PWK1(16),D0043(2)
+         PACK  PWK2(16),D0011(1)   zoned -> packed
+         AP    PWK1(16),PWK2(16)   WS-ONE
+         ZAP   D0043(2),PWK1(16)
          DROP  8
          BAL   14,RG001
          L     12,CB0002           this block's base again
@@ -620,10 +620,10 @@ L0021    DS    0H
 * crossfooting
          L     8,BL0000            base locator
          USING WSC0000,8
-         ZAP   PWK1(16),D0043(2)
+         ZAP   PWK1(16),D0039(2)
          ZAP   PWK2(16),D0038(2)
          AP    PWK1(16),PWK2(16)   ACCT-CNT
-         ZAP   D0043(2),PWK1(16)
+         ZAP   D0039(2),PWK1(16)
          DROP  8
 * rolling forward
          L     8,BL0000            base locator
@@ -728,17 +728,10 @@ L0020    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
-         ZAP   PWK1(16),D0039(2)
+         ZAP   PWK1(16),D0041(2)
          PACK  PWK2(16),D0011(1)   zoned -> packed
          AP    PWK1(16),PWK2(16)   WS-ONE
-         ZAP   D0039(2),PWK1(16)
-         DROP  8
-         L     8,BL0000            base locator
-         USING WSC0000,8
-         ZAP   PWK1(16),D0039(2)
-         PACK  PWK2(16),D0011(1)   zoned -> packed
-         AP    PWK1(16),PWK2(16)   WS-ONE
-         ZAP   D0039(2),PWK1(16)
+         ZAP   D0041(2),PWK1(16)
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -746,6 +739,13 @@ L0020    DS    0H
          PACK  PWK2(16),D0011(1)   zoned -> packed
          AP    PWK1(16),PWK2(16)   WS-ONE
          ZAP   D0041(2),PWK1(16)
+         DROP  8
+         L     8,BL0000            base locator
+         USING WSC0000,8
+         ZAP   PWK1(16),D0043(2)
+         PACK  PWK2(16),D0011(1)   zoned -> packed
+         AP    PWK1(16),PWK2(16)   WS-ONE
+         ZAP   D0043(2),PWK1(16)
          DROP  8
          BAL   14,RG002
          L     12,CB0002           this block's base again
@@ -1053,13 +1053,14 @@ G0016    DS    0H
          MVC   RBUF+36(8),D0037    COLUMN placement
          ZAP   PWK1(16),D0039(2)
          ZAP   EDSRC(2),PWK1(16)   source, sized to the selector count
+         NI    EDSRC,X'0F'         truncate to the picture: the spare d
          MVC   EDWK(4),M0003       load the ED pattern
          ED    EDWK(4),EDSRC
-         MVC   D0040(3),EDWK+1     the edited result
+         MVC   D0040(2),EDWK+2     the edited result
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   RBUF+54(3),D0040    COLUMN placement
+         MVC   RBUF+48(2),D0040    COLUMN placement
          ZAP   PWK1(16),D0041(2)
          ZAP   EDSRC(2),PWK1(16)   source, sized to the selector count
          MVC   EDWK(4),M0003       load the ED pattern
@@ -1068,17 +1069,16 @@ G0016    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   RBUF+60(3),D0042    COLUMN placement
+         MVC   RBUF+54(3),D0042    COLUMN placement
          ZAP   PWK1(16),D0043(2)
          ZAP   EDSRC(2),PWK1(16)   source, sized to the selector count
-         NI    EDSRC,X'0F'         truncate to the picture: the spare d
          MVC   EDWK(4),M0003       load the ED pattern
          ED    EDWK(4),EDSRC
-         MVC   D0044(2),EDWK+2     the edited result
+         MVC   D0044(3),EDWK+1     the edited result
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   RBUF+48(2),D0044    COLUMN placement
+         MVC   RBUF+60(3),D0044    COLUMN placement
          LA    1,RGP003
          L     15,VWRL
          BALR  14,15
@@ -1564,12 +1564,12 @@ D0035    DC    CL8' '              RPT12 edited, 8 chars
 D0036    DC    PL4'0'              RUN-TOT PIC S9(6)v2 COMP-3
 D0037    DC    CL8' '              RPT13 edited, 8 chars
 D0038    DC    PL2'0'              ACCT-CNT PIC S9(2)v0 COMP-3
-D0039    DC    PL2'0'              *SUM PIC S9(3)v0 COMP-3
-D0040    DC    CL3' '              RPT14 edited, 3 chars
+D0039    DC    PL2'0'              *SUM PIC S9(2)v0 COMP-3
+D0040    DC    CL2' '              RPT14 edited, 2 chars
 D0041    DC    PL2'0'              *SUM PIC S9(3)v0 COMP-3
 D0042    DC    CL3' '              RPT15 edited, 3 chars
-D0043    DC    PL2'0'              *SUM PIC S9(2)v0 COMP-3
-D0044    DC    CL2' '              RPT16 edited, 2 chars
+D0043    DC    PL2'0'              *SUM PIC S9(3)v0 COMP-3
+D0044    DC    CL3' '              RPT16 edited, 3 chars
 D0045    DS    0C                  DEPT-FOOT (02 group)
 D0046    DC    CL9' '              RPT17 PIC X(9)
 D0047    DC    PL4'0'              DEPT-TOT PIC S9(6)v2 COMP-3

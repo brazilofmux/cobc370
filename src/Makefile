@@ -176,6 +176,10 @@ test: cobc370
 	 if [ "$$n" -ne 3 ]; then echo "  bad-multi: expected 3 messages, got $$n"; \
 	   ./cobc370 $(T)/bad-multi.cbl -o /dev/null; exit 1; \
 	 else echo "  bad-multi: 3 messages, then a stop"; fi
+	@n=$$(./cobc370 $(T)/bad-rptcol.cbl -o /dev/null 2>&1 | grep -c 'VIII 2\.\|column 132\|wants an integer'); \
+	 if [ "$$n" -ne 7 ]; then echo "  bad-rptcol: expected 7 messages, got $$n"; \
+	   ./cobc370 $(T)/bad-rptcol.cbl -o /dev/null; exit 1; \
+	 else echo "  bad-rptcol: each of its 7 entries refused"; fi
 	@echo "--- two-operand instructions keep both operands addressable ---"
 	@f=$$(mktemp); trap 'rm -f "$$f"' EXIT; \
 	 ./cobc370 $(T)/movebase.cbl -o "$$f" && \
@@ -278,7 +282,8 @@ check-asm: cobc370
 	 for f in $(T)/*.cbl; do \
 	   b=$$(basename $$f .cbl); case $$b in bad-*) continue;; esac; \
 	   [ -f $(T)/$$b.asm ] || continue; n=$$((n+1)); \
-	   if ! ./cobc370 $$f -I $(T) -o $$tmp/$$b.asm 2>$$tmp/err; then \
+	   ./cobc370 $$f -I $(T) -o $$tmp/$$b.asm 2>$$tmp/err; rc=$$?; \
+	   if [ $$rc -ne 0 ] && [ $$rc -ne 4 ]; then \
 	     echo "  $$b: does not compile: $$(head -1 $$tmp/err)"; fail=$$((fail+1)); \
 	   elif ! cmp -s $$tmp/$$b.asm $(T)/$$b.asm; then \
 	     echo "  $$b: assembler differs from the committed copy"; fail=$$((fail+1)); fi; \

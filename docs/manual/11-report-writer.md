@@ -132,8 +132,9 @@ nn  [data-name-1]
 ```
 
 An item with a COLUMN clause is printed, starting at that position; one
-without it is not printed, but may still be a SUM counter.  Each item
-gets its value as the group is printed:
+without it is not printed, but may still be a SUM counter.  The items of
+a line go in ascending COLUMN order, may not overlap, and end by column
+132.  Each item gets its value as the group is printed:
 
 - **SOURCE** moves the identifier to it, by the rules of MOVE.  A
   control footing sees the controls' values from before the break,

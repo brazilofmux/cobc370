@@ -43,6 +43,13 @@ to the host compiler, which is what the port sweep checks.
   standard has it (it was added once). BLANK WHEN ZERO, JUSTIFIED and the
   other clauses may follow SUM or UPON; an item may have several SUM
   clauses, each with its own UPON; and UPON may name a detail OF report.
+- **A report item past column 132 was stored past the print buffer**,
+  silently. It is refused; so are COLUMN 0, items that overlap, and an
+  absolute LINE outside the part of the page its group may use, or one
+  that is not a number. Items out of COLUMN order, and two placings of a
+  line that IKFCBL00 prints, get a warning and print as they do there.
+- After an error in the REPORT SECTION the entries that follow are read as
+  report entries, so one mistake no longer brings a page of messages.
 
 ## 2026-12-24 -- silent storage faults, and fixes from the FSD port
 

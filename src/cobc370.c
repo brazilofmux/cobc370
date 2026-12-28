@@ -1367,7 +1367,8 @@ typedef struct { int column, sym, src; Node *sub; char lit[MAXTOK + 1]; int litl
                  int gind;
                  int fig; } RField;   /* VALUE HIGH-VALUE/LOW-VALUE: FIG_HIGH/FIG_LOW;
                                           FIG_ZERO: zero moved to a numeric field */                            /* GROUP INDICATE */
-typedef struct { int absolute, n, next_page, first_fld, nfld; } RLine;
+typedef struct { int absolute, n, next_page, first_fld, nfld,
+                 at;     /* its line of the page, when an absolute LINE fixes it */ } RLine;
 typedef struct { char name[31]; int report, type, first_line, nline, ng_kind, ng_n, ctl_level, name_sym;
                  int has_gind; } RGroup;                         /* a GROUP INDICATE item: RGI cell */
 #define MAXCTL 9                                    /* FINAL and eight data-names */
@@ -1430,6 +1431,24 @@ static int is_report_clause(void)
         "SUM", "GROUP", "USAGE", "DISPLAY", "JUSTIFIED", "JUST", "BLANK" };
     for (size_t i = 0; i < sizeof w / sizeof w[0]; i++) if (is(w[i])) return 1;
     return 0;
+}
+
+/* An unsigned integer of a report clause: three significant digits at the
+ * most (VIII 2.14.3(1), 2.15.3(2), 2.16.3(2)). */
+static int report_int(const char *what, int min)
+{
+    char m[120];
+    int v = 0, ok = !tok.literal && isdigit((unsigned char)tok.text[0]);
+    for (const char *p = tok.text; ok && *p; p++) {
+        if (!isdigit((unsigned char)*p)) ok = 0;
+        else if (v < 1000) v = v * 10 + (*p - '0');
+    }
+    if (!ok || v < min || v > 999) {
+        snprintf(m, sizeof m, "%s wants an integer from %d to 999", what, min);
+        die(m);
+    }
+    next();
+    return v;
 }
 
 static int rg_is_body(int type)
@@ -2441,14 +2460,29 @@ static int control_level(const Report *rp, int sym, int final)
  * level numbers, which is what the standard actually means. */
 static void parse_report_section(void)
 {
-    int cur_report = -1, cur_group = -1, cur_line = -1;
+    /* Static, since they are set after RECOVER_SET and read after a jump. */
+    static int cur_report, cur_group, cur_line, level, dropping;
+    cur_report = cur_group = cur_line = -1; level = dropping = 0;
+    int errors0 = nerrors;
+    recover_buf outer;                  /* the data division's own, for the checks at the end */
+    memcpy(&outer, &recover_jb, sizeof outer);
     /* SOURCE identifiers may be subscripted, so parentheses are tokens here;
      * PICTURE strings are scanned by next_pic and do not notice. */
     int saved_parens = lex_parens;
     lex_parens = 1;
 
     while (!tok.eof && !is("PROCEDURE") && !is("WORKING-STORAGE")) {
+        if (RECOVER_SET(recover_jb)) {
+            /* The entry that failed is dropped, and reading goes on with the
+             * next; a group's 01 takes the entries under it along. */
+            if (level == 1) dropping = 1;
+            if (!(after_period && (isdigit((unsigned char)tok.text[0]) || is("RD") || is("PROCEDURE")
+                                   || is("WORKING-STORAGE"))))
+                skip_to_period();
+            continue;
+        }
         if (is("RD")) {
+            level = dropping = 0;
             next();
             cur_report = report_index(tok.text);
             if (cur_report < 0)
@@ -2475,12 +2509,12 @@ static void parse_report_section(void)
                     if (is("LIMIT") || is("LIMITS")) next();
                     if (is("IS") || is("ARE")) next();
                     rp->has_page = 1;
-                    rp->page_limit = atoi(tok.text); next();
+                    rp->page_limit = report_int("PAGE LIMIT", 1);
                     if (is("LINE") || is("LINES")) next();
-                } else if (is("HEADING")) { next(); rp->heading = atoi(tok.text); next(); }
-                else if (is("FIRST")) { next(); expect("DETAIL"); rp->first_detail = atoi(tok.text); next(); }
-                else if (is("LAST"))  { next(); expect("DETAIL"); rp->last_detail  = atoi(tok.text); next(); }
-                else if (is("FOOTING")) { next(); rp->footing = atoi(tok.text); next(); }
+                } else if (is("HEADING")) { next(); rp->heading = report_int("HEADING", 1); }
+                else if (is("FIRST")) { next(); expect("DETAIL"); rp->first_detail = report_int("FIRST DETAIL", 1); }
+                else if (is("LAST"))  { next(); expect("DETAIL"); rp->last_detail  = report_int("LAST DETAIL", 1); }
+                else if (is("FOOTING")) { next(); rp->footing = report_int("FOOTING", 1); }
                 else if (is("CONTROL") || is("CONTROLS")) {
                     /* VIII 2.10: FINAL, if given, is the highest level;
                      * then data-name-1 the major control down to the last,
@@ -2536,7 +2570,10 @@ static void parse_report_section(void)
 
         if (!isdigit((unsigned char)tok.text[0]))
             die("expected a level number or RD in the REPORT SECTION");
-        next();                                   /* the level number itself */
+        level = atoi(tok.text);
+        if (level == 1) dropping = 0;
+        else if (dropping) { skip_to_period(); continue; }
+        next();
         if (cur_report < 0) die("a report group entry outside any RD");
         Report *rp = &reports[cur_report];
 
@@ -2591,7 +2628,7 @@ static void parse_report_section(void)
                 has_line = 1;
                 if (is("PLUS")) { next(); l_abs = 0; }
                 else l_abs = 1;
-                l_n = atoi(tok.text); next();
+                l_n = report_int("LINE", l_abs);
                 if (is("ON")) next();
                 if (is("NEXT")) {
                     /* LINE n NEXT PAGE -- or the NEXT GROUP clause that may
@@ -2606,11 +2643,11 @@ static void parse_report_section(void)
             next_group:
                 expect("GROUP"); if (is("IS")) next();
                 if (is("NEXT")) { next(); expect("PAGE"); ng_kind = NG_PAGE; }
-                else if (is("PLUS")) { next(); ng_kind = NG_REL; ng_n = atoi(tok.text); next(); }
-                else { ng_kind = NG_ABS; ng_n = atoi(tok.text); next(); }
+                else if (is("PLUS")) { next(); ng_kind = NG_REL; ng_n = report_int("NEXT GROUP PLUS", 0); }
+                else { ng_kind = NG_ABS; ng_n = report_int("NEXT GROUP", 1); }
             } else if (is("COLUMN")) {
                 next(); if (is("NUMBER")) next(); if (is("IS")) next();
-                has_col = 1; column = atoi(tok.text); next();
+                has_col = 1; column = report_int("COLUMN", 1);
             } else if (is("PIC") || is("PICTURE")) {
                 next_pic();
                 snprintf(pic, sizeof pic, "%s", tok.text); next();
@@ -2784,6 +2821,33 @@ static void parse_report_section(void)
             memset(l, 0, sizeof *l);
             l->absolute = l_abs; l->n = l_n; l->next_page = l_np;
             l->first_fld = nrfield;
+            l->at = l_abs ? l_n : g->nline > 0 && rlines[nrline - 1].at ? rlines[nrline - 1].at + l_n : 0;
+            if (l->at) {
+                /* The part of the page the group's TYPE may use, VIII
+                 * 2.16.3(8). IKFCBL00 refuses it too (IKF1119I-E), except for
+                 * two that it prints, a REPORT FOOTING too high on the page
+                 * and a relative line too low: those are warnings. */
+                int lo = rp->first_detail, hi = rp->last_detail;
+                switch (g->type) {
+                case RG_REPORT_HEADING:
+                    lo = rp->heading; hi = g->ng_kind == NG_PAGE ? rp->page_limit : rp->first_detail - 1; break;
+                case RG_PAGE_HEADING:    lo = rp->heading; hi = rp->first_detail - 1; break;
+                case RG_CONTROL_FOOTING: hi = rp->footing; break;
+                case RG_PAGE_FOOTING:    lo = rp->footing + 1; hi = rp->page_limit; break;
+                case RG_REPORT_FOOTING:
+                    lo = rlines[g->first_line].next_page || l_np ? rp->heading : rp->footing + 1;
+                    hi = rp->page_limit; break;
+                default: break;
+                }
+                if (l->at < lo || l->at > hi) {
+                    char m[160];
+                    if (lo > hi) snprintf(m, sizeof m, "the PAGE clause leaves this TYPE of group no lines -- VIII 2.16.3(8)");
+                    else snprintf(m, sizeof m, "line %d is outside the lines the PAGE clause gives this TYPE of group, "
+                                  "%d to %d -- VIII 2.16.3(8)", l->at, lo, hi);
+                    if (l->at < rp->heading || l->at > rp->page_limit || (l_abs && g->type != RG_REPORT_FOOTING)) die(m);
+                    warn_at(tok.line, m);
+                }
+            }
             cur_line = nrline++;
             g->nline++;
         }
@@ -2884,12 +2948,26 @@ static void parse_report_section(void)
             if (just) { if (!pi.is_alpha) die("JUSTIFIED needs an alphabetic or alphanumeric item"); sy->just = 1; }
             if (bwz)  { if (pi.is_alpha) die("BLANK WHEN ZERO needs a numeric or numeric edited item"); sy->bwz = 1; }
             sy->offset = wslen; wslen += sy->bytes;
+            /* Past the line's end it would be stored past the print buffer. */
+            if (column + sy->bytes - 1 > 132) die("the item runs past column 132, the end of the print line");
+            /* VIII 2.9.3(2). IKFCBL00 says nothing of either (measured): an
+             * overlap loses characters; the order alone does no harm. */
+            int later = 0;
+            for (int k = rlines[cur_line].first_fld; k < nrfield; k++) {
+                int c = rfields[k].column, e = c + syms[rfields[k].sym]->bytes - 1;
+                if (column <= e && c <= column + sy->bytes - 1)
+                    die("the item overlaps another on the line -- VIII 2.9.3(2)");
+                if (c > column) later = 1;
+            }
+            if (later) warn_at(tok.line, "a line's items should be in ascending COLUMN order -- VIII 2.9.3(2)");
             fl->sym = nsym++;
             rlines[cur_line].nfld++;
             nrfield++;
         } else if (!has_type && !has_line)
             die("a report entry with nothing in it");
     }
+    memcpy(&recover_jb, &outer, sizeof outer);
+    if (nerrors > errors0) { lex_parens = saved_parens; return; }   /* what is missing may be what was dropped */
     for (int k = 0; k < nrgroup; k++)
         if (rgroups[k].ng_kind != NG_NONE && rgroups[k].nline == 0)
             die("a NEXT GROUP clause needs a LINE clause in its group -- VIII 2.15.3(1)");
