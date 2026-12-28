@@ -1292,6 +1292,7 @@ typedef struct {
     int  key_sym, nominal_sym;
     int  rrn_via_cell; /* the RELATIVE KEY is not a fullword, so convert it */
     int  reads;        /* VSAM: a READ or START somewhere */
+    int  keepkey;      /* VSAM KSDS, sequential I-O with a REWRITE: the last key READ is kept */
     int  posn;         /* VSAM DYNAMIC I-O: READ NEXT's place kept across keyed updates */
     int  reclens;      /* VSAM: records of more than one length, so each request says its own */
     int  blk_records;  /* BLOCK CONTAINS n RECORDS, 0 when unblocked */
@@ -8452,6 +8453,7 @@ static const VsFbk vs_write[] = {
  * put the longer record back. */
 static const VsFbk vs_upd[] = {
     {  8, "21", "prime key changed" },
+    { 96, "21", "prime key changed since the READ" },
     { 16, "23", "no such record" },
     { 28, "24", "cluster is full" },
     {0, NULL, NULL}
@@ -8480,6 +8482,18 @@ static const VsFbk vs_start[] = {
     { 16, "23", "no such record" },
     {0, NULL, NULL}
 };
+
+/* An indexed file opened OUTPUT for RANDOM or DYNAMIC access takes its records
+ * in any order (VI-34, rule 13), but a cluster being loaded only in ascending
+ * order. The load goes on while they ascend; the first that does not has the
+ * cluster closed and opened again for direct inserts, and is written then. The
+ * byte <label>G says how far that is: 1 opened OUTPUT, 2 a record is in, 0
+ * anything else. Not with alternate keys: VSAM would then maintain alternate
+ * indexes that BLDINDEX has not built yet. */
+static int any_order_load(const File *f)
+{
+    return f->vsam && f->org == 1 && f->access != 0 && f->opened_output && f->has_write && !f->nalt;
+}
 
 static const char *rpl_name(const File *f, int inserting, char *buf, size_t n)
 {
@@ -13107,6 +13121,158 @@ static void posn_here(const File *f, int after)
     posn_mvc(f, "KY", 1);
     posn_set(f, "KM", after ? 2 : 0, "");
     posn_set(f, "KZ", 0, "");
+    posn_set(f, "KS", 0, "");
+}
+/* A keyed update is about to move VSAM off READ NEXT's place. After OPEN or a
+ * START that was not for an equal key the place is a record whose key nobody
+ * has seen, and it stays that record even if one is written before it (VI-25,
+ * rule 2a): the routine KPnnn reads its key first. */
+static void posn_lost(const File *f)
+{
+    char b[32];
+    if (!f->posn) return;
+    snprintf(b, sizeof b, "14,KP%03d", (int)(f - files));
+    asm_line("", "BAL", b, "which record START or OPEN found");
+    posn_set(f, "KZ", 1, "READ NEXT's place is lost here");
+    reset_bases();
+}
+static void emit_posn_routine(const File *f)
+{
+    char b[96], lb[16], lret[16], rn[10]; Sym c;
+    int i = (int)(f - files), n = posn_arg(f, &c)->bytes;
+    const char *rec = syms[f->rec_sym]->label;
+    rpl_name(f, 0, rn, sizeof rn);
+    snprintf(lret, sizeof lret, "KR%03d", i);
+    asm_comment(" the key of the record READ NEXT is at, before an update loses it");
+    snprintf(lb, sizeof lb, "KP%03d", i);
+    snprintf(b, sizeof b, "KS%03d,X'00'", i);        asm_line(lb, "CLI", b, "a place found and not read?");
+    asm_line("", "BCR", "8,14", "no: its key is known");
+    snprintf(b, sizeof b, "KS%03d,X'00'", i);        asm_line("", "MVI", b, "");
+    snprintf(b, sizeof b, "2,14,KV%03d", i);         asm_line("", "STM", b, "");
+    for (int back = 0; back < 2; back++) {
+        if (back) {
+            snprintf(b, sizeof b, "RPL=%s,OPTCD=(SEQ,UPD)", rn); asm_line("", "MODCB", b, "");
+            snprintf(b, sizeof b, "RPL=%s", rn);     asm_line("", "GET", b, "the record itself");
+            asm_line("", "LR", "7,15", "");
+            rpl_mark(f, rn);
+            snprintf(b, sizeof b, "KY%03d(%d),0(6)", i, n); asm_line("", "MVC", b, "its key");
+            if (f->org == 2) { snprintf(b, sizeof b, "0(%d,6),KT%03d", n, i); asm_line("", "MVC", b, ""); }
+        }
+        snprintf(b, sizeof b, "%d,KA%03d", back ? 4 : 2, i);   asm_line("", "L", b, "the copy");
+        snprintf(b, sizeof b, "%d,KA%03d+4", back ? 2 : 4, i); asm_line("", "L", b, "the record area");
+        snprintf(b, sizeof b, "3,KA%03d+12", i);     asm_line("", "L", b, "");
+        asm_line("", "LR", "5,3", "");
+        asm_line("", "MVCL", "2,4", back ? "the record area back" : "keep the record area");
+        if (!back) {
+            snprintf(b, sizeof b, "6,KA%03d+8", i);  asm_line("", "L", b, "the search argument");
+            if (f->org == 2) { snprintf(b, sizeof b, "KT%03d(%d),0(6)", i, n); asm_line("", "MVC", b, ""); }
+        }
+    }
+    snprintf(b, sizeof b, "KM%03d,X'00'", i);        asm_line("", "MVI", b, "READ NEXT is at it");
+    asm_line("", "LTR", "7,7", "");
+    asm_line("", "BZ", lret, "");
+    snprintf(b, sizeof b, "KM%03d,X'03'", i);        asm_line("", "MVI", b, "there was none: AT END");
+    snprintf(b, sizeof b, "2,14,KV%03d", i);         asm_line(lret, "LM", b, "");
+    asm_line("", "BR", "14", "");
+    snprintf(lb, sizeof lb, "KV%03d", i);            asm_line(lb, "DS", "13F", "");
+    snprintf(lb, sizeof lb, "KA%03d", i);
+    snprintf(b, sizeof b, "A(%sS,%s,%s,%d)", f->label, rec, posn_arg(f, &c)->label, f->reclen);
+    asm_line(lb, "DC", b, "copy, record, argument, length");
+}
+
+/* OPEN INPUT of a cluster that has never held a record is refused by VSAM, or
+ * done with nothing readable when the ACB is for output too. The ACB error is
+ * 160 on MVS 3.8j -- measured: a cluster with records in it, of whatever
+ * organization, does not give it -- and 110 on later systems.
+ * To COBOL it is a file with no records: the byte <label>E says so, and READ
+ * and START answer without asking VSAM. */
+static int may_be_empty(const File *f) 
+{
+    return f->vsam && (f->opened_input || (f->org == 0 && f->opened_io));
+}
+static void gen_open_input_empty(const File *f)
+{
+    char b[128], lbad[16], lok[16], lset[16];
+    snprintf(lbad, sizeof lbad, "L%04d", ++genlabel);
+    snprintf(lset, sizeof lset, "L%04d", ++genlabel);
+    snprintf(lok, sizeof lok, "L%04d", ++genlabel);
+    asm_line("", "LTR", "15,15", "");
+    asm_line("", "BNZ", lbad, "");
+    if (f->opened_output || f->opened_io) {
+        snprintf(b, sizeof b, "ACB=%s,OBJECT=DATA,FIELDS=ENDRBA,AREA=VSFB,LENGTH=4", f->label);
+        asm_line("", "SHOWCB", b, "");
+        asm_line("", "LTR", "15,15", "");
+        asm_line("", "LA", "15,0", "the OPEN worked");
+        asm_line("", "BNZ", lok, "");
+        asm_line("", "ICM", "0,15,VSFB", "has it ever held a record?");
+        asm_line("", "BZ", lset, "");
+    }
+    asm_line("", "B", lok, "");
+    asm_line(lbad, "DS", "0H", "");
+    snprintf(b, sizeof b, "ACB=%s,FIELDS=ERROR,AREA=VSFB,LENGTH=4", f->label);
+    asm_line("", "SHOWCB", b, "");
+    asm_line("", "LA", "15,8", "");
+    asm_line("", "CLI", "VSFB+3,160", "only that it is empty?");
+    asm_line("", "BE", lset, "");
+    asm_line("", "CLI", "VSFB+3,110", "or as later VSAMs say it?");
+    asm_line("", "BNE", lok, "no: the OPEN failed");
+    asm_line(lset, "SR", "15,15", "");
+    snprintf(b, sizeof b, "%sE,X'01'", f->label); asm_line("", "MVI", b, "a file with no records");
+    asm_line(lok, "DS", "0H", "");
+    reset_bases();
+}
+/* At the head of a READ or START: the answer when the file is empty. */
+static void gen_if_empty(const File *f, const char *code, const char *out)
+{
+    char b[64], lgo[16];
+    snprintf(lgo, sizeof lgo, "L%04d", ++genlabel);
+    snprintf(b, sizeof b, "%sE,X'01'", f->label); asm_line("", "CLI", b, "a file with no records?");
+    asm_line("", "BNE", lgo, "");
+    gen_file_status(f, code);
+    gen_use_call();
+    asm_line("", "B", out, "");
+    asm_line(lgo, "DS", "0H", "");
+    reset_bases();
+}
+
+/* OPEN I-O of a cluster that has never held a record: VSAM will only load it,
+ * and refuses any request by key, though COBOL may WRITE to it or READ it by
+ * key like any other file. So a record is loaded -- the record area as it is
+ * -- and erased. R15 is 0 after an OPEN that worked, and still is. */
+static void gen_open_empty(const File *f)
+{
+    char b[128], lok[16], rn[10], g[64]; Sym c;
+    const Sym *a = posn_arg(f, &c);
+    snprintf(lok, sizeof lok, "L%04d", ++genlabel);
+    rpl_name(f, 0, rn, sizeof rn);
+    asm_line("", "LTR", "15,15", "");
+    asm_line("", "BNZ", lok, "");
+    snprintf(b, sizeof b, "ACB=%s,OBJECT=DATA,FIELDS=ENDRBA,AREA=VSFB,LENGTH=4", f->label);
+    asm_line("", "SHOWCB", b, "");
+    asm_line("", "ICM", "0,15,VSFB", "has it ever held a record?");
+    asm_line("", "BNZ", "*+6", "");
+    asm_line("", "LTR", "15,15", "");
+    asm_line("", "LA", "15,0", "the OPEN worked");
+    asm_line("", "BNZ", lok, "");
+    if (f->org == 2) {
+        need_sym_base(a);
+        field_ref_m(a, NULL, FR_RX, 4, 6, g, sizeof g);
+        snprintf(b, sizeof b, "3,%s", g); asm_line("", "L", b, "VSAM will put a number there");
+    }
+    snprintf(b, sizeof b, "RPL=%s,OPTCD=(SEQ,NUP)", rn); asm_line("", "MODCB", b, "");
+    snprintf(b, sizeof b, "RPL=%s", rn);                 asm_line("", "PUT", b, "load one record");
+    snprintf(b, sizeof b, "(%s)", f->label);
+    asm_line("", "CLOSE", b, ""); asm_line("", "OPEN", b, "");
+    snprintf(b, sizeof b, "RPL=%s,OPTCD=(SEQ,UPD)", rn); asm_line("", "MODCB", b, "");
+    snprintf(b, sizeof b, "RPL=%s", rn);
+    asm_line("", "GET", b, ""); asm_line("", "ERASE", b, "and take it out");
+    rpl_mark(f, rn);
+    rpl_endreq(rn, "");
+    if (f->access == 1) { snprintf(b, sizeof b, "RPL=%s,OPTCD=(DIR,UPD,KEQ)", rn); asm_line("", "MODCB", b, ""); }
+    if (f->org == 2) { snprintf(b, sizeof b, "3,%s", g); asm_line("", "ST", b, "as it was"); }
+    asm_line("", "SR", "15,15", "");
+    asm_line(lok, "DS", "0H", "");
+    reset_bases();
 }
 
 /* The length of the record about to be written: the one named, as it is now. */
@@ -13128,6 +13294,16 @@ static void resolve_file_use(void)
         if (f->vsam) {
             for (int k = 0; k < nstmt; k++)
                 if ((stmts[k]->op == ST_READ || stmts[k]->op == ST_START) && stmts[k]->dst == i) f->reads = 1;
+            if (f->org == 1 && f->access == 0 && f->opened_io)
+                for (int k = 0; k < nstmt; k++)
+                    if (stmts[k]->op == ST_REWRITE && stmts[k]->dst == i) {
+                        char lb[16], len[16];
+                        f->keepkey = 1;
+                        snprintf(lb, sizeof lb, "KL%03d", i);
+                        snprintf(len, sizeof len, "CL%d", syms[f->key_sym]->bytes);
+                        pend(lb, "DS", len, "the key of the record last READ");
+                        break;
+                    }
             if (f->access == 2 && f->opened_io) {
                 int next = 0, upd = 0;
                 for (int k = 0; k < nstmt; k++) {
@@ -13141,8 +13317,9 @@ static void resolve_file_use(void)
                     snprintf(len, sizeof len, "CL%d", posn_arg(f, &cell)->bytes);
                     snprintf(lb, sizeof lb, "KY%03d", i); pend(lb, "DS", len, "READ NEXT's place: the key,");
                     snprintf(lb, sizeof lb, "KT%03d", i); pend(lb, "DS", len, "");
-                    snprintf(lb, sizeof lb, "KM%03d", i); pend(lb, "DC", "X'00'", "0 the next is at it, 2 after it");
+                    snprintf(lb, sizeof lb, "KM%03d", i); pend(lb, "DC", "X'00'", "0 the next is at it, 2 after it, 3 none");
                     snprintf(lb, sizeof lb, "KZ%03d", i); pend(lb, "DC", "X'00'", "1: a keyed update has moved VSAM off it");
+                    snprintf(lb, sizeof lb, "KS%03d", i); pend(lb, "DC", "X'00'", "1: START or OPEN found it, not yet read");
                 }
             }
             if (f->nalt && f->opened_io)
@@ -13678,7 +13855,7 @@ static void generate(void)
                  * being created -- BLDINDEX does that afterwards. */
                 int nmodes = !!f->opened_input + !!f->opened_output + !!f->opened_io + !!f->opened_extend;
                 char lmod[16] = "";
-                if (f->opened_output && nmodes > 1) {
+                if (f->opened_output && (nmodes > 1 || any_order_load(f))) {
                     /* One static ACB serves every OPEN of the file, so its
                      * assembled MACRF was the union of the program's modes:
                      * the OUT,RST of an OPEN OUTPUT emptied the cluster again
@@ -13687,7 +13864,7 @@ static void generate(void)
                      * modes that read, too: the retrieval RPL may say UPD. */
                     snprintf(b, sizeof b, "ACB=%s,MACRF=(%s,%s,%s)", f->label,
                              f->org == 0 ? "ADR" : "KEY",
-                             f->access == 2 || (f->access == 1 && f->opened_output) ? "SEQ,DIR"
+                             f->access == 2 || (f->access == 1 && (f->opened_output || f->opened_io)) ? "SEQ,DIR"
                              : f->access == 1 ? "DIR" : "SEQ",
                              st->src == 2 && !f->nalt ? "OUT,RST" : "OUT,NRS");
                     asm_line("", "MODCB", b, "this OPEN's mode: MACRF is replaced whole");
@@ -13696,7 +13873,7 @@ static void generate(void)
                     asm_line("", "BNZ", lmod, "a MODCB that failed is an OPEN that failed");
                 }
                 if (f->has_write && f->opened_output
-                    && (f->access == 2 ? f->opened_io : f->access == 1 && f->org != 2)) {
+                    && (f->access == 2 ? f->opened_io || any_order_load(f) : f->access == 1 && f->org != 2)) {
                     /* A DYNAMIC or RANDOM file's insert string is DIR, so that a keyed
                      * GET after a WRITE finds no sequential hold in its way;
                      * but a cluster being loaded (OPEN OUTPUT: RST, or empty)
@@ -13705,9 +13882,14 @@ static void generate(void)
                      * created and DIR for every other OPEN. */
                     /* An RRDS takes a direct PUT in load mode too, and needs
                      * one: a sequential PUT would ignore the RELATIVE KEY. */
-                    int seq = st->src == 2 && f->org != 2;
+                    int seq = (st->src == 2 && f->org != 2) || (f->access == 2 && !f->opened_io);
                     snprintf(b, sizeof b, "RPL=%s%c,OPTCD=(%s)", f->label, f->opened_io ? 'N' : 'R', seq ? "SEQ" : "DIR");
                     asm_line("", "MODCB", b, seq ? "insert sequentially: load mode" : "insert by key");
+                }
+                if (may_be_empty(f)) { snprintf(b, sizeof b, "%sE,X'00'", f->label); asm_line("", "MVI", b, ""); }
+                if (any_order_load(f)) {
+                    snprintf(b, sizeof b, "%sG,X'0%d'", f->label, st->src == 2);
+                    asm_line("", "MVI", b, st->src == 2 ? "a load, no record in yet" : "not a load");
                 }
                 if (f->nalt && st->src == 1) {
                     /* INPUT: the base and its paths together. For I-O the
@@ -13737,6 +13919,8 @@ static void generate(void)
                 asm_line("", "CH", "15,VSFOUR", "a warning?");
                 asm_line("", "BNE", "*+6", "");
                 asm_line("", "SR", "15,15", "then it opened");
+                if (st->src == 3 && f->org != 0 && !f->nalt) gen_open_empty(f);
+                if (st->src == 1 || (st->src == 3 && f->org == 0)) gen_open_input_empty(f);
                 if (lmod[0]) asm_line(lmod, "DS", "0H", "");
                 gen_vsam_status(f, NULL, vs_simple);
                 if (f->posn) {
@@ -13745,6 +13929,7 @@ static void generate(void)
                     asm_line("", "XC", b, "READ NEXT starts with the first record");
                     if (f->org == 2) { snprintf(b, sizeof b, "KY%03d+%d,X'01'", st->dst, n - 1); asm_line("", "MVI", b, ""); }
                     posn_set(f, "KM", 0, ""); posn_set(f, "KZ", 0, "");
+                    posn_set(f, "KS", st->src == 3, "");
                 }
                 reset_bases();
                 break;
@@ -13863,6 +14048,15 @@ static void generate(void)
                 asm_line("", "CLOSE", b, st->close_opt == 1 ? "WITH NO REWIND" : "");
             }
             if (lsk[0]) { asm_line(lsk, "DS", "0H", ""); reset_bases(); }
+            if (may_be_empty(f)) {
+                /* Perhaps VSAM never opened it. */
+                char lcl[16]; snprintf(lcl, sizeof lcl, "L%04d", ++genlabel);
+                snprintf(b, sizeof b, "%sE,X'01'", f->label); asm_line("", "CLI", b, "a file with no records?");
+                asm_line("", "BNE", lcl, "");
+                snprintf(b, sizeof b, "%sE,X'00'", f->label); asm_line("", "MVI", b, "");
+                asm_line("", "SR", "15,15", "it is closed, either way");
+                asm_line(lcl, "DS", "0H", "");
+            }
             if (f->vsam) { gen_vsam_status(f, NULL, vs_simple); reset_bases(); }
             else gen_file_status(f, "00");
             break;
@@ -13969,6 +14163,10 @@ static void generate(void)
                     } else rpl_ref(f, rn, sizeof rn);
                 }
                 char luser[16] = "";
+                if (may_be_empty(f)) {
+                    snprintf(luser, sizeof luser, "G%04d", ++gen_edited_labels);
+                    gen_if_empty(f, bykey ? "23" : "10", luser);
+                }
                 if (f->access == 2) {
                     /* NSP, not NUP. A direct request only leaves the RPL
                      * positioned for a following sequential one if it is
@@ -14006,7 +14204,7 @@ static void generate(void)
                      * status of its own and without decoding a feedback code
                      * that describes some earlier request. */
                     int lok = ++gen_edited_labels;
-                    snprintf(luser, sizeof luser, "G%04d", ++gen_edited_labels);
+                    if (!luser[0]) snprintf(luser, sizeof luser, "G%04d", ++gen_edited_labels);
                     char aok[16]; snprintf(aok, sizeof aok, "G%04d", lok);
                     asm_line("", "LTR", "15,15", "");
                     asm_line("", "BZ", aok, "");
@@ -14029,6 +14227,10 @@ static void generate(void)
                     snprintf(b, sizeof b, "KZ%03d,X'00'", st->dst);
                     asm_line("", "CLI", b, "moved off by a keyed update?");
                     asm_line("", "BE", lgo, "");
+                    char lnone[16]; snprintf(lnone, sizeof lnone, "L%04d", ++genlabel);
+                    snprintf(b, sizeof b, "KM%03d,X'03'", st->dst);
+                    asm_line("", "CLI", b, "no record there to go back to?");
+                    asm_line("", "BE", lnone, "");
                     posn_mvc(f, "KT", 1);
                     posn_mvc(f, "KY", 0);
                     snprintf(b, sizeof b, "RPL=%s,OPTCD=(KGE)", rb); asm_line("", "MODCB", b, "");
@@ -14038,6 +14240,8 @@ static void generate(void)
                     posn_mvc(f, "KT", 0);
                     asm_line("", "LTR", "2,2", "");
                     asm_line("", "BZ", lat, "");
+                    asm_line(lnone, "DS", "0H", "");
+                    reset_bases();
                     gen_file_status(f, "10");
                     gen_use_call();
                     asm_line("", "B", luser, "nothing at it or after it");
@@ -14079,6 +14283,7 @@ static void generate(void)
                     reset_bases();
                 }
                 posn_here(f, 1);
+                if (f->keepkey) posn_mvc(f, "KL", 1);
                 gen_vsam_status(f, rn, rtab);
                 if (f->org == 2) gen_rrn_from_cell(f);
                 if (st->src >= 0) {
@@ -15036,10 +15241,15 @@ static void generate(void)
                     /* The READ before held its control interval for update,
                      * and an insert near it was refused (feedback 20). */
                     char rn[10]; rpl_name(f, 0, rn, sizeof rn);
+                    posn_lost(f);
                     rpl_endreq(rn, "let go what a READ held");
-                    if (f->posn) posn_set(f, "KZ", 1, "READ NEXT's place is lost here");
                 }
                 gen_vsam_reclen(f, wn, wrec);
+                char again[16] = "";
+                if (any_order_load(f)) {
+                    snprintf(again, sizeof again, "L%04d", ++genlabel);
+                    asm_line(again, "DS", "0H", "");
+                }
                 snprintf(b, sizeof b, "RPL=%s", wn);
                 asm_line("", "PUT", b, f->access != 0
                          ? "VSAM insert by key" : "VSAM sequential store");
@@ -15056,9 +15266,29 @@ static void generate(void)
                 gen_vsam_status(f, wn, vs_write);
                 vs_dupcheck = 0;
                 if (f->org == 2) gen_rrn_from_cell(f);
+                if (again[0]) {
+                    snprintf(b, sizeof b, "%sG,X'01'", f->label); asm_line("", "CLI", b, "the load's first record?");
+                    asm_line("", "BNE", wlc, "");
+                    snprintf(b, sizeof b, "%sG,X'02'", f->label); asm_line("", "MVI", b, "it is in");
+                }
                 asm_line("", "B", wlc, "");
                 asm_line(wle, "DS", "0H", "INVALID KEY");
                 reset_bases();
+                if (again[0]) {
+                    char lno[16];
+                    snprintf(lno, sizeof lno, "L%04d", ++genlabel);
+                    snprintf(b, sizeof b, "%sG,X'02'", f->label); asm_line("", "CLI", b, "loading, in ascending order?");
+                    asm_line("", "BNE", lno, "");
+                    snprintf(b, sizeof b, "%sG,X'00'", f->label); asm_line("", "MVI", b, "from here on, in any order");
+                    snprintf(b, sizeof b, "(%s)", f->label); asm_line("", "CLOSE", b, "");
+                    snprintf(b, sizeof b, "ACB=%s,MACRF=(KEY,SEQ,DIR,OUT,NRS)", f->label);
+                    asm_line("", "MODCB", b, "what is in stays");
+                    snprintf(b, sizeof b, "RPL=%s,OPTCD=(DIR)", wn); asm_line("", "MODCB", b, "insert by key");
+                    snprintf(b, sizeof b, "(%s)", f->label); asm_line("", "OPEN", b, "");
+                    asm_line("", "CH", "15,VSFOUR", "");
+                    asm_line("", "BNH", again, "this record again");
+                    asm_line(lno, "DS", "0H", "");
+                }
                 gen_vsam_status(f, wn, vs_write);
                 reset_bases();
                 break;
@@ -15347,6 +15577,8 @@ static void generate(void)
             snprintf(slc, sizeof slc, "L%04d", st->lab2);
             snprintf(b, sizeof b, " START %s", f->name);
             asm_comment(b);
+            char lemp[16] = "";
+            if (may_be_empty(f)) { snprintf(lemp, sizeof lemp, "L%04d", ++genlabel); gen_if_empty(f, "23", lemp); }
             char sn[10]; rpl_name(f, 0, sn, sizeof sn);
             if (f->nalt && st->altkey) snprintf(sn, sizeof sn, "%sQ%d", f->label, st->altkey);
             if (f->org == 2) gen_rrn_to_cell(f);
@@ -15422,6 +15654,7 @@ static void generate(void)
             asm_line("", "BNZ", sle, "");
             rpl_set_ref(f, sn);                        /* the key of reference, VI-30 */
             posn_here(f, st->src == 2);
+            if (f->posn && st->src) posn_set(f, "KS", 1, "the record found, whichever it is");
             gen_vsam_status(f, sn, vs_start);
             asm_line("", "B", slc, "");
             asm_line(sle, "DS", "0H", "INVALID KEY");
@@ -15441,12 +15674,14 @@ static void generate(void)
                 asm_line(lend, "DS", "0H", "");
                 reset_bases();
             }
+            if (lemp[0]) { asm_line(lemp, "DS", "0H", ""); reset_bases(); }
             break;
         }
         case ST_REWRITE:
         case ST_DELETE: {
             File *f = &files[st->dst];
             int erase = (st->op == ST_DELETE);
+            char keyout[16] = "";
             char wle[16], wlc[16];
             snprintf(wle, sizeof wle, "L%04d", st->lab1);
             snprintf(wlc, sizeof wlc, "L%04d", st->lab2);
@@ -15518,7 +15753,7 @@ static void generate(void)
                     asm_line("", "MVC", b, "keep the record area");
                 }
                 if (f->access == 2) {
-                    if (f->posn) posn_set(f, "KZ", 1, "READ NEXT's place is lost here");
+                    posn_lost(f);
                     snprintf(b, sizeof b, "RPL=%s,OPTCD=(DIR,UPD,KEQ)", un);
                     asm_line("", "MODCB", b, "by key, for update");
                     asm_line("", "LTR", "15,15", "");
@@ -15546,6 +15781,25 @@ static void generate(void)
              * last GET returned (or the GET just above), and that is the one
              * acted on -- which is why changing the key first is an error
              * rather than a move. */
+            if (!erase && f->keepkey) {
+                /* VSAM refuses a changed key too (feedback 96), but then has
+                 * no place for the next READ to go on from. */
+                char lsame[16], g[64];
+                const Sym *ks = syms[f->key_sym];
+                snprintf(lsame, sizeof lsame, "L%04d", ++genlabel);
+                need_sym_base(ks);
+                field_ref(ks, NULL, ks->bytes, 6, g, sizeof g);
+                snprintf(b, sizeof b, "%s,KL%03d", g, st->dst);
+                asm_line("", "CLC", b, "the key it was READ with?");
+                asm_line("", "BE", lsame, "");
+                gen_file_status(f, "21");
+                gen_use_call();
+                char lout[16]; snprintf(lout, sizeof lout, "L%04d", ++genlabel);
+                asm_line("", "B", lout, "INVALID KEY");
+                asm_line(lsame, "DS", "0H", "");
+                reset_bases();
+                snprintf(keyout, sizeof keyout, "%s", lout);
+            }
             if (!erase) gen_vsam_reclen(f, un, syms[st->rec]);
             need_sym_base(syms[f->rec_sym]);
             snprintf(b, sizeof b, "RPL=%s", un);
@@ -15561,6 +15815,7 @@ static void generate(void)
             asm_line(wle, "DS", "0H", "INVALID KEY");
             reset_bases();
             gen_vsam_status(f, un, vs_upd);
+            if (keyout[0]) asm_line(keyout, "DS", "0H", "");
             reset_bases();
             break;
         }
@@ -16772,6 +17027,7 @@ static void generate(void)
         asm_line("SRTBAS", "DS", "11F", "R2-R12 at the SORT");
     }
 
+    for (int i = 0; i < nfile; i++) if (files[i].posn) emit_posn_routine(&files[i]);
     {
         int any_isam = 0;
         for (int i = 0; i < nfile; i++)
@@ -17126,7 +17382,7 @@ static void generate(void)
             /* DYNAMIC is both, and the ACB has to say so. The RPL can only
              * be one at a time, so it is set per request -- see the READ. */
             const char *seqdir  = f->access == 1 ? "DIR" : "SEQ";
-            const char *macrfsd = f->access == 2 || (f->access == 1 && f->opened_output) ? "SEQ,DIR" : seqdir;
+            const char *macrfsd = f->access == 2 || (f->access == 1 && (f->opened_output || f->opened_io)) ? "SEQ,DIR" : seqdir;
             snprintf(b, sizeof b, "DDNAME=%s,MACRF=(%s,%s,%s)",
                      f->ddname, keyadr, macrfsd, macrf);
             asm_line(f->label, "ACB", b, "VSAM access method control block");
@@ -17221,6 +17477,14 @@ static void generate(void)
                 asm_line(first, "DC", b, "the key of reference's RPL");
                 snprintf(first, sizeof first, "%sV", f->label);
                 asm_line(first, "DC", "X'00'", "the paths are open");
+            }
+            if (may_be_empty(f)) {
+                snprintf(first, sizeof first, "%sE", f->label);
+                asm_line(first, "DC", "X'00'", "opened INPUT with no records");
+            }
+            if (any_order_load(f)) {
+                snprintf(first, sizeof first, "%sG", f->label);
+                asm_line(first, "DC", "X'00'", "how far a load is");
             }
             continue;
         }

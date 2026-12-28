@@ -107,10 +107,24 @@ B0006    EQU   *
          USING B0006,12
 T0004    DS    0H
 * OPEN INPUT KSDS-FILE
+         MVI   FD000E,X'00'
          OPEN  (FD000)             VSAM ACB
          CH    15,VSFOUR           a warning?
          BNE   *+6
          SR    15,15               then it opened
+         LTR   15,15
+         BNZ   L0009
+         B     L0011
+L0009    DS    0H
+         SHOWCB ACB=FD000,FIELDS=ERROR,AREA=VSFB,LENGTH=4
+         LA    15,8
+         CLI   VSFB+3,160          only that it is empty?
+         BE    L0010
+         CLI   VSFB+3,110          or as later VSAMs say it?
+         BNE   L0011               no: the OPEN failed
+L0010    SR    15,15
+         MVI   FD000E,X'01'        a file with no records
+L0011    DS    0H
          LTR   15,15               VSAM request succeeded?
          BZ    G0001
          L     8,BL0000            base locator
@@ -143,6 +157,35 @@ T0005    DS    0H
          CH    15,VSFOUR           a warning?
          BNE   *+6
          SR    15,15               then it opened
+         LTR   15,15
+         BNZ   L0012
+         SHOWCB ACB=FD001,OBJECT=DATA,FIELDS=ENDRBA,AREA=VSFB,LENGTH=4
+         ICM   0,15,VSFB           has it ever held a record?
+         BNZ   *+6
+         LTR   15,15
+         LA    15,0                the OPEN worked
+         BNZ   L0012
+         L     8,BL0000            base locator
+         USING WSC0000,8
+         L     3,D0008             VSAM will put a number there
+         MODCB RPL=FD001R,OPTCD=(SEQ,NUP)
+         PUT   RPL=FD001R          load one record
+         CLOSE (FD001)
+         OPEN  (FD001)
+         MODCB RPL=FD001R,OPTCD=(SEQ,UPD)
+         GET   RPL=FD001R
+         ERASE RPL=FD001R          and take it out
+         MVI   FD001RA,X'01'       the RPL has carried a request
+         CLI   FD001RA,X'00'       ever used?
+         BE    L0013
+         ENDREQ RPL=FD001R
+         MVI   FD001RA,X'00'
+L0013    DS    0H
+         MODCB RPL=FD001R,OPTCD=(DIR,UPD,KEQ)
+         ST    3,D0008             as it was
+         SR    15,15
+L0012    DS    0H
+         DROP  8
          LTR   15,15               VSAM request succeeded?
          BZ    G0004
          L     8,BL0000            base locator
@@ -169,6 +212,9 @@ R0002    DS    0H
          L     15,SV0002           what the cell held before
          ST    15,X0003
 G0005    DS    0H
+         BALR  12,0                a new code block: the paragraph is l
+B0007    EQU   *
+         USING B0007,12
 T0006    DS    0H
 * MOVE ALL literal -> KR-KEY
          L     8,BL0000            base locator
@@ -178,36 +224,9 @@ T0006    DS    0H
          MVC   1(9,1),0(1)         propagate across the item
 T0007    DS    0H
 * READ KSDS-FILE
-         GET   RPL=FD000R          VSAM retrieval by key
-         MVI   FD000RA,X'01'       the RPL has carried a request
-         LTR   15,15               got a record?
-         BNZ   L0001
-         LTR   15,15               VSAM request succeeded?
-         BZ    G0007
-         SHOWCB RPL=FD000R,FIELDS=FDBK,AREA=VSFB,LENGTH=4  why did it f
-         CLI   VSFB+3,X'10'        no such record
-         BE    G0009
-         MVC   D0006(2),=C'30'     permanent error
-         B     G0010
-G0009    DS    0H
-         DROP  8
-         L     8,BL0000            base locator
-         USING WSC0000,8
-         MVC   D0006(2),=C'23'     no such record
-         B     G0010
-G0007    DS    0H
-         DROP  8
-         L     8,BL0000            base locator
-         USING WSC0000,8
-         MVC   D0006(2),=C'00'
-         B     G0008
-G0010    DS    0H
-         DROP  8
-         CLI   FD000RA,X'00'       ever used?
-         BE    L0009
-         ENDREQ RPL=FD000R         the failed request is over
-         MVI   FD000RA,X'00'
-L0009    DS    0H
+         CLI   FD000E,X'01'        a file with no records?
+         BNE   L0014
+         MVC   D0006(2),=C'23'     FILE STATUS
 *  no phrase for this: the USE procedure
          L     14,X0001            what the exit cell holds
          ST    14,SV0003           kept for the return
@@ -216,40 +235,44 @@ L0009    DS    0H
          L     15,PA0000
          BR    15
 R0003    DS    0H
-         L     12,CB0006           this block's base again
+         L     12,CB0007           this block's base again
+         DROP  8
          L     15,SV0003           what the cell held before
          ST    15,X0001
-G0008    DS    0H
-         B     L0002
-L0001    DS    0H                  INVALID KEY
+         B     G0007
+L0014    DS    0H
+         GET   RPL=FD000R          VSAM retrieval by key
+         MVI   FD000RA,X'01'       the RPL has carried a request
+         LTR   15,15               got a record?
+         BNZ   L0001
          LTR   15,15               VSAM request succeeded?
-         BZ    G0011
+         BZ    G0008
          SHOWCB RPL=FD000R,FIELDS=FDBK,AREA=VSFB,LENGTH=4  why did it f
          CLI   VSFB+3,X'10'        no such record
-         BE    G0013
+         BE    G0010
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0006(2),=C'30'     permanent error
-         B     G0014
-G0013    DS    0H
+         B     G0011
+G0010    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0006(2),=C'23'     no such record
-         B     G0014
-G0011    DS    0H
+         B     G0011
+G0008    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0006(2),=C'00'
-         B     G0012
-G0014    DS    0H
+         B     G0009
+G0011    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0010
+         BE    L0015
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0010    DS    0H
+L0015    DS    0H
 *  no phrase for this: the USE procedure
          L     14,X0001            what the exit cell holds
          ST    14,SV0004           kept for the return
@@ -258,10 +281,53 @@ L0010    DS    0H
          L     15,PA0000
          BR    15
 R0004    DS    0H
-         L     12,CB0006           this block's base again
+         L     12,CB0007           this block's base again
          L     15,SV0004           what the cell held before
          ST    15,X0001
+G0009    DS    0H
+         B     L0002
+L0001    DS    0H                  INVALID KEY
+         LTR   15,15               VSAM request succeeded?
+         BZ    G0012
+         SHOWCB RPL=FD000R,FIELDS=FDBK,AREA=VSFB,LENGTH=4  why did it f
+         CLI   VSFB+3,X'10'        no such record
+         BE    G0014
+         L     8,BL0000            base locator
+         USING WSC0000,8
+         MVC   D0006(2),=C'30'     permanent error
+         B     G0015
+G0014    DS    0H
+         DROP  8
+         L     8,BL0000            base locator
+         USING WSC0000,8
+         MVC   D0006(2),=C'23'     no such record
+         B     G0015
 G0012    DS    0H
+         DROP  8
+         L     8,BL0000            base locator
+         USING WSC0000,8
+         MVC   D0006(2),=C'00'
+         B     G0013
+G0015    DS    0H
+         DROP  8
+         CLI   FD000RA,X'00'       ever used?
+         BE    L0016
+         ENDREQ RPL=FD000R         the failed request is over
+         MVI   FD000RA,X'00'
+L0016    DS    0H
+*  no phrase for this: the USE procedure
+         L     14,X0001            what the exit cell holds
+         ST    14,SV0005           kept for the return
+         LA    15,R0005            return here
+         ST    15,X0001            into the range's exit cell
+         L     15,PA0000
+         BR    15
+R0005    DS    0H
+         L     12,CB0007           this block's base again
+         L     15,SV0005           what the cell held before
+         ST    15,X0001
+G0013    DS    0H
+G0007    DS    0H
 L0002    DS    0H
 T0008    DS    0H
 * DISPLAY
@@ -284,73 +350,31 @@ T0010    DS    0H
          LTR   15,15               got a record?
          BNZ   L0003
          LTR   15,15               VSAM request succeeded?
-         BZ    G0015
+         BZ    G0016
          SHOWCB RPL=FD001R,FIELDS=FDBK,AREA=VSFB,LENGTH=4  why did it f
          CLI   VSFB+3,X'10'        no such record
-         BE    G0017
+         BE    G0018
          MVC   D0007(2),=C'30'     permanent error
-         B     G0018
-G0017    DS    0H
-         DROP  8
-         L     8,BL0000            base locator
-         USING WSC0000,8
-         MVC   D0007(2),=C'23'     no such record
-         B     G0018
-G0015    DS    0H
-         DROP  8
-         L     8,BL0000            base locator
-         USING WSC0000,8
-         MVC   D0007(2),=C'00'
-         B     G0016
+         B     G0019
 G0018    DS    0H
          DROP  8
-         CLI   FD001RA,X'00'       ever used?
-         BE    L0011
-         ENDREQ RPL=FD001R         the failed request is over
-         MVI   FD001RA,X'00'
-L0011    DS    0H
-*  no phrase for this: the USE procedure
-         L     14,X0003            what the exit cell holds
-         ST    14,SV0005           kept for the return
-         LA    15,R0005            return here
-         ST    15,X0003            into the range's exit cell
-         L     15,PA0002
-         BR    15
-R0005    DS    0H
-         L     12,CB0006           this block's base again
-         L     15,SV0005           what the cell held before
-         ST    15,X0003
-G0016    DS    0H
-         B     L0004
-L0003    DS    0H                  INVALID KEY
-         LTR   15,15               VSAM request succeeded?
-         BZ    G0019
-         SHOWCB RPL=FD001R,FIELDS=FDBK,AREA=VSFB,LENGTH=4  why did it f
-         CLI   VSFB+3,X'10'        no such record
-         BE    G0021
-         L     8,BL0000            base locator
-         USING WSC0000,8
-         MVC   D0007(2),=C'30'     permanent error
-         B     G0022
-G0021    DS    0H
-         DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0007(2),=C'23'     no such record
-         B     G0022
-G0019    DS    0H
+         B     G0019
+G0016    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0007(2),=C'00'
-         B     G0020
-G0022    DS    0H
+         B     G0017
+G0019    DS    0H
          DROP  8
          CLI   FD001RA,X'00'       ever used?
-         BE    L0012
+         BE    L0017
          ENDREQ RPL=FD001R         the failed request is over
          MVI   FD001RA,X'00'
-L0012    DS    0H
+L0017    DS    0H
 *  no phrase for this: the USE procedure
          L     14,X0003            what the exit cell holds
          ST    14,SV0006           kept for the return
@@ -359,14 +383,56 @@ L0012    DS    0H
          L     15,PA0002
          BR    15
 R0006    DS    0H
-         L     12,CB0006           this block's base again
+         L     12,CB0007           this block's base again
          L     15,SV0006           what the cell held before
          ST    15,X0003
+G0017    DS    0H
+         B     L0004
+L0003    DS    0H                  INVALID KEY
+         LTR   15,15               VSAM request succeeded?
+         BZ    G0020
+         SHOWCB RPL=FD001R,FIELDS=FDBK,AREA=VSFB,LENGTH=4  why did it f
+         CLI   VSFB+3,X'10'        no such record
+         BE    G0022
+         L     8,BL0000            base locator
+         USING WSC0000,8
+         MVC   D0007(2),=C'30'     permanent error
+         B     G0023
+G0022    DS    0H
+         DROP  8
+         L     8,BL0000            base locator
+         USING WSC0000,8
+         MVC   D0007(2),=C'23'     no such record
+         B     G0023
 G0020    DS    0H
+         DROP  8
+         L     8,BL0000            base locator
+         USING WSC0000,8
+         MVC   D0007(2),=C'00'
+         B     G0021
+G0023    DS    0H
+         DROP  8
+         CLI   FD001RA,X'00'       ever used?
+         BE    L0018
+         ENDREQ RPL=FD001R         the failed request is over
+         MVI   FD001RA,X'00'
+L0018    DS    0H
+*  no phrase for this: the USE procedure
+         L     14,X0003            what the exit cell holds
+         ST    14,SV0007           kept for the return
+         LA    15,R0007            return here
+         ST    15,X0003            into the range's exit cell
+         L     15,PA0002
+         BR    15
+R0007    DS    0H
+         L     12,CB0007           this block's base again
+         L     15,SV0007           what the cell held before
+         ST    15,X0003
+G0021    DS    0H
 L0004    DS    0H
          BALR  12,0                a new code block: the paragraph is l
-B0007    EQU   *
-         USING B0007,12
+B0008    EQU   *
+         USING B0008,12
 T0011    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(29),S0006
@@ -388,73 +454,31 @@ T0013    DS    0H
          LTR   15,15               got a record?
          BNZ   L0005
          LTR   15,15               VSAM request succeeded?
-         BZ    G0023
+         BZ    G0024
          SHOWCB RPL=FD001R,FIELDS=FDBK,AREA=VSFB,LENGTH=4  why did it f
          CLI   VSFB+3,X'10'        no such record
-         BE    G0025
+         BE    G0026
          MVC   D0007(2),=C'30'     permanent error
-         B     G0026
-G0025    DS    0H
-         DROP  8
-         L     8,BL0000            base locator
-         USING WSC0000,8
-         MVC   D0007(2),=C'23'     no such record
-         B     G0026
-G0023    DS    0H
-         DROP  8
-         L     8,BL0000            base locator
-         USING WSC0000,8
-         MVC   D0007(2),=C'00'
-         B     G0024
+         B     G0027
 G0026    DS    0H
          DROP  8
-         CLI   FD001RA,X'00'       ever used?
-         BE    L0013
-         ENDREQ RPL=FD001R         the failed request is over
-         MVI   FD001RA,X'00'
-L0013    DS    0H
-*  no phrase for this: the USE procedure
-         L     14,X0003            what the exit cell holds
-         ST    14,SV0007           kept for the return
-         LA    15,R0007            return here
-         ST    15,X0003            into the range's exit cell
-         L     15,PA0002
-         BR    15
-R0007    DS    0H
-         L     12,CB0007           this block's base again
-         L     15,SV0007           what the cell held before
-         ST    15,X0003
-G0024    DS    0H
-         B     L0006
-L0005    DS    0H                  INVALID KEY
-         LTR   15,15               VSAM request succeeded?
-         BZ    G0027
-         SHOWCB RPL=FD001R,FIELDS=FDBK,AREA=VSFB,LENGTH=4  why did it f
-         CLI   VSFB+3,X'10'        no such record
-         BE    G0029
-         L     8,BL0000            base locator
-         USING WSC0000,8
-         MVC   D0007(2),=C'30'     permanent error
-         B     G0030
-G0029    DS    0H
-         DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0007(2),=C'23'     no such record
-         B     G0030
-G0027    DS    0H
+         B     G0027
+G0024    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0007(2),=C'00'
-         B     G0028
-G0030    DS    0H
+         B     G0025
+G0027    DS    0H
          DROP  8
          CLI   FD001RA,X'00'       ever used?
-         BE    L0014
+         BE    L0019
          ENDREQ RPL=FD001R         the failed request is over
          MVI   FD001RA,X'00'
-L0014    DS    0H
+L0019    DS    0H
 *  no phrase for this: the USE procedure
          L     14,X0003            what the exit cell holds
          ST    14,SV0008           kept for the return
@@ -463,10 +487,52 @@ L0014    DS    0H
          L     15,PA0002
          BR    15
 R0008    DS    0H
-         L     12,CB0007           this block's base again
+         L     12,CB0008           this block's base again
          L     15,SV0008           what the cell held before
          ST    15,X0003
+G0025    DS    0H
+         B     L0006
+L0005    DS    0H                  INVALID KEY
+         LTR   15,15               VSAM request succeeded?
+         BZ    G0028
+         SHOWCB RPL=FD001R,FIELDS=FDBK,AREA=VSFB,LENGTH=4  why did it f
+         CLI   VSFB+3,X'10'        no such record
+         BE    G0030
+         L     8,BL0000            base locator
+         USING WSC0000,8
+         MVC   D0007(2),=C'30'     permanent error
+         B     G0031
+G0030    DS    0H
+         DROP  8
+         L     8,BL0000            base locator
+         USING WSC0000,8
+         MVC   D0007(2),=C'23'     no such record
+         B     G0031
 G0028    DS    0H
+         DROP  8
+         L     8,BL0000            base locator
+         USING WSC0000,8
+         MVC   D0007(2),=C'00'
+         B     G0029
+G0031    DS    0H
+         DROP  8
+         CLI   FD001RA,X'00'       ever used?
+         BE    L0020
+         ENDREQ RPL=FD001R         the failed request is over
+         MVI   FD001RA,X'00'
+L0020    DS    0H
+*  no phrase for this: the USE procedure
+         L     14,X0003            what the exit cell holds
+         ST    14,SV0009           kept for the return
+         LA    15,R0009            return here
+         ST    15,X0003            into the range's exit cell
+         L     15,PA0002
+         BR    15
+R0009    DS    0H
+         L     12,CB0008           this block's base again
+         L     15,SV0009           what the cell held before
+         ST    15,X0003
+G0029    DS    0H
 L0006    DS    0H
 T0014    DS    0H
 * DISPLAY
@@ -486,68 +552,77 @@ T0015    DS    0H
          MVC   1(9,1),0(1)         propagate across the item
 T0016    DS    0H
 * READ KSDS-FILE
+         CLI   FD000E,X'01'        a file with no records?
+         BNE   L0021
+         MVC   D0006(2),=C'23'     FILE STATUS
+         B     G0032
+L0021    DS    0H
+         DROP  8
          GET   RPL=FD000R          VSAM retrieval by key
          MVI   FD000RA,X'01'       the RPL has carried a request
          LTR   15,15               got a record?
          BNZ   L0007
          LTR   15,15               VSAM request succeeded?
-         BZ    G0031
+         BZ    G0033
          SHOWCB RPL=FD000R,FIELDS=FDBK,AREA=VSFB,LENGTH=4  why did it f
          CLI   VSFB+3,X'10'        no such record
-         BE    G0033
-         MVC   D0006(2),=C'30'     permanent error
-         B     G0034
-G0033    DS    0H
-         DROP  8
-         L     8,BL0000            base locator
-         USING WSC0000,8
-         MVC   D0006(2),=C'23'     no such record
-         B     G0034
-G0031    DS    0H
-         DROP  8
-         L     8,BL0000            base locator
-         USING WSC0000,8
-         MVC   D0006(2),=C'00'
-         B     G0032
-G0034    DS    0H
-         DROP  8
-         CLI   FD000RA,X'00'       ever used?
-         BE    L0015
-         ENDREQ RPL=FD000R         the failed request is over
-         MVI   FD000RA,X'00'
-L0015    DS    0H
-G0032    DS    0H
-         B     L0008
-L0007    DS    0H                  INVALID KEY
-         LTR   15,15               VSAM request succeeded?
-         BZ    G0035
-         SHOWCB RPL=FD000R,FIELDS=FDBK,AREA=VSFB,LENGTH=4  why did it f
-         CLI   VSFB+3,X'10'        no such record
-         BE    G0037
+         BE    G0035
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0006(2),=C'30'     permanent error
-         B     G0038
-G0037    DS    0H
-         DROP  8
-         L     8,BL0000            base locator
-         USING WSC0000,8
-         MVC   D0006(2),=C'23'     no such record
-         B     G0038
+         B     G0036
 G0035    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
-         MVC   D0006(2),=C'00'
+         MVC   D0006(2),=C'23'     no such record
          B     G0036
-G0038    DS    0H
+G0033    DS    0H
+         DROP  8
+         L     8,BL0000            base locator
+         USING WSC0000,8
+         MVC   D0006(2),=C'00'
+         B     G0034
+G0036    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0016
+         BE    L0022
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0016    DS    0H
-G0036    DS    0H
+L0022    DS    0H
+G0034    DS    0H
+         B     L0008
+L0007    DS    0H                  INVALID KEY
+         LTR   15,15               VSAM request succeeded?
+         BZ    G0037
+         SHOWCB RPL=FD000R,FIELDS=FDBK,AREA=VSFB,LENGTH=4  why did it f
+         CLI   VSFB+3,X'10'        no such record
+         BE    G0039
+         L     8,BL0000            base locator
+         USING WSC0000,8
+         MVC   D0006(2),=C'30'     permanent error
+         B     G0040
+G0039    DS    0H
+         DROP  8
+         L     8,BL0000            base locator
+         USING WSC0000,8
+         MVC   D0006(2),=C'23'     no such record
+         B     G0040
+G0037    DS    0H
+         DROP  8
+         L     8,BL0000            base locator
+         USING WSC0000,8
+         MVC   D0006(2),=C'00'
+         B     G0038
+G0040    DS    0H
+         DROP  8
+         CLI   FD000RA,X'00'       ever used?
+         BE    L0023
+         ENDREQ RPL=FD000R         the failed request is over
+         MVI   FD000RA,X'00'
+L0023    DS    0H
+G0038    DS    0H
+G0032    DS    0H
 T0017    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(17),S0008
@@ -556,8 +631,8 @@ T0017    DS    0H
          BALR  14,15
 L0008    DS    0H
          BALR  12,0                a new code block: the paragraph is l
-B0008    EQU   *
-         USING B0008,12
+B0009    EQU   *
+         USING B0009,12
 T0018    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(19),S0009
@@ -570,59 +645,64 @@ T0018    DS    0H
 T0019    DS    0H
 * CLOSE KSDS-FILE
          CLOSE (FD000)
+         CLI   FD000E,X'01'        a file with no records?
+         BNE   L0024
+         MVI   FD000E,X'00'
+         SR    15,15               it is closed, either way
+L0024    DS    0H
          LTR   15,15               VSAM request succeeded?
-         BZ    G0039
+         BZ    G0041
          MVC   D0006(2),=C'30'     permanent error
-         B     G0041
-G0039    DS    0H
+         B     G0043
+G0041    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0006(2),=C'00'
-         B     G0040
-G0041    DS    0H
+         B     G0042
+G0043    DS    0H
          DROP  8
 *  no phrase for this: the USE procedure
          L     14,X0001            what the exit cell holds
-         ST    14,SV0009           kept for the return
-         LA    15,R0009            return here
+         ST    14,SV0010           kept for the return
+         LA    15,R0010            return here
          ST    15,X0001            into the range's exit cell
          L     15,PA0000
          BR    15
-R0009    DS    0H
-         L     12,CB0008           this block's base again
-         L     15,SV0009           what the cell held before
+R0010    DS    0H
+         L     12,CB0009           this block's base again
+         L     15,SV0010           what the cell held before
          ST    15,X0001
-G0040    DS    0H
+G0042    DS    0H
 T0020    DS    0H
 * CLOSE RRDS-FILE
          CLOSE (FD001)
          LTR   15,15               VSAM request succeeded?
-         BZ    G0042
+         BZ    G0044
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0007(2),=C'30'     permanent error
-         B     G0044
-G0042    DS    0H
+         B     G0046
+G0044    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0007(2),=C'00'
-         B     G0043
-G0044    DS    0H
+         B     G0045
+G0046    DS    0H
          DROP  8
 *  no phrase for this: the USE procedure
          L     14,X0003            what the exit cell holds
-         ST    14,SV0010           kept for the return
-         LA    15,R0010            return here
+         ST    14,SV0011           kept for the return
+         LA    15,R0011            return here
          ST    15,X0003            into the range's exit cell
          L     15,PA0002
          BR    15
-R0010    DS    0H
-         L     12,CB0008           this block's base again
-         L     15,SV0010           what the cell held before
+R0011    DS    0H
+         L     12,CB0009           this block's base again
+         L     15,SV0011           what the cell held before
          ST    15,X0003
-G0043    DS    0H
+G0045    DS    0H
 T0021    DS    0H
 * STOP RUN
          L     15,VTERM            close anything the runtime opened
@@ -683,7 +763,8 @@ FD000RA  DC    F'0'                has carried a request
 FD000R   RPL   ACB=FD000,AREA=D0001,                                   X
                AREALEN=80,RECLEN=80,ARG=D0002,KEYLEN=10,OPTCD=(KEY,DIR,X
                KEQ,NUP,MVE)
-FD001    ACB   DDNAME=RRDSF01,MACRF=(KEY,DIR,OUT)  VSAM access method c
+FD000E   DC    X'00'               opened INPUT with no records
+FD001    ACB   DDNAME=RRDSF01,MACRF=(KEY,SEQ,DIR,OUT)  VSAM access meth
 FD001RA  DC    F'0'                has carried a request
 FD001R   RPL   ACB=FD001,AREA=D0005,                                   X
                AREALEN=80,RECLEN=80,ARG=D0008,OPTCD=(KEY,DIR,KEQ,UPD,  X
@@ -778,6 +859,7 @@ CB0005   DC    A(B0005)            a code block's base
 CB0006   DC    A(B0006)            a code block's base
 CB0007   DC    A(B0007)            a code block's base
 CB0008   DC    A(B0008)            a code block's base
+CB0009   DC    A(B0009)            a code block's base
 PA0000   DC    A(P0000)            K-ERR
 PA0002   DC    A(P0002)            R-ERR
 PA0004   DC    A(P0004)            MAIN
@@ -791,6 +873,7 @@ SV0007   DS    F                   a PERFORM site's saved exit cell
 SV0008   DS    F                   a PERFORM site's saved exit cell
 SV0009   DS    F                   a PERFORM site's saved exit cell
 SV0010   DS    F                   a PERFORM site's saved exit cell
+SV0011   DS    F                   a PERFORM site's saved exit cell
          LTORG
 * statement offsets, ascending, paired with source lines
 SPIELTB  DS    0F

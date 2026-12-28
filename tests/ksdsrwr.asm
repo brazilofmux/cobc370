@@ -41,6 +41,7 @@ T0000    DS    0H
          LTR   15,15
          BNZ   L0007               a MODCB that failed is an OPEN that
          MODCB RPL=FD000N,OPTCD=(SEQ)  insert sequentially: load mode
+         MVI   FD000G,X'01'        a load, no record in yet
          OPEN  (FD000)             VSAM ACB
          CH    15,VSFOUR           a warning?
          BNE   *+6
@@ -142,10 +143,35 @@ T0005    DS    0H
          LTR   15,15
          BNZ   L0012               a MODCB that failed is an OPEN that
          MODCB RPL=FD000N,OPTCD=(DIR)  insert by key
+         MVI   FD000G,X'00'        not a load
          OPEN  (FD000)             VSAM ACB
          CH    15,VSFOUR           a warning?
          BNE   *+6
          SR    15,15               then it opened
+         LTR   15,15
+         BNZ   L0013
+         SHOWCB ACB=FD000,OBJECT=DATA,FIELDS=ENDRBA,AREA=VSFB,LENGTH=4
+         ICM   0,15,VSFB           has it ever held a record?
+         BNZ   *+6
+         LTR   15,15
+         LA    15,0                the OPEN worked
+         BNZ   L0013
+         MODCB RPL=FD000R,OPTCD=(SEQ,NUP)
+         PUT   RPL=FD000R          load one record
+         CLOSE (FD000)
+         OPEN  (FD000)
+         MODCB RPL=FD000R,OPTCD=(SEQ,UPD)
+         GET   RPL=FD000R
+         ERASE RPL=FD000R          and take it out
+         MVI   FD000RA,X'01'       the RPL has carried a request
+         CLI   FD000RA,X'00'       ever used?
+         BE    L0014
+         ENDREQ RPL=FD000R
+         MVI   FD000RA,X'00'
+L0014    DS    0H
+         MODCB RPL=FD000R,OPTCD=(DIR,UPD,KEQ)
+         SR    15,15
+L0013    DS    0H
 L0012    DS    0H
          LTR   15,15               VSAM request succeeded?
          BZ    G0007
@@ -162,6 +188,9 @@ G0007    DS    0H
 G0009    DS    0H
          DROP  8
 G0008    DS    0H
+         BALR  12,0                a new code block: the paragraph is l
+B0002    EQU   *
+         USING B0002,12
 T0006    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(5),S0001
@@ -202,10 +231,10 @@ G0010    DS    0H
 G0013    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0013
+         BE    L0015
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0013    DS    0H
+L0015    DS    0H
 G0011    DS    0H
          B     L0002
 L0001    DS    0H                  INVALID KEY
@@ -233,10 +262,10 @@ G0014    DS    0H
 G0017    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0014
+         BE    L0016
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0014    DS    0H
+L0016    DS    0H
 G0015    DS    0H
 T0009    DS    0H
 * DISPLAY
@@ -249,9 +278,6 @@ T0009    DS    0H
          BALR  14,15
          DROP  8
 L0002    DS    0H
-         BALR  12,0                a new code block: the paragraph is l
-B0002    EQU   *
-         USING B0002,12
 T0010    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(13),S0004
@@ -268,10 +294,11 @@ T0011    DS    0H
 T0012    DS    0H
 * WRITE KR
          CLI   FD000RA,X'00'       ever used?
-         BE    L0015
+         BE    L0017
          ENDREQ RPL=FD000R         let go what a READ held
          MVI   FD000RA,X'00'
-L0015    DS    0H
+L0017    DS    0H
+L0018    DS    0H
          PUT   RPL=FD000N          VSAM insert by key
          MVI   FD000NA,X'01'       the RPL has carried a request
          LTR   15,15               stored?
@@ -314,13 +341,26 @@ G0018    DS    0H
 G0023    DS    0H
          DROP  8
          CLI   FD000NA,X'00'       ever used?
-         BE    L0016
+         BE    L0019
          ENDREQ RPL=FD000N         the failed request is over
          MVI   FD000NA,X'00'
-L0016    DS    0H
+L0019    DS    0H
 G0019    DS    0H
+         CLI   FD000G,X'01'        the load's first record?
+         BNE   L0004
+         MVI   FD000G,X'02'        it is in
          B     L0004
 L0003    DS    0H                  INVALID KEY
+         CLI   FD000G,X'02'        loading, in ascending order?
+         BNE   L0020
+         MVI   FD000G,X'00'        from here on, in any order
+         CLOSE (FD000)
+         MODCB ACB=FD000,MACRF=(KEY,SEQ,DIR,OUT,NRS)  what is in stays
+         MODCB RPL=FD000N,OPTCD=(DIR)  insert by key
+         OPEN  (FD000)
+         CH    15,VSFOUR
+         BNH   L0018               this record again
+L0020    DS    0H
          LTR   15,15               VSAM request succeeded?
          BZ    G0024
          SHOWCB RPL=FD000N,FIELDS=FDBK,AREA=VSFB,LENGTH=4  why did it f
@@ -361,10 +401,10 @@ G0024    DS    0H
 G0029    DS    0H
          DROP  8
          CLI   FD000NA,X'00'       ever used?
-         BE    L0017
+         BE    L0021
          ENDREQ RPL=FD000N         the failed request is over
          MVI   FD000NA,X'00'
-L0017    DS    0H
+L0021    DS    0H
 G0025    DS    0H
 T0013    DS    0H
 * DISPLAY
@@ -377,6 +417,9 @@ T0013    DS    0H
          BALR  14,15
          DROP  8
 L0004    DS    0H
+         BALR  12,0                a new code block: the paragraph is l
+B0003    EQU   *
+         USING B0003,12
 T0014    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(14),S0007
@@ -411,8 +454,8 @@ T0016    DS    0H
 * LOAD-P.
 P0001    DS    0H
          BALR  12,0                this paragraph's code base
-B0003    EQU   *
-         USING B0003,12
+B0004    EQU   *
+         USING B0004,12
 T0017    DS    0H
 * MOVE N -> KR-KEY
          L     8,BL0000            base locator
@@ -426,10 +469,11 @@ T0018    DS    0H
 T0019    DS    0H
 * WRITE KR
          CLI   FD000RA,X'00'       ever used?
-         BE    L0018
+         BE    L0022
          ENDREQ RPL=FD000R         let go what a READ held
          MVI   FD000RA,X'00'
-L0018    DS    0H
+L0022    DS    0H
+L0023    DS    0H
          PUT   RPL=FD000N          VSAM insert by key
          MVI   FD000NA,X'01'       the RPL has carried a request
          LTR   15,15               stored?
@@ -472,13 +516,26 @@ G0033    DS    0H
 G0038    DS    0H
          DROP  8
          CLI   FD000NA,X'00'       ever used?
-         BE    L0019
+         BE    L0024
          ENDREQ RPL=FD000N         the failed request is over
          MVI   FD000NA,X'00'
-L0019    DS    0H
+L0024    DS    0H
 G0034    DS    0H
+         CLI   FD000G,X'01'        the load's first record?
+         BNE   L0006
+         MVI   FD000G,X'02'        it is in
          B     L0006
 L0005    DS    0H                  INVALID KEY
+         CLI   FD000G,X'02'        loading, in ascending order?
+         BNE   L0025
+         MVI   FD000G,X'00'        from here on, in any order
+         CLOSE (FD000)
+         MODCB ACB=FD000,MACRF=(KEY,SEQ,DIR,OUT,NRS)  what is in stays
+         MODCB RPL=FD000N,OPTCD=(DIR)  insert by key
+         OPEN  (FD000)
+         CH    15,VSFOUR
+         BNH   L0023               this record again
+L0025    DS    0H
          LTR   15,15               VSAM request succeeded?
          BZ    G0039
          SHOWCB RPL=FD000N,FIELDS=FDBK,AREA=VSFB,LENGTH=4  why did it f
@@ -519,10 +576,10 @@ G0039    DS    0H
 G0044    DS    0H
          DROP  8
          CLI   FD000NA,X'00'       ever used?
-         BE    L0020
+         BE    L0026
          ENDREQ RPL=FD000N         the failed request is over
          MVI   FD000NA,X'00'
-L0020    DS    0H
+L0026    DS    0H
 G0040    DS    0H
 T0020    DS    0H
 * DISPLAY
@@ -597,6 +654,7 @@ FD000N   RPL   ACB=FD000,AREA=D0001,                                   X
                AREALEN=80,RECLEN=80,ARG=D0002,KEYLEN=10,OPTCD=(KEY,DIR,X
                KEQ,NUP,MVE)
 FD000S   DS    CL80                the record area, across a REWRITE's
+FD000G   DC    X'00'               how far a load is
 K0001    EQU   *-14                numeric constants, as long as used
          DC    PL2'10'
 K0002    EQU   *-14
@@ -682,6 +740,7 @@ CB0000   DC    A(B0000)            a code block's base
 CB0001   DC    A(B0001)            a code block's base
 CB0002   DC    A(B0002)            a code block's base
 CB0003   DC    A(B0003)            a code block's base
+CB0004   DC    A(B0004)            a code block's base
 PA0001   DC    A(P0001)            LOAD-P
 SV0001   DS    F                   a PERFORM site's saved exit cell
 SV0002   DS    F                   a PERFORM site's saved exit cell

@@ -83,7 +83,14 @@ SELECT file-name ASSIGN TO system-name
 
 **OPEN** works as for sequential files.  OUTPUT creates the file,
 emptying a REUSE cluster first.  I-O allows READ, WRITE, REWRITE and
-DELETE.  EXTEND is for sequential files only in the 1974 standard.
+DELETE.  EXTEND is for sequential files only in the 1974 standard.  A
+cluster that has never held a record opens INPUT or I-O as a file with
+no records: a sequential READ is AT END, and a READ by key or a START is
+INVALID KEY, status 23.
+
+An indexed file opened OUTPUT with ACCESS RANDOM or DYNAMIC takes its
+records in any order.  VSAM loads in key order only, so ascending keys
+are still the faster way.
 
 **READ** in sequential order takes `AT END`, and READ by key takes
 `INVALID KEY`.  Dynamic access uses READ NEXT for the first and READ
@@ -98,7 +105,8 @@ sequential access, a key that REWRITE would change, or no such record.
 A REWRITE or DELETE in sequential access acts on the record that the
 last READ returned.  With dynamic access, a WRITE, REWRITE or DELETE by
 key does not move the file's position: the next READ NEXT goes on from
-the last READ or START.
+the last READ or START.  After an OPEN or a START, that is the record
+found then, even if one is written before it in the meantime.
 
 ```
 START file-name [KEY IS {EQUAL TO | = | GREATER THAN | >
@@ -288,7 +296,10 @@ loaded, because VSAM does not maintain an index while the base is being
 created.  READ ... KEY IS and START ... KEY IS make the alternate key
 the key of reference, and READ NEXT then goes in its order.  A file the
 program opens I-O cannot be read by an alternate key: VSAM will not
-open a path over a base that is open for update in another way.
+open a path over a base that is open for update in another way.  A file
+with alternate keys is loaded in ascending order of its RECORD KEY,
+whatever its access mode, and must hold a record before it is opened
+I-O.
 
 ## ISAM
 

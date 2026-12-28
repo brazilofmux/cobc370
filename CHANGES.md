@@ -25,6 +25,16 @@ to the host compiler, which is what the port sweep checks.
   ACCESS DYNAMIC, the READ NEXT after a keyed REWRITE or DELETE took AT
   END with status 30. An update by key does not move the file's position,
   so READ NEXT now goes on from where it was, as the standard has it.
+- READ NEXT after an OPEN I-O or a START returns the record found then. It
+  returned one written before that record in the meantime.
+- **An indexed file opened OUTPUT with ACCESS RANDOM or DYNAMIC takes its
+  records in any order**, as the standard has it; a key lower than the
+  last was status 21. Not yet for a file with alternate keys.
+- **A VSAM file that has never held a record** opens INPUT, and I-O, as a
+  file with no records. OPEN INPUT gave status 30, and an indexed file
+  opened I-O refused every WRITE with status 30.
+- A sequential REWRITE that changes the key is status 21, as the manual
+  said, and the next READ goes on to the next record. Both gave 30.
 - **A WRITE beside a record just READ by key was refused** with status 30,
   under ACCESS RANDOM or DYNAMIC with the file opened I-O. It is written.
 - **A keyed READ, REWRITE or DELETE after a START NOT LESS THAN or GREATER

@@ -37,10 +37,24 @@ B0001    EQU   *
          USING B0001,12
 T0000    DS    0H
 * OPEN INPUT RRDS-FILE
+         MVI   FD000E,X'00'
          OPEN  (FD000)             VSAM ACB
          CH    15,VSFOUR           a warning?
          BNE   *+6
          SR    15,15               then it opened
+         LTR   15,15
+         BNZ   L0007
+         B     L0009
+L0007    DS    0H
+         SHOWCB ACB=FD000,FIELDS=ERROR,AREA=VSFB,LENGTH=4
+         LA    15,8
+         CLI   VSFB+3,160          only that it is empty?
+         BE    L0008
+         CLI   VSFB+3,110          or as later VSAMs say it?
+         BNE   L0009               no: the OPEN failed
+L0008    SR    15,15
+         MVI   FD000E,X'01'        a file with no records
+L0009    DS    0H
          LTR   15,15               VSAM request succeeded?
          BZ    G0001
          L     8,BL0000            base locator
@@ -70,7 +84,15 @@ T0002    DS    0H
          MVC   D0002(5),S0002      numeric literal as zoned digits
 T0003    DS    0H
 * READ RRDS-FILE
+         CLI   FD000E,X'01'        a file with no records?
+         BNE   L0010
+         MVC   D0003(2),=C'23'     FILE STATUS
+         B     G0004
+L0010    DS    0H
+         DROP  8
 *  the RELATIVE KEY into VSAM's search argument
+         L     8,BL0000            base locator
+         USING WSC0000,8
          PACK  PWK1(16),D0002(5)   zoned -> packed
          ZAP   DWK(8),PWK1(16)
          SRP   DWK(8),6,0          drop the digits past the picture
@@ -83,32 +105,32 @@ T0003    DS    0H
          LTR   15,15               got a record?
          BNZ   L0001
          LTR   15,15               VSAM request succeeded?
-         BZ    G0004
+         BZ    G0005
          SHOWCB RPL=FD000R,FIELDS=FDBK,AREA=VSFB,LENGTH=4  why did it f
          CLI   VSFB+3,X'10'        no such record
-         BE    G0006
+         BE    G0007
          MVC   D0003(2),=C'30'     permanent error
-         B     G0007
-G0006    DS    0H
+         B     G0008
+G0007    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0003(2),=C'23'     no such record
-         B     G0007
-G0004    DS    0H
+         B     G0008
+G0005    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0003(2),=C'00'
-         B     G0005
-G0007    DS    0H
+         B     G0006
+G0008    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0007
+         BE    L0011
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0007    DS    0H
-G0005    DS    0H
+L0011    DS    0H
+G0006    DS    0H
 *  and the number VSAM used back into the RELATIVE KEY
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -121,34 +143,35 @@ G0005    DS    0H
 L0001    DS    0H                  INVALID KEY
          DROP  8
          LTR   15,15               VSAM request succeeded?
-         BZ    G0008
+         BZ    G0009
          SHOWCB RPL=FD000R,FIELDS=FDBK,AREA=VSFB,LENGTH=4  why did it f
          CLI   VSFB+3,X'10'        no such record
-         BE    G0010
+         BE    G0011
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0003(2),=C'30'     permanent error
-         B     G0011
-G0010    DS    0H
+         B     G0012
+G0011    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0003(2),=C'23'     no such record
-         B     G0011
-G0008    DS    0H
+         B     G0012
+G0009    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0003(2),=C'00'
-         B     G0009
-G0011    DS    0H
+         B     G0010
+G0012    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0008
+         BE    L0012
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0008    DS    0H
-G0009    DS    0H
+L0012    DS    0H
+G0010    DS    0H
+G0004    DS    0H
 L0002    DS    0H
 T0004    DS    0H
 * MOVE RRDS-RECORD -> SEEN
@@ -170,7 +193,15 @@ T0006    DS    0H
          MVC   D0002(5),S0006      numeric literal as zoned digits
 T0007    DS    0H
 * READ RRDS-FILE
+         CLI   FD000E,X'01'        a file with no records?
+         BNE   L0013
+         MVC   D0003(2),=C'23'     FILE STATUS
+         B     G0013
+L0013    DS    0H
+         DROP  8
 *  the RELATIVE KEY into VSAM's search argument
+         L     8,BL0000            base locator
+         USING WSC0000,8
          PACK  PWK1(16),D0002(5)   zoned -> packed
          ZAP   DWK(8),PWK1(16)
          SRP   DWK(8),6,0          drop the digits past the picture
@@ -183,32 +214,32 @@ T0007    DS    0H
          LTR   15,15               got a record?
          BNZ   L0003
          LTR   15,15               VSAM request succeeded?
-         BZ    G0012
+         BZ    G0014
          SHOWCB RPL=FD000R,FIELDS=FDBK,AREA=VSFB,LENGTH=4  why did it f
          CLI   VSFB+3,X'10'        no such record
-         BE    G0014
+         BE    G0016
          MVC   D0003(2),=C'30'     permanent error
-         B     G0015
-G0014    DS    0H
+         B     G0017
+G0016    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0003(2),=C'23'     no such record
-         B     G0015
-G0012    DS    0H
+         B     G0017
+G0014    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0003(2),=C'00'
-         B     G0013
-G0015    DS    0H
+         B     G0015
+G0017    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0009
+         BE    L0014
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0009    DS    0H
-G0013    DS    0H
+L0014    DS    0H
+G0015    DS    0H
 *  and the number VSAM used back into the RELATIVE KEY
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -221,34 +252,35 @@ G0013    DS    0H
 L0003    DS    0H                  INVALID KEY
          DROP  8
          LTR   15,15               VSAM request succeeded?
-         BZ    G0016
+         BZ    G0018
          SHOWCB RPL=FD000R,FIELDS=FDBK,AREA=VSFB,LENGTH=4  why did it f
          CLI   VSFB+3,X'10'        no such record
-         BE    G0018
+         BE    G0020
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0003(2),=C'30'     permanent error
-         B     G0019
-G0018    DS    0H
+         B     G0021
+G0020    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0003(2),=C'23'     no such record
-         B     G0019
-G0016    DS    0H
+         B     G0021
+G0018    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0003(2),=C'00'
-         B     G0017
-G0019    DS    0H
+         B     G0019
+G0021    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0010
+         BE    L0015
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0010    DS    0H
-G0017    DS    0H
+L0015    DS    0H
+G0019    DS    0H
+G0013    DS    0H
 L0004    DS    0H
          BALR  12,0                a new code block: the paragraph is l
 B0002    EQU   *
@@ -273,7 +305,15 @@ T0010    DS    0H
          MVC   D0002(5),S0008      numeric literal as zoned digits
 T0011    DS    0H
 * READ RRDS-FILE
+         CLI   FD000E,X'01'        a file with no records?
+         BNE   L0016
+         MVC   D0003(2),=C'23'     FILE STATUS
+         B     G0022
+L0016    DS    0H
+         DROP  8
 *  the RELATIVE KEY into VSAM's search argument
+         L     8,BL0000            base locator
+         USING WSC0000,8
          PACK  PWK1(16),D0002(5)   zoned -> packed
          ZAP   DWK(8),PWK1(16)
          SRP   DWK(8),6,0          drop the digits past the picture
@@ -286,32 +326,32 @@ T0011    DS    0H
          LTR   15,15               got a record?
          BNZ   L0005
          LTR   15,15               VSAM request succeeded?
-         BZ    G0020
+         BZ    G0023
          SHOWCB RPL=FD000R,FIELDS=FDBK,AREA=VSFB,LENGTH=4  why did it f
          CLI   VSFB+3,X'10'        no such record
-         BE    G0022
+         BE    G0025
          MVC   D0003(2),=C'30'     permanent error
-         B     G0023
-G0022    DS    0H
+         B     G0026
+G0025    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0003(2),=C'23'     no such record
-         B     G0023
-G0020    DS    0H
+         B     G0026
+G0023    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0003(2),=C'00'
-         B     G0021
-G0023    DS    0H
+         B     G0024
+G0026    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0011
+         BE    L0017
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0011    DS    0H
-G0021    DS    0H
+L0017    DS    0H
+G0024    DS    0H
 *  and the number VSAM used back into the RELATIVE KEY
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -324,34 +364,35 @@ G0021    DS    0H
 L0005    DS    0H                  INVALID KEY
          DROP  8
          LTR   15,15               VSAM request succeeded?
-         BZ    G0024
+         BZ    G0027
          SHOWCB RPL=FD000R,FIELDS=FDBK,AREA=VSFB,LENGTH=4  why did it f
          CLI   VSFB+3,X'10'        no such record
-         BE    G0026
+         BE    G0029
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0003(2),=C'30'     permanent error
-         B     G0027
-G0026    DS    0H
+         B     G0030
+G0029    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0003(2),=C'23'     no such record
-         B     G0027
-G0024    DS    0H
+         B     G0030
+G0027    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0003(2),=C'00'
-         B     G0025
-G0027    DS    0H
+         B     G0028
+G0030    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0012
+         BE    L0018
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0012    DS    0H
-G0025    DS    0H
+L0018    DS    0H
+G0028    DS    0H
+G0022    DS    0H
 L0006    DS    0H
 T0012    DS    0H
 * DISPLAY
@@ -365,19 +406,24 @@ T0012    DS    0H
 T0013    DS    0H
 * CLOSE RRDS-FILE
          CLOSE (FD000)
+         CLI   FD000E,X'01'        a file with no records?
+         BNE   L0019
+         MVI   FD000E,X'00'
+         SR    15,15               it is closed, either way
+L0019    DS    0H
          LTR   15,15               VSAM request succeeded?
-         BZ    G0028
+         BZ    G0031
          MVC   D0003(2),=C'30'     permanent error
-         B     G0030
-G0028    DS    0H
+         B     G0033
+G0031    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0003(2),=C'00'
-         B     G0029
-G0030    DS    0H
+         B     G0032
+G0033    DS    0H
          DROP  8
-G0029    DS    0H
+G0032    DS    0H
 T0014    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(7),S0010
@@ -440,6 +486,7 @@ FD000R   RPL   ACB=FD000,AREA=D0001,                                   X
                AREALEN=80,RECLEN=80,ARG=FD000K,OPTCD=(KEY,DIR,KEQ,NUP, X
                MVE)
 FD000K   DS    F                   relative record number
+FD000E   DC    X'00'               opened INPUT with no records
 S0001    DC    CL7'OPEN   '        nonnumeric constants
 S0002    DC    CL5'00003'
 S0003    DC    CL7'REC 3  '

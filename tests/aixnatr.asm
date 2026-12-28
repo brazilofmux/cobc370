@@ -37,6 +37,7 @@ B0001    EQU   *
          USING B0001,12
 T0000    DS    0H
 * OPEN INPUT AIX-FILE
+         MVI   FD000E,X'00'
          OPEN  (FD000,,FD000P1,,FD000P2)  VSAM ACB and its paths
          MVI   FD000V,X'01'        paths open
          LA    1,FD000R
@@ -44,6 +45,19 @@ T0000    DS    0H
          CH    15,VSFOUR           a warning?
          BNE   *+6
          SR    15,15               then it opened
+         LTR   15,15
+         BNZ   L0012
+         B     L0014
+L0012    DS    0H
+         SHOWCB ACB=FD000,FIELDS=ERROR,AREA=VSFB,LENGTH=4
+         LA    15,8
+         CLI   VSFB+3,160          only that it is empty?
+         BE    L0013
+         CLI   VSFB+3,110          or as later VSAMs say it?
+         BNE   L0014               no: the OPEN failed
+L0013    SR    15,15
+         MVI   FD000E,X'01'        a file with no records
+L0014    DS    0H
          LTR   15,15               VSAM request succeeded?
          BZ    G0001
          L     8,BL0000            base locator
@@ -75,12 +89,20 @@ T0003    DS    0H
 * READ AIX-FILE
          LA    1,FD000Q1
          ST    1,FD000X            the key of reference
+         CLI   FD000E,X'01'        a file with no records?
+         BNE   L0015
+         MVC   D0007(2),=C'23'     FILE STATUS
+         B     G0004
+L0015    DS    0H
+         DROP  8
          MODCB RPL=FD000Q1,OPTCD=(DIR,NSP,KEQ)  by key
          LTR   15,15
-         BZ    G0004
+         BZ    G0005
+         L     8,BL0000            base locator
+         USING WSC0000,8
          MVC   D0007(2),=C'30'     could not set the request type
-         B     G0005
-G0004    DS    0H
+         B     G0004
+G0005    DS    0H
          DROP  8
          GET   RPL=FD000Q1         VSAM retrieval by key
          MVI   FD000Q1A,X'01'      the RPL has carried a request
@@ -115,10 +137,10 @@ G0010    DS    0H
          B     G0007
 G0009    DS    0H
          CLI   FD000Q1A,X'00'      ever used?
-         BE    L0012
+         BE    L0016
          ENDREQ RPL=FD000Q1        the failed request is over
          MVI   FD000Q1A,X'00'
-L0012    DS    0H
+L0016    DS    0H
 G0007    DS    0H
          B     L0002
 L0001    DS    0H                  INVALID KEY
@@ -151,12 +173,12 @@ G0015    DS    0H
          B     G0012
 G0014    DS    0H
          CLI   FD000Q1A,X'00'      ever used?
-         BE    L0013
+         BE    L0017
          ENDREQ RPL=FD000Q1        the failed request is over
          MVI   FD000Q1A,X'00'
-L0013    DS    0H
+L0017    DS    0H
 G0012    DS    0H
-G0005    DS    0H
+G0004    DS    0H
 T0004    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(6),S0003
@@ -164,6 +186,9 @@ T0004    DS    0H
          L     15,VDISP
          BALR  14,15
 L0002    DS    0H
+         BALR  12,0                a new code block: the paragraph is l
+B0002    EQU   *
+         USING B0002,12
 T0005    DS    0H
 * PERFORM SHOW
          L     14,X0002            what the exit cell holds
@@ -173,7 +198,7 @@ T0005    DS    0H
          L     15,PA0002
          BR    15
 R0001    DS    0H
-         L     12,CB0001           this block's base again
+         L     12,CB0002           this block's base again
          L     15,SV0001           what the cell held before
          ST    15,X0002
 T0006    DS    0H
@@ -182,10 +207,10 @@ T0006    DS    0H
          ZAP   DWK(8),WK0+15(1)
          CVB   2,DWK               repeat count
          ST    2,PT008
-L0016    DS    0H
+L0020    DS    0H
          L     2,PT008
          LTR   2,2
-         BNP   L0017
+         BNP   L0021
          L     14,X0001            what the exit cell holds
          ST    14,SV0002           kept for the return
          LA    15,R0002            return here
@@ -193,14 +218,14 @@ L0016    DS    0H
          L     15,PA0001
          BR    15
 R0002    DS    0H
-         L     12,CB0001           this block's base again
+         L     12,CB0002           this block's base again
          L     15,SV0002           what the cell held before
          ST    15,X0001
          L     2,PT008
          BCTR  2,0
          ST    2,PT008
-         B     L0016
-L0017    DS    0H
+         B     L0020
+L0021    DS    0H
 T0007    DS    0H
 * MOVE C300 -> AIX-CODE
          L     8,BL0000            base locator
@@ -210,12 +235,20 @@ T0008    DS    0H
 * READ AIX-FILE
          LA    1,FD000Q2
          ST    1,FD000X            the key of reference
+         CLI   FD000E,X'01'        a file with no records?
+         BNE   L0022
+         MVC   D0007(2),=C'23'     FILE STATUS
+         B     G0016
+L0022    DS    0H
+         DROP  8
          MODCB RPL=FD000Q2,OPTCD=(DIR,NSP,KEQ)  by key
          LTR   15,15
-         BZ    G0016
+         BZ    G0017
+         L     8,BL0000            base locator
+         USING WSC0000,8
          MVC   D0007(2),=C'30'     could not set the request type
-         B     G0017
-G0016    DS    0H
+         B     G0016
+G0017    DS    0H
          DROP  8
          GET   RPL=FD000Q2         VSAM retrieval by key
          MVI   FD000Q2A,X'01'      the RPL has carried a request
@@ -250,10 +283,10 @@ G0022    DS    0H
          B     G0019
 G0021    DS    0H
          CLI   FD000Q2A,X'00'      ever used?
-         BE    L0018
+         BE    L0023
          ENDREQ RPL=FD000Q2        the failed request is over
          MVI   FD000Q2A,X'00'
-L0018    DS    0H
+L0023    DS    0H
 G0019    DS    0H
          B     L0004
 L0003    DS    0H                  INVALID KEY
@@ -286,12 +319,12 @@ G0027    DS    0H
          B     G0024
 G0026    DS    0H
          CLI   FD000Q2A,X'00'      ever used?
-         BE    L0019
+         BE    L0024
          ENDREQ RPL=FD000Q2        the failed request is over
          MVI   FD000Q2A,X'00'
-L0019    DS    0H
+L0024    DS    0H
 G0024    DS    0H
-G0017    DS    0H
+G0016    DS    0H
 T0009    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(8),S0005
@@ -303,9 +336,6 @@ T0009    DS    0H
          BALR  14,15
          DROP  8
 L0004    DS    0H
-         BALR  12,0                a new code block: the paragraph is l
-B0002    EQU   *
-         USING B0002,12
 T0010    DS    0H
 * PERFORM SHOW
          L     14,X0002            what the exit cell holds
@@ -327,12 +357,20 @@ T0012    DS    0H
 * READ AIX-FILE
          LA    1,FD000Q2
          ST    1,FD000X            the key of reference
+         CLI   FD000E,X'01'        a file with no records?
+         BNE   L0027
+         MVC   D0007(2),=C'23'     FILE STATUS
+         B     G0028
+L0027    DS    0H
+         DROP  8
          MODCB RPL=FD000Q2,OPTCD=(DIR,NSP,KEQ)  by key
          LTR   15,15
-         BZ    G0028
+         BZ    G0029
+         L     8,BL0000            base locator
+         USING WSC0000,8
          MVC   D0007(2),=C'30'     could not set the request type
-         B     G0029
-G0028    DS    0H
+         B     G0028
+G0029    DS    0H
          DROP  8
          GET   RPL=FD000Q2         VSAM retrieval by key
          MVI   FD000Q2A,X'01'      the RPL has carried a request
@@ -367,10 +405,10 @@ G0034    DS    0H
          B     G0031
 G0033    DS    0H
          CLI   FD000Q2A,X'00'      ever used?
-         BE    L0022
+         BE    L0028
          ENDREQ RPL=FD000Q2        the failed request is over
          MVI   FD000Q2A,X'00'
-L0022    DS    0H
+L0028    DS    0H
 G0031    DS    0H
          B     L0006
 L0005    DS    0H                  INVALID KEY
@@ -403,12 +441,12 @@ G0039    DS    0H
          B     G0036
 G0038    DS    0H
          CLI   FD000Q2A,X'00'      ever used?
-         BE    L0023
+         BE    L0029
          ENDREQ RPL=FD000Q2        the failed request is over
          MVI   FD000Q2A,X'00'
-L0023    DS    0H
+L0029    DS    0H
 G0036    DS    0H
-G0029    DS    0H
+G0028    DS    0H
 T0013    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(8),S0007
@@ -420,6 +458,9 @@ T0013    DS    0H
          BALR  14,15
          DROP  8
 L0006    DS    0H
+         BALR  12,0                a new code block: the paragraph is l
+B0003    EQU   *
+         USING B0003,12
 T0014    DS    0H
 * MOVE DDD -> AIX-DEPT
          L     8,BL0000            base locator
@@ -429,12 +470,20 @@ T0015    DS    0H
 * READ AIX-FILE
          LA    1,FD000Q1
          ST    1,FD000X            the key of reference
+         CLI   FD000E,X'01'        a file with no records?
+         BNE   L0030
+         MVC   D0007(2),=C'23'     FILE STATUS
+         B     G0040
+L0030    DS    0H
+         DROP  8
          MODCB RPL=FD000Q1,OPTCD=(DIR,NSP,KEQ)  by key
          LTR   15,15
-         BZ    G0040
+         BZ    G0041
+         L     8,BL0000            base locator
+         USING WSC0000,8
          MVC   D0007(2),=C'30'     could not set the request type
-         B     G0041
-G0040    DS    0H
+         B     G0040
+G0041    DS    0H
          DROP  8
          GET   RPL=FD000Q1         VSAM retrieval by key
          MVI   FD000Q1A,X'01'      the RPL has carried a request
@@ -469,10 +518,10 @@ G0046    DS    0H
          B     G0043
 G0045    DS    0H
          CLI   FD000Q1A,X'00'      ever used?
-         BE    L0024
+         BE    L0031
          ENDREQ RPL=FD000Q1        the failed request is over
          MVI   FD000Q1A,X'00'
-L0024    DS    0H
+L0031    DS    0H
 G0043    DS    0H
          B     L0008
 L0007    DS    0H                  INVALID KEY
@@ -505,12 +554,12 @@ G0051    DS    0H
          B     G0048
 G0050    DS    0H
          CLI   FD000Q1A,X'00'      ever used?
-         BE    L0025
+         BE    L0032
          ENDREQ RPL=FD000Q1        the failed request is over
          MVI   FD000Q1A,X'00'
-L0025    DS    0H
+L0032    DS    0H
 G0048    DS    0H
-G0041    DS    0H
+G0040    DS    0H
 T0016    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(7),S0009
@@ -522,18 +571,20 @@ T0016    DS    0H
          BALR  14,15
          DROP  8
 L0008    DS    0H
-         BALR  12,0                a new code block: the paragraph is l
-B0003    EQU   *
-         USING B0003,12
 T0017    DS    0H
 * CLOSE AIX-FILE
          CLI   FD000V,X'01'        paths open?
-         BNE   L0026
+         BNE   L0033
          CLOSE (FD000,,FD000P1,,FD000P2)  the base and its paths
-         B     L0027
-L0026    DS    0H
+         B     L0034
+L0033    DS    0H
          CLOSE (FD000)
-L0027    DS    0H
+L0034    DS    0H
+         CLI   FD000E,X'01'        a file with no records?
+         BNE   L0035
+         MVI   FD000E,X'00'
+         SR    15,15               it is closed, either way
+L0035    DS    0H
          LTR   15,15               VSAM request succeeded?
          BZ    G0052
          L     8,BL0000            base locator
@@ -572,15 +623,23 @@ B0004    EQU   *
          USING B0004,12
 T0020    DS    0H
 * READ AIX-FILE
+         CLI   FD000E,X'01'        a file with no records?
+         BNE   L0036
+         L     8,BL0000            base locator
+         USING WSC0000,8
+         MVC   D0007(2),=C'10'     FILE STATUS
+         B     G0055
+L0036    DS    0H
+         DROP  8
          L     1,FD000X            the key of reference's RPL
          MODCB RPL=(1),OPTCD=(SEQ)  next
          LTR   15,15
-         BZ    G0055
+         BZ    G0056
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0007(2),=C'30'     could not set the request type
-         B     G0056
-G0055    DS    0H
+         B     G0055
+G0056    DS    0H
          DROP  8
          L     1,FD000X            the key of reference's RPL
          GET   RPL=(1)             VSAM sequential retrieval
@@ -623,10 +682,10 @@ G0060    DS    0H
          LR    3,2
          SH    3,VSFOUR            its flag
          CLI   0(3),X'00'          ever used?
-         BE    L0028
+         BE    L0037
          ENDREQ RPL=(2)            the failed request is over
          MVI   0(3),X'00'
-L0028    DS    0H
+L0037    DS    0H
 G0058    DS    0H
          B     L0010
 L0009    DS    0H                  AT END
@@ -664,12 +723,12 @@ G0065    DS    0H
          LR    3,2
          SH    3,VSFOUR            its flag
          CLI   0(3),X'00'          ever used?
-         BE    L0029
+         BE    L0038
          ENDREQ RPL=(2)            the failed request is over
          MVI   0(3),X'00'
-L0029    DS    0H
+L0038    DS    0H
 G0063    DS    0H
-G0056    DS    0H
+G0055    DS    0H
 T0021    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(7),S0011
@@ -799,6 +858,7 @@ FD000Q2   RPL   ACB=FD000P2,AREA=D0001,                                X
                KEQ,NUP,MVE)
 FD000X   DC    A(FD000R)           the key of reference's RPL
 FD000V   DC    X'00'               the paths are open
+FD000E   DC    X'00'               opened INPUT with no records
 K0001    EQU   *-15                numeric constants, as long as used
          DC    PL1'6'
 S0001    DC    CL11'OPEN INPUT '   nonnumeric constants

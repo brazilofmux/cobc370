@@ -55,10 +55,24 @@ T0002    DS    0H
          BALR  14,15
 T0003    DS    0H
 * OPEN INPUT KSDS-FILE
+         MVI   FD000E,X'00'
          OPEN  (FD000)             VSAM ACB
          CH    15,VSFOUR           a warning?
          BNE   *+6
          SR    15,15               then it opened
+         LTR   15,15
+         BNZ   L0008
+         B     L0010
+L0008    DS    0H
+         SHOWCB ACB=FD000,FIELDS=ERROR,AREA=VSFB,LENGTH=4
+         LA    15,8
+         CLI   VSFB+3,160          only that it is empty?
+         BE    L0009
+         CLI   VSFB+3,110          or as later VSAMs say it?
+         BNE   L0010               no: the OPEN failed
+L0009    SR    15,15
+         MVI   FD000E,X'01'        a file with no records
+L0010    DS    0H
          LTR   15,15               VSAM request succeeded?
          BZ    G0001
          L     8,BL0000            base locator
@@ -141,6 +155,11 @@ B0003    EQU   *
 T0010    DS    0H
 * CLOSE KSDS-FILE
          CLOSE (FD000)
+         CLI   FD000E,X'01'        a file with no records?
+         BNE   L0017
+         MVI   FD000E,X'00'
+         SR    15,15               it is closed, either way
+L0017    DS    0H
          LTR   15,15               VSAM request succeeded?
          BZ    G0004
          L     8,BL0000            base locator
@@ -181,12 +200,20 @@ T0013    DS    0H
          MVC   D0007(1),S0008      literal move, space padded
 T0014    DS    0H
 * READ KSDS-FILE
+         CLI   FD000E,X'01'        a file with no records?
+         BNE   L0018
+         MVC   D0004(2),=C'23'     FILE STATUS
+         B     G0007
+L0018    DS    0H
+         DROP  8
          MODCB RPL=FD000R,OPTCD=(DIR,NSP,KEQ)  by key
          LTR   15,15
-         BZ    G0007
+         BZ    G0008
+         L     8,BL0000            base locator
+         USING WSC0000,8
          MVC   D0004(2),=C'30'     could not set the request type
-         B     G0008
-G0007    DS    0H
+         B     G0007
+G0008    DS    0H
          DROP  8
          GET   RPL=FD000R          VSAM retrieval by key
          MVI   FD000RA,X'01'       the RPL has carried a request
@@ -216,10 +243,10 @@ G0009    DS    0H
 G0012    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0014
+         BE    L0019
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0014    DS    0H
+L0019    DS    0H
 G0010    DS    0H
          B     L0002
 L0001    DS    0H                  INVALID KEY
@@ -247,12 +274,12 @@ G0013    DS    0H
 G0016    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0015
+         BE    L0020
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0015    DS    0H
+L0020    DS    0H
 G0014    DS    0H
-G0008    DS    0H
+G0007    DS    0H
 T0015    DS    0H
 * MOVE Y -> MISSING-SWITCH
          L     8,BL0000            base locator
@@ -335,16 +362,16 @@ T0024    DS    0H
          MVC   D0005(1),S0008      literal move, space padded
 T0025    DS    0H
 * PERFORM 104-NEXT THRU 105-EXIT
-L0018    DS    0H
+L0023    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0005(1),S0009      alphanumeric compare
-         BE    L0019
+         BE    L0024
          PACK  WK0+11(5),D0009(8)  zoned -> packed
          ZAP   WK1+15(1),K0002+15(1)  literal
          CP    WK0+11(5),WK1+15(1)  numeric compare
-         BH    L0019
+         BH    L0024
          L     14,X0008            what the exit cell holds
          ST    14,SV0005           kept for the return
          LA    15,R0005            return here
@@ -356,8 +383,8 @@ R0005    DS    0H
          DROP  8
          L     15,SV0005           what the cell held before
          ST    15,X0008
-         B     L0018
-L0019    DS    0H
+         B     L0023
+L0024    DS    0H
 T0026    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(1),S0003
@@ -382,14 +409,22 @@ B0008    EQU   *
          USING B0008,12
 T0028    DS    0H
 * READ KSDS-FILE
+         CLI   FD000E,X'01'        a file with no records?
+         BNE   L0025
+         L     8,BL0000            base locator
+         USING WSC0000,8
+         MVC   D0004(2),=C'10'     FILE STATUS
+         B     G0017
+L0025    DS    0H
+         DROP  8
          MODCB RPL=FD000R,OPTCD=(SEQ)  next
          LTR   15,15
-         BZ    G0017
+         BZ    G0018
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0004(2),=C'30'     could not set the request type
-         B     G0018
-G0017    DS    0H
+         B     G0017
+G0018    DS    0H
          DROP  8
          GET   RPL=FD000R          VSAM sequential retrieval
          MVI   FD000RA,X'01'       the RPL has carried a request
@@ -419,10 +454,10 @@ G0019    DS    0H
 G0022    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0020
+         BE    L0026
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0020    DS    0H
+L0026    DS    0H
 G0020    DS    0H
          B     L0006
 L0005    DS    0H                  AT END
@@ -450,12 +485,12 @@ G0023    DS    0H
 G0026    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0021
+         BE    L0027
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0021    DS    0H
+L0027    DS    0H
 G0024    DS    0H
-G0018    DS    0H
+G0017    DS    0H
 T0029    DS    0H
 * MOVE Y -> END-OF-FILE-SWITCH
          L     8,BL0000            base locator
@@ -559,6 +594,7 @@ FD000RA  DC    F'0'                has carried a request
 FD000R   RPL   ACB=FD000,AREA=D0001,                                   X
                AREALEN=80,RECLEN=80,ARG=D0002,KEYLEN=10,OPTCD=(KEY,SEQ,X
                KEQ,NUP,MVE)
+FD000E   DC    X'00'               opened INPUT with no records
 K0001    EQU   *-15                numeric constants, as long as used
          DC    PL1'0'
 K0002    EQU   *-15
