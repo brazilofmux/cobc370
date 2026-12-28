@@ -63,7 +63,7 @@ carries several reports, to be separated later.
 
 Each report has two special registers.  **PAGE-COUNTER** is the page
 number, from 1.  **LINE-COUNTER** is the line last printed on the
-page.  When a file has several reports, they are qualified as
+page, or, as a SOURCE, the line the item is on.  When a file has several reports, they are qualified as
 `PAGE-COUNTER IN report-name`.  A program may read them, and may set
 PAGE-COUNTER.
 

@@ -179,11 +179,12 @@ COBCON   DS    0D                  constants, work areas, out-of-line c
 RG000    ST    14,RGS000           save the return
          LA    2,1                 LINE n
          ST    2,RTGT
+         L     8,BL0000            base locator
+         USING WSC0000,8
+         ST    2,D0007             LINE-COUNTER
          MVI   RBUF+1,C' '
          MVC   RBUF+2(133),RBUF+1  blank the line
          MVC   RBUF+1(6),S0004     COLUMN literal
-         L     8,BL0000            base locator
-         USING WSC0000,8
          L     2,D0010
          CVD   2,DWK               binary -> packed
          ZAP   PWK1(16),DWK(8)
@@ -242,6 +243,7 @@ L0016    DS    0H
          LA    2,1(2)              yes: the line after it
 L0017    DS    0H
          ST    2,RTGT
+         ST    2,D0007             LINE-COUNTER
          MVI   RBUF+1,C' '
          MVC   RBUF+2(133),RBUF+1  blank the line
          MVC   D0013(10),D0002     alphanumeric move
@@ -886,7 +888,10 @@ COBW005  MVI   0(11),C'1'          the blank line ejects
          LA    6,1
 COBW010  CR    7,6                 a target behind the paper?
          BH    COBW012
-         LA    7,1(0,6)            then the next line
+         BL    COBW011
+         MVI   0(5),C'+'           LINE PLUS 0: over the line just prin
+         B     COBW020
+COBW011  LA    7,1(0,6)            then the next line
 COBW012  LA    8,1(0,6)
          CR    8,7                 already at the line before the targe
          BNL   COBW020

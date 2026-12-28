@@ -150,10 +150,11 @@ COBCON   DS    0D                  constants, work areas, out-of-line c
 RG000    ST    14,RGS000           save the return
          LA    2,1                 LINE n
          ST    2,RTGT
-         MVI   RBUF+1,C' '
-         MVC   RBUF+2(133),RBUF+1  blank the line
          L     8,BL0000            base locator
          USING WSC0000,8
+         ST    2,D0006             LINE-COUNTER
+         MVI   RBUF+1,C' '
+         MVC   RBUF+2(133),RBUF+1  blank the line
          MVC   D0009(16),D0001     alphanumeric move
          DROP  8
          L     8,BL0000            base locator
@@ -169,6 +170,7 @@ RG000    ST    14,RGS000           save the return
          L     2,D0006             LINE-COUNTER
          LA    2,2(2)              LINE PLUS n
          ST    2,RTGT
+         ST    2,D0006             LINE-COUNTER
          MVI   RBUF+1,C' '
          MVC   RBUF+2(133),RBUF+1  blank the line
          MVC   RBUF+1(3),S0002     COLUMN literal
@@ -222,6 +224,7 @@ L0009    DS    0H
          LA    2,1(2)              yes: the line after it
 L0010    DS    0H
          ST    2,RTGT
+         ST    2,D0006             LINE-COUNTER
          MVI   RBUF+1,C' '
          MVC   RBUF+2(133),RBUF+1  blank the line
          L     2,D0002
@@ -885,7 +888,10 @@ COBW005  MVI   0(11),C'1'          the blank line ejects
          LA    6,1
 COBW010  CR    7,6                 a target behind the paper?
          BH    COBW012
-         LA    7,1(0,6)            then the next line
+         BL    COBW011
+         MVI   0(5),C'+'           LINE PLUS 0: over the line just prin
+         B     COBW020
+COBW011  LA    7,1(0,6)            then the next line
 COBW012  LA    8,1(0,6)
          CR    8,7                 already at the line before the targe
          BNL   COBW020

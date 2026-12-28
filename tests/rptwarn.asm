@@ -452,12 +452,13 @@ COBCON   DS    0D                  constants, work areas, out-of-line c
 RG000    ST    14,RGS000           save the return
          LA    2,2                 LINE n
          ST    2,RTGT
+         L     8,BL0000            base locator
+         USING WSC0000,8
+         ST    2,D0008             LINE-COUNTER
          MVI   RBUF+1,C' '
          MVC   RBUF+2(133),RBUF+1  blank the line
          MVC   RBUF+40(12),S0006   COLUMN literal
          MVC   RBUF+20(4),S0007    COLUMN literal
-         L     8,BL0000            base locator
-         USING WSC0000,8
          L     2,D0009
          CVD   2,DWK               binary -> packed
          ZAP   PWK1(16),DWK(8)
@@ -478,6 +479,7 @@ RG000    ST    14,RGS000           save the return
          L     2,D0008             LINE-COUNTER
          LA    2,1(2)              LINE PLUS n
          ST    2,RTGT
+         ST    2,D0008             LINE-COUNTER
          MVI   RBUF+1,C' '
          MVC   RBUF+2(133),RBUF+1  blank the line
          MVC   RBUF+1(3),S0008     COLUMN literal
@@ -531,6 +533,7 @@ L0029    DS    0H
          LA    2,1(2)              yes: the line after it
 L0030    DS    0H
          ST    2,RTGT
+         ST    2,D0008             LINE-COUNTER
          MVI   RBUF+1,C' '
          MVC   RBUF+2(133),RBUF+1  blank the line
          MVC   D0017(3),D0002      zoned to zoned, same picture
@@ -557,6 +560,7 @@ L0030    DS    0H
          L     2,D0008             LINE-COUNTER
          LA    2,1(2)              LINE PLUS n
          ST    2,RTGT
+         ST    2,D0008             LINE-COUNTER
          MVI   RBUF+1,C' '
          MVC   RBUF+2(133),RBUF+1  blank the line
          MVC   RBUF+8(9),S0010     COLUMN literal
@@ -610,6 +614,7 @@ L0033    DS    0H
          LA    2,1(2)              yes: the line after it
 L0034    DS    0H
          ST    2,RTGT
+         ST    2,D0008             LINE-COUNTER
          MVI   RBUF+1,C' '
          MVC   RBUF+2(133),RBUF+1  blank the line
          MVC   D0021(3),D0002      zoned to zoned, same picture
@@ -650,12 +655,16 @@ RG003    ST    14,RGS003           save the return
 L0035    DS    0H
          LA    2,10                LINE n
          ST    2,RTGT
+         L     8,BL0000            base locator
+         USING WSC0000,8
+         ST    2,D0008             LINE-COUNTER
          MVI   RBUF+1,C' '
          MVC   RBUF+2(133),RBUF+1  blank the line
          MVC   RBUF+1(13),S0012    COLUMN literal
          LA    1,RGP003
          L     15,VWRL
          BALR  14,15
+         DROP  8
          MVI   RBODY000,X'01'      a body group is on this page
          MVI   RSUPPR,X'00'
          L     14,RGS003
@@ -664,12 +673,16 @@ L0035    DS    0H
 RG004    ST    14,RGS004           save the return
          LA    2,13                LINE n
          ST    2,RTGT
+         L     8,BL0000            base locator
+         USING WSC0000,8
+         ST    2,D0008             LINE-COUNTER
          MVI   RBUF+1,C' '
          MVC   RBUF+2(133),RBUF+1  blank the line
          MVC   RBUF+1(3),S0013     COLUMN literal
          LA    1,RGP004
          L     15,VWRL
          BALR  14,15
+         DROP  8
          MVI   RSUPPR,X'00'
          L     14,RGS004
          BR    14
@@ -1395,7 +1408,10 @@ COBW005  MVI   0(11),C'1'          the blank line ejects
          LA    6,1
 COBW010  CR    7,6                 a target behind the paper?
          BH    COBW012
-         LA    7,1(0,6)            then the next line
+         BL    COBW011
+         MVI   0(5),C'+'           LINE PLUS 0: over the line just prin
+         B     COBW020
+COBW011  LA    7,1(0,6)            then the next line
 COBW012  LA    8,1(0,6)
          CR    8,7                 already at the line before the targe
          BNL   COBW020

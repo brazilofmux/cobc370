@@ -11275,7 +11275,10 @@ static void emit_runtime(void)
     asm_line("", "LA", "6,1", "");
     asm_line("COBW010", "CR", "7,6", "a target behind the paper?");
     asm_line("", "BH", "COBW012", "");
-    asm_line("", "LA", "7,1(0,6)", "then the next line");
+    asm_line("", "BL", "COBW011", "");
+    asm_line("", "MVI", "0(5),C'+'", "LINE PLUS 0: over the line just printed");
+    asm_line("", "B", "COBW020", "");
+    asm_line("COBW011", "LA", "7,1(0,6)", "then the next line");
     asm_line("COBW012", "LA", "8,1(0,6)", "");
     asm_line("", "CR", "8,7", "already at the line before the target?");
     asm_line("", "BNL", "COBW020", "");
@@ -12409,6 +12412,8 @@ static void emit_report_line(int gi, const RLine *l)
     const Report *rp = &reports[g->report];
     int off = rp->has_code ? 3 : 1;             /* where column 1 is */
     asm_line("", "ST", "2,RTGT", "");
+    /* VIII 2.4.5(6): as the line is presented, its own number. */
+    snprintf(b, sizeof b, "2,%s", rw_counter(rp, 0)); asm_line("", "ST", b, "LINE-COUNTER");
     asm_line("", "MVI", "RBUF+1,C' '", "");
     asm_line("", "MVC", "RBUF+2(133),RBUF+1", "blank the line");
     if (rp->has_code) {
@@ -12462,6 +12467,48 @@ static void emit_report_line(int gi, const RLine *l)
     reset_bases();
 }
 
+/* Exchange the control items and their saved copies: a USE procedure for a
+ * CONTROL or REPORT FOOTING sees the values from before the break, VIII
+ * 2.21.4(13)a-b, and nothing else does. Undone in the other order, since
+ * one control may be part of another. */
+static void emit_swap_controls(const Report *rp, int undo)
+{
+    char b[160], fo[64], fc[64], go[64], gc[64];
+    asm_comment(undo ? "  and their own values back" : "  the controls as they were before the break");
+    for (int i = 1; i <= rp->nctl; i++) {
+        int k = undo ? rp->nctl + 1 - i : i;
+        if (rp->ctl_sym[k] < 0) continue;                       /* FINAL */
+        const Sym *o = syms[rp->ctl_sym[k]], *c = syms[rp->ctl_clone[k]];
+        need_sym_base(o); need_sym_base(c);
+        field_ref_m(o, NULL, FR_SS_LEN, o->bytes, 6, fo, sizeof fo);
+        field_ref_m(c, NULL, FR_SS_LEN, c->bytes, 6, fc, sizeof fc);
+        field_ref_m(o, NULL, FR_SS_NOLEN, o->bytes, 7, go, sizeof go);
+        field_ref_m(c, NULL, FR_SS_NOLEN, c->bytes, 7, gc, sizeof gc);
+        snprintf(b, sizeof b, "%s,%s", fo, gc); asm_line("", "XC", b, o->name);
+        snprintf(b, sizeof b, "%s,%s", fc, go); asm_line("", "XC", b, "");
+        snprintf(b, sizeof b, "%s,%s", fo, gc); asm_line("", "XC", b, "");
+    }
+    reset_bases();
+}
+
+/* The USE BEFORE REPORTING procedure of a group, if it has one. */
+static int emit_group_use(int gi)
+{
+    static int nret = 9000;     /* return labels R9001..., apart from the statement ones */
+    const RGroup *g = &rgroups[gi];
+    const Report *rp = &reports[g->report];
+    for (int d = 0; d < ndecl; d++) {
+        if (decls[d].group != gi) continue;
+        int prior = rp->nctl && (g->type == RG_CONTROL_FOOTING || g->type == RG_REPORT_FOOTING);
+        asm_comment(" USE BEFORE REPORTING");
+        if (prior) emit_swap_controls(rp, 0);
+        gen_call_range(decls[d].sect, section_end(decls[d].sect), &nret);
+        if (prior) emit_swap_controls(rp, 1);
+        return 1;
+    }
+    return 0;
+}
+
 /* Render one report group, by the presentation rules of VIII 2.5.5. The
  * group's TYPE and the shape of its LINE sequence pick a row of the tables,
  * and the renderer carries exactly that row's rules:
@@ -12481,8 +12528,6 @@ static void emit_report_line(int gi, const RLine *l)
  *     page, else from FOOTING; NEXT PAGE is the caller's business.
  * Later lines follow the previous one. COBWRL leaves LINE-COUNTER at each
  * line printed. */
-static int rw_use_nret = 9000;     /* return labels R9001..., apart from the statement ones */
-
 static void emit_report_group(int gi)
 {
     char b[160], lab[16], lfit[16], l2[16], l3[16];
@@ -12499,10 +12544,7 @@ static void emit_report_group(int gi)
      * (11)b-c. A suppressed group presents nothing, moves no paper and
      * leaves LINE-COUNTER alone; its footing's resets still follow. */
     char lsup[16]; lsup[0] = 0;
-    for (int d = 0; d < ndecl; d++) {
-        if (decls[d].group != gi) continue;
-        asm_comment(" USE BEFORE REPORTING");
-        gen_call_range(decls[d].sect, section_end(decls[d].sect), &rw_use_nret);
+    if (emit_group_use(gi)) {
         snprintf(lsup, sizeof lsup, "L%04d", ++genlabel);
         asm_line("", "CLI", "RSUPPR,X'01'", "SUPPRESS PRINTING?");
         asm_line("", "BE", lsup, "");
@@ -12514,6 +12556,11 @@ static void emit_report_group(int gi)
         return;
     }
     const RLine *first = &rlines[g->first_line];
+    if (g->type == RG_REPORT_FOOTING && first->next_page) {
+        snprintf(b, sizeof b, "14,%s", rp->lbl_ejc);
+        asm_line("", "BAL", b, "REPORT FOOTING on a page by itself"); reload_block();
+        reset_bases();
+    }
     int limit = g->type == RG_CONTROL_FOOTING ? rp->footing : rp->last_detail;
     int sum = 0;
     for (int k = g->first_line; k < g->first_line + g->nline; k++) sum += rlines[k].n;
@@ -14121,11 +14168,6 @@ static void generate(void)
                 asm_line("", "BAL", b, "PAGE FOOTING, the last group of the page"); reload_block();
             }
             if (rp->rf_group >= 0) {
-                const RGroup *rf = &rgroups[rp->rf_group];
-                if (rf->nline > 0 && rlines[rf->first_line].next_page) {
-                    snprintf(b, sizeof b, "14,%s", rp->lbl_ejc);
-                    asm_line("", "BAL", b, "REPORT FOOTING on a page by itself"); reload_block();
-                }
                 snprintf(b, sizeof b, "14,RG%03d", rp->rf_group);
                 asm_line("", "BAL", b, "REPORT FOOTING"); reload_block();
             }
@@ -14156,8 +14198,13 @@ static void generate(void)
                 snprintf(b, sizeof b, "14,RG%03d", rp->rh_group);
                 asm_line("", "BAL", b, "REPORT HEADING"); reload_block();
                 if (rgroups[rp->rh_group].ng_kind == NG_PAGE) {
+                    char lno[16]; snprintf(lno, sizeof lno, "L%04d", ++genlabel);
+                    snprintf(b, sizeof b, "%s,X'00'", rp->lbl_rh);
+                    asm_line("", "CLI", b, "was it presented?");
+                    asm_line("", "BE", lno, "no: suppressed");
                     snprintf(b, sizeof b, "14,%s", rp->lbl_ejc);
                     asm_line("", "BAL", b, "it had the first page to itself"); reload_block();
+                    asm_line(lno, "DS", "0H", "");
                 }
             }
             if (rp->ph_group >= 0) {
@@ -14195,6 +14242,16 @@ static void generate(void)
                 snprintf(b, sizeof b, "14,RG%03d", gi);
                 asm_line("", "BAL", b, ""); reload_block();
                 reset_bases();
+            } else {
+                /* VIII 2.21.4(11)b: the one DETAIL's USE procedure is
+                 * executed all the same; nothing is presented. */
+                int ndet = 0, det = -1;
+                for (int k = 0; k < nrgroup; k++)
+                    if (rgroups[k].report == rp - reports && rgroups[k].type == RG_DETAIL) { ndet++; det = k; }
+                if (ndet == 1 && emit_group_use(det)) {
+                    asm_line("", "MVI", "RSUPPR,X'00'", "");
+                    reset_bases();
+                }
             }
             break;
         }

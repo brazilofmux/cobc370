@@ -73,12 +73,15 @@ T0003    DS    0H
          MVI   RFGEN000,X'01'
          BAL   14,RG000            REPORT HEADING
          L     12,CB0001           this block's base again
+         CLI   RRH000,X'00'        was it presented?
+         BE    L0004               no: suppressed
          BAL   14,REJC000          it had the first page to itself
          L     12,CB0001           this block's base again
+L0004    DS    0H
          BAL   14,RG001            the first page heading
          L     12,CB0001           this block's base again
 L0003    DS    0H
-L0004    DS    0H
+L0005    DS    0H
          BAL   14,RG002
          L     12,CB0001           this block's base again
 T0004    DS    0H
@@ -102,16 +105,19 @@ T0006    DS    0H
 * GENERATE NORMAL
          DROP  8
          CLI   RFGEN000,X'00'      the first GENERATE?
-         BNE   L0007
+         BNE   L0008
          MVI   RFGEN000,X'01'
          BAL   14,RG000            REPORT HEADING
          L     12,CB0001           this block's base again
+         CLI   RRH000,X'00'        was it presented?
+         BE    L0009               no: suppressed
          BAL   14,REJC000          it had the first page to itself
          L     12,CB0001           this block's base again
+L0009    DS    0H
          BAL   14,RG001            the first page heading
          L     12,CB0001           this block's base again
-L0007    DS    0H
 L0008    DS    0H
+L0010    DS    0H
          BAL   14,RG002
          L     12,CB0001           this block's base again
 T0007    DS    0H
@@ -135,16 +141,19 @@ T0009    DS    0H
 * GENERATE FORCED
          DROP  8
          CLI   RFGEN000,X'00'      the first GENERATE?
-         BNE   L0011
+         BNE   L0013
          MVI   RFGEN000,X'01'
          BAL   14,RG000            REPORT HEADING
          L     12,CB0001           this block's base again
+         CLI   RRH000,X'00'        was it presented?
+         BE    L0014               no: suppressed
          BAL   14,REJC000          it had the first page to itself
          L     12,CB0001           this block's base again
+L0014    DS    0H
          BAL   14,RG001            the first page heading
          L     12,CB0001           this block's base again
-L0011    DS    0H
-L0012    DS    0H
+L0013    DS    0H
+L0015    DS    0H
          BAL   14,RG003
          L     12,CB0001           this block's base again
 T0010    DS    0H
@@ -168,16 +177,19 @@ T0012    DS    0H
 * GENERATE FORCED
          DROP  8
          CLI   RFGEN000,X'00'      the first GENERATE?
-         BNE   L0015
+         BNE   L0018
          MVI   RFGEN000,X'01'
          BAL   14,RG000            REPORT HEADING
          L     12,CB0001           this block's base again
+         CLI   RRH000,X'00'        was it presented?
+         BE    L0019               no: suppressed
          BAL   14,REJC000          it had the first page to itself
          L     12,CB0001           this block's base again
+L0019    DS    0H
          BAL   14,RG001            the first page heading
          L     12,CB0001           this block's base again
-L0015    DS    0H
-L0016    DS    0H
+L0018    DS    0H
+L0020    DS    0H
          BAL   14,RG003
          L     12,CB0001           this block's base again
 T0013    DS    0H
@@ -201,16 +213,19 @@ T0015    DS    0H
 * GENERATE NORMAL
          DROP  8
          CLI   RFGEN000,X'00'      the first GENERATE?
-         BNE   L0019
+         BNE   L0023
          MVI   RFGEN000,X'01'
          BAL   14,RG000            REPORT HEADING
          L     12,CB0001           this block's base again
+         CLI   RRH000,X'00'        was it presented?
+         BE    L0024               no: suppressed
          BAL   14,REJC000          it had the first page to itself
          L     12,CB0001           this block's base again
+L0024    DS    0H
          BAL   14,RG001            the first page heading
          L     12,CB0001           this block's base again
-L0019    DS    0H
-L0020    DS    0H
+L0023    DS    0H
+L0025    DS    0H
          BAL   14,RG002
          L     12,CB0001           this block's base again
 T0016    DS    0H
@@ -228,12 +243,10 @@ R0005    DS    0H
 T0017    DS    0H
 * TERMINATE NEXT-RPT
          CLI   RFGEN000,X'00'      any GENERATE since INITIATE?
-         BE    L0023               no: nothing to do
-         BAL   14,REJC000          REPORT FOOTING on a page by itself
-         L     12,CB0001           this block's base again
+         BE    L0028               no: nothing to do
          BAL   14,RG004            REPORT FOOTING
          L     12,CB0001           this block's base again
-L0023    DS    0H
+L0028    DS    0H
 T0018    DS    0H
 * CLOSE PRINT-FILE
          CLOSE (FD000)
@@ -283,12 +296,16 @@ RG000    ST    14,RGS000           save the return
          DROP  8
          LA    2,5                 LINE n
          ST    2,RTGT
+         L     8,BL0000            base locator
+         USING WSC0000,8
+         ST    2,D0004             LINE-COUNTER
          MVI   RBUF+1,C' '
          MVC   RBUF+2(133),RBUF+1  blank the line
          MVC   RBUF+10(10),S0007   COLUMN literal
          LA    1,RGP000
          L     15,VWRL
          BALR  14,15
+         DROP  8
          MVI   RRH000,X'01'        the REPORT HEADING is on this page
          MVI   RSUPPR,X'00'
          L     14,RGS000
@@ -297,11 +314,12 @@ RG000    ST    14,RGS000           save the return
 RG001    ST    14,RGS001           save the return
          LA    2,1                 LINE n
          ST    2,RTGT
+         L     8,BL0000            base locator
+         USING WSC0000,8
+         ST    2,D0004             LINE-COUNTER
          MVI   RBUF+1,C' '
          MVC   RBUF+2(133),RBUF+1  blank the line
          MVC   RBUF+1(4),S0008     COLUMN literal
-         L     8,BL0000            base locator
-         USING WSC0000,8
          L     2,D0005
          CVD   2,DWK               binary -> packed
          ZAP   PWK1(16),DWK(8)
@@ -323,19 +341,19 @@ RG001    ST    14,RGS001           save the return
 * report group NORMAL
 RG002    ST    14,RGS002           save the return
          CLI   RBODY000,X'00'      a body group on this page yet?
-         BE    L0025
+         BE    L0030
          L     8,BL0000            base locator
          USING WSC0000,8
          L     2,D0004             LINE-COUNTER
          A     2,FC001             plus every LINE integer
          C     2,FC002             against the lower limit
-         BNH   L0024               fits
+         BNH   L0029               fits
          BAL   14,RADV000          page advance processing
          DROP  8
-L0025    DS    0H
+L0030    DS    0H
          L     2,RSNG000           the saved next group integer
          LTR   2,2
-         BZ    L0024               none: the first group on a page fits
+         BZ    L0029               none: the first group on a page fits
          L     8,BL0000            base locator
          USING WSC0000,8
          ST    2,D0004             into LINE-COUNTER
@@ -343,25 +361,26 @@ L0025    DS    0H
          ST    3,RSNG000           and cleared
          LA    2,1(2)              plus one, plus the later LINE intege
          C     2,FC002             against the lower limit
-         BNH   L0024               fits
+         BNH   L0029               fits
          BAL   14,RADV000          page advance processing
          DROP  8
-L0024    DS    0H
+L0029    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          L     2,D0004             LINE-COUNTER
          CLI   RBODY000,X'00'      a body group on this page yet?
-         BE    L0026
+         BE    L0031
          LA    2,1(2)              LINE PLUS n
-         B     L0027
-L0026    DS    0H
+         B     L0032
+L0031    DS    0H
          C     2,FC003             the heading ran past FIRST DETAIL?
          BNL   *+12
          LA    2,3                 no: the first line is FIRST DETAIL
-         B     L0027
+         B     L0032
          LA    2,1(2)              yes: the line after it
-L0027    DS    0H
+L0032    DS    0H
          ST    2,RTGT
+         ST    2,D0004             LINE-COUNTER
          MVI   RBUF+1,C' '
          MVC   RBUF+2(133),RBUF+1  blank the line
          MVC   D0012(3),D0001      zoned to zoned, same picture
@@ -386,28 +405,29 @@ L0027    DS    0H
 RG003    ST    14,RGS003           save the return
          DROP  8
          CLI   RBODY000,X'00'      a body group on this page yet?
-         BE    L0029
+         BE    L0034
          BAL   14,RADV000          page advance processing
-L0029    DS    0H
+L0034    DS    0H
          L     2,RSNG000           the saved next group integer
          LTR   2,2
-         BZ    L0028               none: the first group on a page fits
+         BZ    L0033               none: the first group on a page fits
          L     8,BL0000            base locator
          USING WSC0000,8
          ST    2,D0004             into LINE-COUNTER
          SR    3,3
          ST    3,RSNG000           and cleared
          C     2,FC004             below the group's first line?
-         BL    L0028               fits
+         BL    L0033               fits
          BAL   14,RADV000          page advance processing
          DROP  8
-L0028    DS    0H
+L0033    DS    0H
          LA    2,4                 LINE n
          ST    2,RTGT
-         MVI   RBUF+1,C' '
-         MVC   RBUF+2(133),RBUF+1  blank the line
          L     8,BL0000            base locator
          USING WSC0000,8
+         ST    2,D0004             LINE-COUNTER
+         MVI   RBUF+1,C' '
+         MVC   RBUF+2(133),RBUF+1  blank the line
          MVC   D0015(3),D0001      zoned to zoned, same picture
          DROP  8
          L     8,BL0000            base locator
@@ -424,13 +444,15 @@ L0028    DS    0H
          BR    14
 * report group RPT-FOOT
 RG004    ST    14,RGS004           save the return
+         BAL   14,REJC000          REPORT FOOTING on a page by itself
          LA    2,3                 LINE n
          ST    2,RTGT
+         L     8,BL0000            base locator
+         USING WSC0000,8
+         ST    2,D0004             LINE-COUNTER
          MVI   RBUF+1,C' '
          MVC   RBUF+2(133),RBUF+1  blank the line
          MVC   RBUF+1(12),S0011    COLUMN literal
-         L     8,BL0000            base locator
-         USING WSC0000,8
          L     2,D0005
          CVD   2,DWK               binary -> packed
          ZAP   PWK1(16),DWK(8)
@@ -1128,7 +1150,10 @@ COBW005  MVI   0(11),C'1'          the blank line ejects
          LA    6,1
 COBW010  CR    7,6                 a target behind the paper?
          BH    COBW012
-         LA    7,1(0,6)            then the next line
+         BL    COBW011
+         MVI   0(5),C'+'           LINE PLUS 0: over the line just prin
+         B     COBW020
+COBW011  LA    7,1(0,6)            then the next line
 COBW012  LA    8,1(0,6)
          CR    8,7                 already at the line before the targe
          BNL   COBW020

@@ -48,6 +48,13 @@ to the host compiler, which is what the port sweep checks.
   absolute LINE outside the part of the page its group may use, or one
   that is not a number. Items out of COLUMN order, and two placings of a
   line that IKFCBL00 prints, get a warning and print as they do there.
+- Report Writer, by the 1974 rules, found with random reports from the
+  SLOW-32 project's tester: **SOURCE LINE-COUNTER is the number of the
+  line it is on** (it was the line before); a USE procedure for a CONTROL
+  or REPORT FOOTING sees the controls as they were before the break;
+  GENERATE report-name executes the DETAIL's USE procedure; LINE PLUS 0
+  prints over the line before (it went to the next); and a suppressed
+  REPORT HEADING or FOOTING that has a page to itself starts no page.
 - After an error in the REPORT SECTION the entries that follow are read as
   report entries, so one mistake no longer brings a page of messages.
 
