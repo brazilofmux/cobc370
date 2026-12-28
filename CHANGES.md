@@ -21,6 +21,24 @@ to the host compiler, which is what the port sweep checks.
 - A program check in the last instruction of a statement is reported with
   that statement's line; the next one's was given. So is one past source
   line 32,767.
+- **A keyed update broke READ NEXT.** In a VSAM file opened I-O with
+  ACCESS DYNAMIC, the READ NEXT after a keyed REWRITE or DELETE took AT
+  END with status 30. An update by key does not move the file's position,
+  so READ NEXT now goes on from where it was, as the standard has it.
+- **A WRITE beside a record just READ by key was refused** with status 30,
+  under ACCESS RANDOM or DYNAMIC with the file opened I-O. It is written.
+- **A keyed READ, REWRITE or DELETE after a START NOT LESS THAN or GREATER
+  THAN could take the next higher record** when there was none with the
+  key: a DELETE of 45 deleted 50. It is INVALID KEY, status 23.
+- OPEN OUTPUT of an indexed file with ACCESS RANDOM loads it; every WRITE
+  gave status 30.
+- **WRITE FROM, REWRITE FROM and READ INTO move by the rules of MOVE**, so
+  a COMP or COMP-3 item is converted and an edited one edited. They copied
+  the bytes. REWRITE FROM fills the record it names, not the file's first.
+- A WRITE or REWRITE of a VSAM record shorter than the file's longest is
+  written at its own length; it carried the end of an earlier record.
+- INSPECT of a signed item looks at its digits and keeps its sign; the
+  sign was scanned, and replaced, as a character. EXAMINE is as IBM's.
 
 ## 2026-12-24 -- silent storage faults, and fixes from the FSD port
 

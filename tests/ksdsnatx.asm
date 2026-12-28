@@ -181,7 +181,7 @@ T0013    DS    0H
          MVC   D0007(1),S0008      literal move, space padded
 T0014    DS    0H
 * READ KSDS-FILE
-         MODCB RPL=FD000R,OPTCD=(DIR,NSP)  by key
+         MODCB RPL=FD000R,OPTCD=(DIR,NSP,KEQ)  by key
          LTR   15,15
          BZ    G0007
          MVC   D0004(2),=C'30'     could not set the request type

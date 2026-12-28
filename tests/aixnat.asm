@@ -75,7 +75,7 @@ T0003    DS    0H
 * READ AIX-FILE
          LA    1,FD000Q1
          ST    1,FD000X            the key of reference
-         MODCB RPL=FD000Q1,OPTCD=(DIR,NSP)  by key
+         MODCB RPL=FD000Q1,OPTCD=(DIR,NSP,KEQ)  by key
          LTR   15,15
          BZ    G0004
          MVC   D0007(2),=C'30'     could not set the request type
@@ -345,7 +345,7 @@ T0013    DS    0H
 * READ AIX-FILE
          LA    1,FD000R
          ST    1,FD000X            the key of reference
-         MODCB RPL=FD000R,OPTCD=(DIR,NSP)  by key
+         MODCB RPL=FD000R,OPTCD=(DIR,NSP,KEQ)  by key
          LTR   15,15
          BZ    G0026
          MVC   D0007(2),=C'30'     could not set the request type
@@ -480,7 +480,7 @@ T0018    DS    0H
 * READ AIX-FILE
          LA    1,FD000Q2
          ST    1,FD000X            the key of reference
-         MODCB RPL=FD000Q2,OPTCD=(DIR,NSP)  by key
+         MODCB RPL=FD000Q2,OPTCD=(DIR,NSP,KEQ)  by key
          LTR   15,15
          BZ    G0038
          MVC   D0007(2),=C'30'     could not set the request type

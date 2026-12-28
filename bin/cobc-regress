@@ -17,7 +17,7 @@ mkdir -p "$WORK"
 
 ( cd "$CC" && make cobc370 >/dev/null ) || die "cobc370 will not build"
 
-ALL="biglocal tabsign textsign textnum grpnum longcmp longcmptext mixedcmp mixfield inttext starzero occelem zonedmvc zonedwidth zonecross movewide padbase basejoin alphnarr condfar rptzero figlong complsub bigidx bigtab searchz copyrep2 mp16 cdcopy bwzdisp dline dup88 gusage movelit nextsent pgroup sub2dif ucomp vrec aixnatl aixnat aixnatu aixnatr rptuse rptcode rptsum rptsumm rptraw rptctl rptfoot rptnext rptpage exprsize compadd pgmchk pgmchkl godep currsign figlit condgrp arithgrp strings corresp inspect2 inspect3 inspect4 seglimit ibmext1 ibmext2 ibmext3 movcomp big4k notrunc perfaft renames accdisp search2 odo seqlvl2 datetest bigdig grpredef litcont sections fdrecs advance sequpd declar setindex subs2d num2aln blkchar signclau justif wide18 pscale alnedit classcnd addser inspect alterst accept upsisw litmove ksdsnatl ksdsnat ksdsnats ksdsnatx ksdsnatu ksdsnatr esdsnatl esdsnatr esdsnatu esdsnata rrdsnatl rrdsnatr rrdsnats rrdsnatd rrdsdisp usevsam ksdsboth ksdsrnd2 copytest copyent dispcomp examine godep10 sortug sortproc sortret sortsize samerec merge2 merge3 mergemt srtmrg bigpara cobxref subsmul perfnest condlit cpyrepx remaindr compunsg lvl88grp editfix signmove signval rptdate powfix opennodd linreopn fallend float1 float2 float3 cobcal74 parmmain iddiv listctl retcode isamseq isamrnd figmove figval redef commatok qualify giving signcond intofrom srchall misc2 fltsign perftest rpttest edtest occmin stoprun hello arith compute grpperf iftest bigws filetest occtest"
+ALL="biglocal tabsign textsign textnum grpnum longcmp longcmptext mixedcmp mixfield inttext starzero occelem zonedmvc zonedwidth zonecross movewide padbase basejoin alphnarr condfar rptzero figlong complsub bigidx bigtab searchz copyrep2 mp16 cdcopy bwzdisp dline dup88 gusage movelit nextsent pgroup sub2dif ucomp vrec aixnatl aixnat aixnatu aixnatr rptuse rptcode rptsum rptsumm rptraw rptctl rptfoot rptnext rptpage exprsize compadd pgmchk pgmchkl godep currsign figlit condgrp arithgrp strings corresp inspect2 inspect3 inspect4 inspsign seglimit ibmext1 ibmext2 ibmext3 movcomp big4k notrunc perfaft renames accdisp search2 odo seqlvl2 datetest bigdig grpredef litcont sections fdrecs advance sequpd declar setindex subs2d num2aln blkchar frominto signclau justif wide18 pscale alnedit classcnd addser inspect alterst accept upsisw litmove ksdsnatl ksdsnat ksdsnats ksdsnatx ksdsnatu ksdsnatr esdsnatl esdsnatr esdsnatu esdsnata rrdsnatl rrdsnatr rrdsnats rrdsnatd rrdsdisp usevsam ksdsboth ksdsrnd2 ksdspos ksdsrwr rrdspos copytest copyent dispcomp examine godep10 sortug sortproc sortret sortsize samerec merge2 merge3 mergemt srtmrg bigpara cobxref subsmul perfnest condlit cpyrepx remaindr compunsg lvl88grp editfix signmove signval rptdate powfix opennodd linreopn fallend float1 float2 float3 cobcal74 parmmain iddiv listctl retcode isamseq isamrnd figmove figval redef commatok qualify giving signcond intofrom srchall misc2 fltsign perftest rpttest edtest occmin stoprun hello arith compute grpperf iftest bigws filetest occtest"
 TESTS=${*:-$ALL}
 
 # The VSAM tests share a cluster and depend on the one that loads it: asking
@@ -117,7 +117,7 @@ for t in $TESTS; do
         printf '/*\n//GO.SYSOUT  DD  SYSOUT=Z\n'
         case "$t" in isamseq|isamrnd)
             printf '//GO.GLACCT DD  DSN=SVD001.GLACCT,DISP=OLD,UNIT=3380,VOL=SER=SVD003\n' ;;
-        ksdsnat|ksdsnatl|ksdsnatu|ksdsnatr|ksdsnats|ksdsnatx|usevsam|ksdsboth|ksdsrnd2)
+        ksdsnat|ksdsnatl|ksdsnatu|ksdsnatr|ksdsnats|ksdsnatx|usevsam|ksdsboth|ksdsrnd2|ksdspos|ksdsrwr)
             # The VSAM trio is stateful and runs in this order: ksdsnatl loads
             # the cluster, ksdsnat reads back what it wrote, ksdsnatu updates
             # it in place, ksdsnatr adds and deletes by key. ksdsnats only
@@ -140,7 +140,7 @@ for t in $TESTS; do
             # it empties the cluster and the group is repeatable.
             printf '//GO.ESDSF01 DD  DSN=VSTEST.ESDS.CLUSTER,DISP=OLD\n' ;;
         esac
-        case "$t" in rrdsnatl|rrdsnatr|rrdsnatd|rrdsnats|rrdsdisp|usevsam)
+        case "$t" in rrdsnatl|rrdsnatr|rrdsnatd|rrdsnats|rrdsdisp|rrdspos|usevsam)
             printf '//GO.RRDSF01 DD  DSN=VSTEST.RRDS.CLUSTER,DISP=OLD\n' ;;
         esac
         case "$t" in sortug|sortproc|sortret|sortsize|srtmrg)
@@ -293,7 +293,7 @@ for t in $TESTS; do
             done
             printf '/*\n'
         fi
-        if [ "$t" = blkchar ]; then
+        if [ "$t" = blkchar ] || [ "$t" = frominto ]; then
             printf '//GO.BLKFILE DD  DSN=&&BLK,DISP=(NEW,PASS),UNIT=SYSDA,\n'
             printf '//             SPACE=(TRK,(1,1))\n'
         fi

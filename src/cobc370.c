@@ -1265,6 +1265,7 @@ typedef struct {
     int  new_sentence;      /* the first statement of a sentence: a block may start here */
     int  segno;             /* ALTER: the segment-number of the section it is in */
     int  ix;                /* its place in stmts[] */
+    int  ins_unsign;        /* INSPECT, not EXAMINE: a signed item is its digits */
     int  local_cells;       /* a CALL whose parameter list is beside it */
 } Stmt;
 
@@ -1289,6 +1290,9 @@ typedef struct {
     int  isam;         /* 0 none, 1 QISAM sequential, 2 BISAM random */
     int  key_sym, nominal_sym;
     int  rrn_via_cell; /* the RELATIVE KEY is not a fullword, so convert it */
+    int  reads;        /* VSAM: a READ or START somewhere */
+    int  posn;         /* VSAM DYNAMIC I-O: READ NEXT's place kept across keyed updates */
+    int  reclens;      /* VSAM: records of more than one length, so each request says its own */
     int  blk_records;  /* BLOCK CONTAINS n RECORDS, 0 when unblocked */
     int  blk_chars;    /* BLOCK CONTAINS n CHARACTERS: the block size outright */
     int  blk_zero;     /* BLOCK CONTAINS 0: the block size from the DD or the label */
@@ -1460,6 +1464,18 @@ typedef struct {
 #define MAXINSOP 64
 static InsOp insops[MAXINSOP];
 static int ninsop;
+
+/* A signed DISPLAY number in an INSPECT is taken as though it had been moved
+ * to an unsigned item of its length (II-69): a separate sign is no part of
+ * it, and an overpunched one leaves the digit. */
+static int ins_signed(const Sym *sy)
+{
+    return sy->is_signed && sy->usage == U_DISPLAY && !sy->is_alpha && !sy->is_group && !sy->edited;
+}
+static int ins_length(const Sym *sy)
+{
+    return ins_signed(sy) && sy->sgn_sep ? sy->digits : sy->bytes;
+}
 
 /* Paragraphs, resolved after parsing so a PERFORM may name one that has not
  * been seen yet. */
@@ -4170,6 +4186,11 @@ static void parse_data_division(void)
          * of different lengths say so unless RECORDING MODE F. */
         if (files[i].recmode == 'U' || files[i].recmode == 'S')
             die("RECORDING MODE U and S are not implemented -- undefined-length and spanned records");
+        if (files[i].vsam && files[i].org != 2) {
+            files[i].reclens = minrec != files[i].reclen;
+            for (int k = 0; k < nsym; k++)
+                if (syms[k]->fd_file == i && syms[k]->level == 1 && var_len(syms[k])) files[i].reclens = 1;
+        }
         if (files[i].vsam || files[i].isam || files[i].sort) files[i].varrec = 0;   /* their records carry no RDW */
         else if (files[i].recmode == 'V') files[i].varrec = 1;
         else if (files[i].recmode == 'F') files[i].varrec = 0;
@@ -4868,7 +4889,7 @@ static void ins_operand(int *sym, char *lab, int *len)
     int i = consume_sym();
     if (!(syms[i]->is_alpha || syms[i]->is_group) && syms[i]->usage != U_DISPLAY)
         die("an INSPECT operand must be a DISPLAY item");
-    *sym = i; *len = syms[i]->bytes;
+    *sym = i; *len = ins_length(syms[i]);
 }
 
 /* An EXAMINE operand: one character -- a nonnumeric literal, a figurative
@@ -7005,6 +7026,7 @@ static void parse_one_statement_body(void)
         st->dsub = opt_subscript();
         if (syms[st->dst]->usage != U_DISPLAY)
             die("INSPECT needs a USAGE DISPLAY item");
+        st->ins_unsign = 1;
         st->ins_first = ninsop;
         int any = 0;
         while (is("TALLYING") || is("REPLACING")) {
@@ -7046,7 +7068,7 @@ static void parse_one_statement_body(void)
                     if (cont == 2) {
                         if (!(syms[taken]->is_alpha || syms[taken]->is_group) && syms[taken]->usage != U_DISPLAY)
                             die("an INSPECT operand must be a DISPLAY item");
-                        o->c_sym = taken; o->c_len = syms[taken]->bytes;
+                        o->c_sym = taken; o->c_len = ins_length(syms[taken]);
                     } else ins_operand(&o->c_sym, o->c_lab, &o->c_len);
                 } else if (is("CHARACTERS")) {
                     next();
@@ -12901,11 +12923,77 @@ static void emit_set_from_expr(const Sym *d, Node *e, int add)
  * The OPEN modes are recorded as the PROCEDURE DIVISION is read, so none of
  * this can live in parse_data_division -- where an earlier version of the
  * DYNAMIC/I-O check sat, testing a flag that was still zero. */
+/* A keyed REWRITE or DELETE does not affect the current record pointer (VI-13,
+ * VI-28), but VSAM has one position for the string they share with READ NEXT,
+ * and loses it. So the key READ NEXT goes on from is kept here, and the next
+ * READ NEXT after such an update goes back to it. */
+static const Sym *posn_arg(const File *f, Sym *cell)
+{
+    if (f->org == 2 && f->rrn_via_cell) { rrn_cell_sym(f, cell); return cell; }
+    return syms[f->key_sym];
+}
+static void posn_mvc(const File *f, const char *cell, int tocell)
+{
+    char b[128], g[64]; Sym c;
+    const Sym *a = posn_arg(f, &c);
+    need_sym_base(a);
+    field_ref_m(a, NULL, FR_SS_NOLEN, a->bytes, 6, g, sizeof g);
+    if (tocell) { snprintf(b, sizeof b, "%s%03d,%s", cell, (int)(f - files), g); asm_line("", "MVC", b, ""); return; }
+    field_ref(a, NULL, a->bytes, 6, g, sizeof g);
+    snprintf(b, sizeof b, "%s,%s%03d", g, cell, (int)(f - files)); asm_line("", "MVC", b, "");
+}
+static void posn_set(const File *f, const char *cell, int v, const char *cmt)
+{
+    char b[32];
+    snprintf(b, sizeof b, "%s%03d,X'%02X'", cell, (int)(f - files), v);
+    asm_line("", "MVI", b, cmt);
+}
+/* The place is the key in the search argument: at it, or after it. */
+static void posn_here(const File *f, int after)
+{
+    if (!f->posn) return;
+    asm_comment("  READ NEXT goes on from here");
+    posn_mvc(f, "KY", 1);
+    posn_set(f, "KM", after ? 2 : 0, "");
+    posn_set(f, "KZ", 0, "");
+}
+
+/* The length of the record about to be written: the one named, as it is now. */
+static void gen_vsam_reclen(const File *f, const char *rpl, const Sym *rec)
+{
+    char b[64];
+    if (!f->reclens) return;
+    if (var_len(rec)) { gen_var_len(rec, 1); asm_line("", "LR", "2,1", ""); }
+    else { snprintf(b, sizeof b, "2,%s", intern_half(rec->bytes)); asm_line("", "LH", b, ""); }
+    snprintf(b, sizeof b, "RPL=%s,RECLEN=(2)", rpl);
+    asm_line("", "MODCB", b, "this record's length");
+    reset_bases();
+}
+
 static void resolve_file_use(void)
 {
     for (int i = 0; i < nfile; i++) {
         File *f = &files[i];
         if (f->vsam) {
+            for (int k = 0; k < nstmt; k++)
+                if ((stmts[k]->op == ST_READ || stmts[k]->op == ST_START) && stmts[k]->dst == i) f->reads = 1;
+            if (f->access == 2 && f->opened_io) {
+                int next = 0, upd = 0;
+                for (int k = 0; k < nstmt; k++) {
+                    if (stmts[k]->dst != i) continue;
+                    if (stmts[k]->op == ST_READ && stmts[k]->read_next) next = 1;
+                    if (stmts[k]->op == ST_REWRITE || stmts[k]->op == ST_DELETE || stmts[k]->op == ST_WRITE) upd = 1;
+                }
+                if (next && upd) {
+                    char lb[16], len[16]; Sym cell;
+                    f->posn = 1;
+                    snprintf(len, sizeof len, "CL%d", posn_arg(f, &cell)->bytes);
+                    snprintf(lb, sizeof lb, "KY%03d", i); pend(lb, "DS", len, "READ NEXT's place: the key,");
+                    snprintf(lb, sizeof lb, "KT%03d", i); pend(lb, "DS", len, "");
+                    snprintf(lb, sizeof lb, "KM%03d", i); pend(lb, "DC", "X'00'", "0 the next is at it, 2 after it");
+                    snprintf(lb, sizeof lb, "KZ%03d", i); pend(lb, "DC", "X'00'", "1: a keyed update has moved VSAM off it");
+                }
+            }
             if (f->nalt && f->opened_io)
                 for (int k = 0; k < nstmt; k++)
                     if ((stmts[k]->op == ST_READ || stmts[k]->op == ST_START) && stmts[k]->dst == i && stmts[k]->altkey)
@@ -13044,6 +13132,30 @@ static long sentence_cells(int i, int calls)
         if (calls && stmts[k]->op == ST_CALL) n += 4 * stmts[k]->ndop + 15;
     }
     return n;
+}
+
+/* Where an INSPECT operand is: the item, past a leading separate sign, or a
+ * copy without the overpunch. EXAMINE compares the bytes as they are, which
+ * is what IKFCBL00's does. */
+static void ins_operand_ref(int sym, int len, int unsign, char *g, size_t n)
+{
+    const Sym *sy = syms[sym];
+    char b[128], ref[64], cell[16];
+    need_sym_base(sy);
+    field_ref_m(sy, NULL, FR_SS_NOLEN, len, 2, ref, sizeof ref);
+    if (!unsign || !ins_signed(sy) || (sy->sgn_sep && !sy->sgn_lead)) {
+        snprintf(g, n, "%s", ref);
+        return;
+    }
+    snprintf(cell, sizeof cell, "ISG%04d", ++genlabel);
+    snprintf(b, sizeof b, "CL%d", sy->bytes);
+    pend(cell, "DS", b, "a signed INSPECT operand, as its digits");
+    snprintf(b, sizeof b, "%s(%d),%s", cell, sy->bytes, ref);
+    asm_line("", "MVC", b, "");
+    if (sy->sgn_sep) { snprintf(g, n, "%s+1", cell); return; }
+    snprintf(b, sizeof b, "%s+%d,X'F0'", cell, sy->sgn_lead ? 0 : sy->bytes - 1);
+    asm_line("", "OI", b, "without its sign");
+    snprintf(g, n, "%s", cell);
 }
 
 static void generate(void)
@@ -13379,15 +13491,17 @@ static void generate(void)
                      * modes that read, too: the retrieval RPL may say UPD. */
                     snprintf(b, sizeof b, "ACB=%s,MACRF=(%s,%s,%s)", f->label,
                              f->org == 0 ? "ADR" : "KEY",
-                             f->access == 2 ? "SEQ,DIR" : f->access == 1 ? "DIR" : "SEQ",
+                             f->access == 2 || (f->access == 1 && f->opened_output) ? "SEQ,DIR"
+                             : f->access == 1 ? "DIR" : "SEQ",
                              st->src == 2 && !f->nalt ? "OUT,RST" : "OUT,NRS");
                     asm_line("", "MODCB", b, "this OPEN's mode: MACRF is replaced whole");
                     snprintf(lmod, sizeof lmod, "L%04d", ++genlabel);
                     asm_line("", "LTR", "15,15", "");
                     asm_line("", "BNZ", lmod, "a MODCB that failed is an OPEN that failed");
                 }
-                if (f->access == 2 && f->opened_io && f->has_write && f->opened_output) {
-                    /* A DYNAMIC file's insert string is DIR, so that a keyed
+                if (f->has_write && f->opened_output
+                    && (f->access == 2 ? f->opened_io : f->access == 1 && f->org != 2)) {
+                    /* A DYNAMIC or RANDOM file's insert string is DIR, so that a keyed
                      * GET after a WRITE finds no sequential hold in its way;
                      * but a cluster being loaded (OPEN OUTPUT: RST, or empty)
                      * takes only sequential PUTs -- feedback 116 for a direct
@@ -13396,7 +13510,7 @@ static void generate(void)
                     /* An RRDS takes a direct PUT in load mode too, and needs
                      * one: a sequential PUT would ignore the RELATIVE KEY. */
                     int seq = st->src == 2 && f->org != 2;
-                    snprintf(b, sizeof b, "RPL=%sN,OPTCD=(%s)", f->label, seq ? "SEQ" : "DIR");
+                    snprintf(b, sizeof b, "RPL=%s%c,OPTCD=(%s)", f->label, f->opened_io ? 'N' : 'R', seq ? "SEQ" : "DIR");
                     asm_line("", "MODCB", b, seq ? "insert sequentially: load mode" : "insert by key");
                 }
                 if (f->nalt && st->src == 1) {
@@ -13429,6 +13543,13 @@ static void generate(void)
                 asm_line("", "SR", "15,15", "then it opened");
                 if (lmod[0]) asm_line(lmod, "DS", "0H", "");
                 gen_vsam_status(f, NULL, vs_simple);
+                if (f->posn) {
+                    Sym c; int n = posn_arg(f, &c)->bytes;
+                    snprintf(b, sizeof b, "KY%03d(%d),KY%03d", st->dst, n, st->dst);
+                    asm_line("", "XC", b, "READ NEXT starts with the first record");
+                    if (f->org == 2) { snprintf(b, sizeof b, "KY%03d+%d,X'01'", st->dst, n - 1); asm_line("", "MVI", b, ""); }
+                    posn_set(f, "KM", 0, ""); posn_set(f, "KZ", 0, "");
+                }
                 reset_bases();
                 break;
             }
@@ -13619,7 +13740,7 @@ static void generate(void)
                     const Sym *t = syms[st->src];
                     asm_comment("  INTO: only reached when a record was found");
                     need_sym_base(t); need_sym_base(syms[f->rec_sym]);
-                    gen_move_alpha(t, NULL, syms[f->rec_sym], NULL);
+                    emit_move(t, NULL, syms[f->rec_sym], NULL);
                 }
                 gen_file_status(f, "00");
                 asm_line("", "B", lc, "");
@@ -13680,7 +13801,7 @@ static void generate(void)
                     } else {
                         int path = bykey && st->altkey > 0;
                         snprintf(b, sizeof b, "RPL=%s,OPTCD=(%s)", rn,
-                                 bykey ? (f->opened_io && !path ? "DIR,UPD" : "DIR,NSP")
+                                 bykey ? (f->opened_io && !path ? "DIR,UPD,KEQ" : "DIR,NSP,KEQ")
                                        : (f->opened_io ? "SEQ,UPD" : "SEQ"));
                         asm_line("", "MODCB", b, bykey ? "by key" : "next");
                     }
@@ -13705,6 +13826,31 @@ static void generate(void)
                     asm_line(aok, "DS", "0H", "");
                     reset_bases();
                 }
+                if (f->posn && !bykey) {
+                    char lgo[16], lat[16], rb[10]; rpl_name(f, 0, rb, sizeof rb);
+                    snprintf(lgo, sizeof lgo, "L%04d", ++genlabel);
+                    snprintf(lat, sizeof lat, "L%04d", ++genlabel);
+                    snprintf(b, sizeof b, "KZ%03d,X'00'", st->dst);
+                    asm_line("", "CLI", b, "moved off by a keyed update?");
+                    asm_line("", "BE", lgo, "");
+                    posn_mvc(f, "KT", 1);
+                    posn_mvc(f, "KY", 0);
+                    snprintf(b, sizeof b, "RPL=%s,OPTCD=(KGE)", rb); asm_line("", "MODCB", b, "");
+                    snprintf(b, sizeof b, "RPL=%s", rb);             asm_line("", "POINT", b, "back to the place");
+                    asm_line("", "LR", "2,15", "");
+                    reset_bases();
+                    posn_mvc(f, "KT", 0);
+                    asm_line("", "LTR", "2,2", "");
+                    asm_line("", "BZ", lat, "");
+                    gen_file_status(f, "10");
+                    gen_use_call();
+                    asm_line("", "B", luser, "nothing at it or after it");
+                    asm_line(lat, "DS", "0H", "");
+                    snprintf(b, sizeof b, "KZ%03d(1),KM%03d", st->dst, st->dst);
+                    asm_line("", "MVC", b, "");
+                    asm_line(lgo, "DS", "0H", "");
+                    reset_bases();
+                }
                 const VsFbk *rtab = bykey ? vs_read_dir : vs_read;
                 for (int k = 0; k < f->nalt; k++) if (f->alt_dup[k]) vs_dupcheck = 1;
                 if (bykey && f->org == 2) gen_rrn_to_cell(f);
@@ -13715,13 +13861,35 @@ static void generate(void)
                 rpl_mark(f, rn);
                 asm_line("", "LTR", "15,15", "got a record?");
                 asm_line("", "BNZ", le, "");
+                if (f->posn && !bykey) {
+                    char lgo[16], g[64]; Sym c;
+                    const Sym *a = posn_arg(f, &c);
+                    snprintf(lgo, sizeof lgo, "L%04d", ++genlabel);
+                    snprintf(b, sizeof b, "KZ%03d,X'02'", st->dst);
+                    asm_line("", "CLI", b, "");
+                    asm_line("", "BNE", lgo, "");
+                    posn_set(f, "KZ", 0, "");
+                    reset_bases(); need_sym_base(a);
+                    field_ref(a, NULL, a->bytes, 6, g, sizeof g);
+                    snprintf(b, sizeof b, "%s,KY%03d", g, st->dst);
+                    asm_line("", "CLC", b, "the one read before?");
+                    asm_line("", "BNE", lgo, "");
+                    rpl_load(f, rn);
+                    snprintf(b, sizeof b, "RPL=%s", rn);
+                    asm_line("", "GET", b, "then the one after it");
+                    asm_line("", "LTR", "15,15", "");
+                    asm_line("", "BNZ", le, "");
+                    asm_line(lgo, "DS", "0H", "");
+                    reset_bases();
+                }
+                posn_here(f, 1);
                 gen_vsam_status(f, rn, rtab);
                 if (f->org == 2) gen_rrn_from_cell(f);
                 if (st->src >= 0) {
                     const Sym *t = syms[st->src];
                     asm_comment("  INTO: only reached when a record was read");
                     need_sym_base(t); need_sym_base(syms[f->rec_sym]);
-                    gen_move_alpha(t, NULL, syms[f->rec_sym], NULL);
+                    emit_move(t, NULL, syms[f->rec_sym], NULL);
                 }
                 asm_line("", "B", lc, "");
                 asm_line(le, "DS", "0H", bykey ? "INVALID KEY" : "AT END");
@@ -13776,7 +13944,7 @@ static void generate(void)
                 const Sym *t = syms[st->src];
                 asm_comment("  INTO: only reached when a record was read");
                 need_sym_base(t); need_sym_base(syms[f->rec_sym]);
-                gen_move_alpha(t, NULL, syms[f->rec_sym], NULL);
+                emit_move(t, NULL, syms[f->rec_sym], NULL);
             }
             gen_file_status(f, "00");
             asm_line("", "B", lc, "");
@@ -14594,7 +14762,7 @@ static void generate(void)
                 const Sym *sv = syms[st->src];
                 asm_comment("  FROM: fill the record area first");
                 need_sym_base(wrec); need_sym_base(sv);
-                gen_move_alpha(wrec, NULL, sv, st->ssub);
+                emit_move(wrec, NULL, sv, st->ssub);
             }
             if (f->vsam) {
                 /* PUT stores from the FD area because the RPL says MVE. In
@@ -14615,6 +14783,14 @@ static void generate(void)
                     snprintf(b, sizeof b, "RPL=%s,OPTCD=(DIR)", wn);
                     asm_line("", "MODCB", b, "WRITE is by number");
                 }
+                if (f->access != 0 && f->opened_io && f->reads) {
+                    /* The READ before held its control interval for update,
+                     * and an insert near it was refused (feedback 20). */
+                    char rn[10]; rpl_name(f, 0, rn, sizeof rn);
+                    rpl_endreq(rn, "let go what a READ held");
+                    if (f->posn) posn_set(f, "KZ", 1, "READ NEXT's place is lost here");
+                }
+                gen_vsam_reclen(f, wn, wrec);
                 snprintf(b, sizeof b, "RPL=%s", wn);
                 asm_line("", "PUT", b, f->access != 0
                          ? "VSAM insert by key" : "VSAM sequential store");
@@ -14747,7 +14923,15 @@ static void generate(void)
              * register loaded. */
             const Sym *sy = syms[st->dst];
             int n = st->dsub ? sy->elem : sy->bytes;
-            char f[64], g[64];
+            /* A signed item is its digits; an overpunched sign is lifted off
+             * for the scan and put back after it. */
+            int sg = st->ins_unsign && ins_signed(sy), sgpos = sy->sgn_lead ? 0 : n - 1;
+            char f[64], g[64], sgcell[16] = "";
+            if (sg && sy->sgn_sep) n = sy->digits;
+            else if (sg) {
+                snprintf(sgcell, sizeof sgcell, "ISG%04d", ++genlabel);
+                pend(sgcell, "DS", "C", "the sign an INSPECT keeps");
+            }
             snprintf(b, sizeof b, " INSPECT %s", sy->name);
             asm_comment(b);
             for (int pass = 0; pass < 2; pass++) {
@@ -14767,6 +14951,11 @@ static void generate(void)
                 field_ref_m(sy, st->dsub, FR_SS_NOLEN, n, 6, f, sizeof f);
                 snprintf(b, sizeof b, "7,%s", f);
                 asm_line("", "LA", b, "the field");
+                if (sg && sy->sgn_sep && sy->sgn_lead) asm_line("", "LA", "7,1(7)", "past its sign");
+                if (sgcell[0]) {
+                    snprintf(b, sizeof b, "%s,%d(7)", sgcell, sgpos); asm_line("", "MVC", b, "keep the sign");
+                    snprintf(b, sizeof b, "%d(7),X'F0'", sgpos);      asm_line("", "OI", b, "the digit alone");
+                }
                 snprintf(b, sizeof b, "5,%s", intern_full(n));
                 asm_line("", "L", b, "its length");
                 asm_line("", "AR", "5,7", "its end");
@@ -14775,18 +14964,14 @@ static void generate(void)
                     int chars = (o->kind == INS_T_CHARS || o->kind == INS_R_CHARS);
                     if (!chars) {
                         if (o->c_len > 4095) die("an INSPECT operand longer than 4095 bytes is not implemented");
-                        if (o->c_sym >= 0) {
-                            need_sym_base(syms[o->c_sym]);
-                            field_ref_m(syms[o->c_sym], NULL, FR_SS_NOLEN, o->c_len, 2, g, sizeof g);
-                        } else snprintf(g, sizeof g, "%s", o->c_lab);
+                        if (o->c_sym >= 0) ins_operand_ref(o->c_sym, o->c_len, st->ins_unsign, g, sizeof g);
+                        else snprintf(g, sizeof g, "%s", o->c_lab);
                         snprintf(b, sizeof b, "4,%s", g); asm_line("", "LA", b, "the string looked for");
                         snprintf(b, sizeof b, "4,INSOPA+%d", 4 * j); asm_line("", "ST", b, "");
                     }
                     if (pass == 1) {
-                        if (o->by_sym >= 0) {
-                            need_sym_base(syms[o->by_sym]);
-                            field_ref_m(syms[o->by_sym], NULL, FR_SS_NOLEN, o->by_len, 2, g, sizeof g);
-                        } else snprintf(g, sizeof g, "%s", o->by_lab);
+                        if (o->by_sym >= 0) ins_operand_ref(o->by_sym, o->by_len, st->ins_unsign, g, sizeof g);
+                        else snprintf(g, sizeof g, "%s", o->by_lab);
                         snprintf(b, sizeof b, "4,%s", g); asm_line("", "LA", b, "the replacement");
                         snprintf(b, sizeof b, "4,INSOPB+%d", 4 * j); asm_line("", "ST", b, "");
                     }
@@ -14798,10 +14983,8 @@ static void generate(void)
                         char lls[16], llf[16], llnf[16], llgo[16];
                         snprintf(lls, sizeof lls, "L%04d", ++genlabel);  snprintf(llf, sizeof llf, "L%04d", ++genlabel);
                         snprintf(llnf, sizeof llnf, "L%04d", ++genlabel); snprintf(llgo, sizeof llgo, "L%04d", ++genlabel);
-                        if (o->bf_sym >= 0) {
-                            need_sym_base(syms[o->bf_sym]);
-                            field_ref_m(syms[o->bf_sym], NULL, FR_SS_NOLEN, o->bf_len, 2, g, sizeof g);
-                        } else snprintf(g, sizeof g, "%s", o->bf_lab);
+                        if (o->bf_sym >= 0) ins_operand_ref(o->bf_sym, o->bf_len, st->ins_unsign, g, sizeof g);
+                        else snprintf(g, sizeof g, "%s", o->bf_lab);
                         asm_line("", "LR", "3,7", "");
                         asm_line(lls, "LR", "4,5", "");
                         asm_line("", "SR", "4,3", "what is left");
@@ -14890,6 +15073,9 @@ static void generate(void)
                 asm_line("", "LA", "3,1(3)", "nothing matched here: the next character");
                 asm_line("", "B", lpos, "");
                 asm_line(ldone, "DS", "0H", "");
+                if (sgcell[0]) {
+                    snprintf(b, sizeof b, "%d(1,7),%s", sgpos, sgcell); asm_line("", "MVZ", b, "the sign back");
+                }
                 reset_bases();
                 if (pass == 0) {
                     for (int j = 0; j < nops; j++) {
@@ -14986,6 +15172,7 @@ static void generate(void)
             asm_line("", "LTR", "15,15", "positioned?");
             asm_line("", "BNZ", sle, "");
             rpl_set_ref(f, sn);                        /* the key of reference, VI-30 */
+            posn_here(f, st->src == 2);
             gen_vsam_status(f, sn, vs_start);
             asm_line("", "B", slc, "");
             asm_line(sle, "DS", "0H", "INVALID KEY");
@@ -15028,8 +15215,8 @@ static void generate(void)
                 if (st->src >= 0) {
                     const Sym *sv = syms[st->src];
                     asm_comment("  FROM: fill the record area first");
-                    need_sym_base(syms[f->rec_sym]); need_sym_base(sv);
-                    gen_move_alpha(syms[f->rec_sym], NULL, sv, NULL);
+                    need_sym_base(syms[st->rec]); need_sym_base(sv);
+                    emit_move(syms[st->rec], NULL, sv, NULL);
                 }
                 need_sym_base(syms[f->rec_sym]);
                 snprintf(b, sizeof b, "1,U%03d", st->dst);
@@ -15058,8 +15245,8 @@ static void generate(void)
             if (st->src >= 0) {
                 const Sym *sv = syms[st->src];
                 asm_comment("  FROM: fill the record area first");
-                need_sym_base(syms[f->rec_sym]); need_sym_base(sv);
-                gen_move_alpha(syms[f->rec_sym], NULL, sv, NULL);
+                need_sym_base(syms[st->rec]); need_sym_base(sv);
+                emit_move(syms[st->rec], NULL, sv, NULL);
             }
             char un[10]; rpl_name(f, 0, un, sizeof un);
             if (f->access != 0) {
@@ -15082,7 +15269,8 @@ static void generate(void)
                     asm_line("", "MVC", b, "keep the record area");
                 }
                 if (f->access == 2) {
-                    snprintf(b, sizeof b, "RPL=%s,OPTCD=(DIR,UPD)", un);
+                    if (f->posn) posn_set(f, "KZ", 1, "READ NEXT's place is lost here");
+                    snprintf(b, sizeof b, "RPL=%s,OPTCD=(DIR,UPD,KEQ)", un);
                     asm_line("", "MODCB", b, "by key, for update");
                     asm_line("", "LTR", "15,15", "");
                     asm_line("", "BNZ", wle, "");
@@ -15109,6 +15297,7 @@ static void generate(void)
              * last GET returned (or the GET just above), and that is the one
              * acted on -- which is why changing the key first is an error
              * rather than a move. */
+            if (!erase) gen_vsam_reclen(f, un, syms[st->rec]);
             need_sym_base(syms[f->rec_sym]);
             snprintf(b, sizeof b, "RPL=%s", un);
             asm_line("", erase ? "ERASE" : "PUT", b,
@@ -16687,7 +16876,7 @@ static void generate(void)
             /* DYNAMIC is both, and the ACB has to say so. The RPL can only
              * be one at a time, so it is set per request -- see the READ. */
             const char *seqdir  = f->access == 1 ? "DIR" : "SEQ";
-            const char *macrfsd = f->access == 2 ? "SEQ,DIR" : seqdir;
+            const char *macrfsd = f->access == 2 || (f->access == 1 && f->opened_output) ? "SEQ,DIR" : seqdir;
             snprintf(b, sizeof b, "DDNAME=%s,MACRF=(%s,%s,%s)",
                      f->ddname, keyadr, macrfsd, macrf);
             asm_line(f->label, "ACB", b, "VSAM access method control block");

@@ -1,0 +1,38 @@
+      * ACCESS RANDOM: OPEN OUTPUT loads the file, and a WRITE beside
+      * the record a READ holds is not refused.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. KSDSRWR.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT KF ASSIGN TO KSDSF01
+               ORGANIZATION IS INDEXED
+               ACCESS IS RANDOM
+               RECORD KEY IS KR-KEY
+               FILE STATUS IS ST.
+       DATA DIVISION.
+       FILE SECTION.
+       FD  KF LABEL RECORDS ARE STANDARD.
+       01  KR.
+           05  KR-KEY PIC X(10).
+           05  KR-V PIC X(70).
+       WORKING-STORAGE SECTION.
+       01  ST PIC XX.
+       01  N PIC 99.
+       01  WHAT PIC X(24).
+       PROCEDURE DIVISION.
+       MAIN-P.
+           OPEN OUTPUT KF. DISPLAY 'OPEN ' ST.
+           PERFORM LOAD-P VARYING N FROM 10 BY 10 UNTIL N > 80.
+           PERFORM LOAD-P.
+           CLOSE KF. OPEN I-O KF. DISPLAY 'OPEN ' ST.
+           MOVE '20' TO KR-KEY.
+           READ KF INVALID KEY DISPLAY 'READ 20 INVALID ' ST.
+           DISPLAY 'READ 20 GAVE ' KR-KEY ST.
+           MOVE '25' TO KR-KEY.
+           WRITE KR INVALID KEY DISPLAY 'WRITE 25 INVALID ' ST.
+           DISPLAY 'WRITE 25 GAVE ' ST.
+           CLOSE KF. STOP RUN.
+       LOAD-P.
+           MOVE N TO KR-KEY. MOVE 'LOADED' TO KR-V.
+           WRITE KR INVALID KEY DISPLAY 'LOAD ' ST.

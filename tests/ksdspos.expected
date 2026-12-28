@@ -1,0 +1,20 @@
+OPEN 00
+OPEN 00
+AFTER READ 20                  NEXT IS 30        00
+AFTER 30, REWRITE 60           NEXT IS 40        00
+AFTER 40, DELETE 70            NEXT IS 50        00
+AFTER 50, WRITE 55             NEXT IS 55        00
+AFTER 55                       NEXT IS 60        00
+DELETE INVALID 23
+AFTER 60, DELETE MISSING       NEXT IS 80        00
+AFTER START 30, REWRITE 90     NEXT IS 30        00
+AFTER 30, DELETE 30            NEXT IS 40        00
+AFTER 40, DELETED, WRITTEN     NEXT IS 50        00
+AFTER 50, REWRITE 50           NEXT IS 55        00
+SHORT REC (92        SHORT                                                                 )
+AFTER START 30                 NEXT IS 40        00
+READ 35 INVALID 23
+READ 35 GAVE 35        23
+DELETE 45 INVALID 23
+DELETE 45 GAVE 23
+READ 50 GAVE 50        00

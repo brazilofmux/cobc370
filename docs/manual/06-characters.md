@@ -25,7 +25,8 @@ alphanumeric data item.  INSPECT scans identifier-1 from the left.  At
 each character position it tries each phrase in the order written, and
 the first one that matches there counts or replaces, and the scan moves
 past what it matched.  A position that no phrase matches is passed over
-one character at a time.
+one character at a time.  A signed numeric item is taken as its digits
+alone: the sign is neither matched nor replaced.
 
 - **ALL** matches every occurrence.  **LEADING** matches occurrences
   only while they run unbroken from where the phrase's scan begins.

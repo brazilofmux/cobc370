@@ -61,6 +61,9 @@ G0001    DS    0H
 G0003    DS    0H
          DROP  8
 G0002    DS    0H
+         XC    KY000(10),KY000     READ NEXT starts with the first reco
+         MVI   KM000,X'00'
+         MVI   KZ000,X'00'
 T0001    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(12),S0001
@@ -83,6 +86,12 @@ T0004    DS    0H
          MVC   D0003(5),S0003      literal move, space padded
 T0005    DS    0H
 * WRITE K-REC
+         CLI   FD000RA,X'00'       ever used?
+         BE    L0022
+         ENDREQ RPL=FD000R         let go what a READ held
+         MVI   FD000RA,X'00'
+L0022    DS    0H
+         MVI   KZ000,X'01'         READ NEXT's place is lost here
          PUT   RPL=FD000N          VSAM insert by key
          MVI   FD000NA,X'01'       the RPL has carried a request
          LTR   15,15               stored?
@@ -125,10 +134,10 @@ G0004    DS    0H
 G0009    DS    0H
          DROP  8
          CLI   FD000NA,X'00'       ever used?
-         BE    L0022
+         BE    L0023
          ENDREQ RPL=FD000N         the failed request is over
          MVI   FD000NA,X'00'
-L0022    DS    0H
+L0023    DS    0H
 G0005    DS    0H
          B     L0002
 L0001    DS    0H                  INVALID KEY
@@ -172,10 +181,10 @@ G0010    DS    0H
 G0015    DS    0H
          DROP  8
          CLI   FD000NA,X'00'       ever used?
-         BE    L0023
+         BE    L0024
          ENDREQ RPL=FD000N         the failed request is over
          MVI   FD000NA,X'00'
-L0023    DS    0H
+L0024    DS    0H
 G0011    DS    0H
 T0006    DS    0H
 * DISPLAY
@@ -198,6 +207,12 @@ T0008    DS    0H
          MVC   D0003(5),S0006      literal move, space padded
 T0009    DS    0H
 * WRITE K-REC
+         CLI   FD000RA,X'00'       ever used?
+         BE    L0025
+         ENDREQ RPL=FD000R         let go what a READ held
+         MVI   FD000RA,X'00'
+L0025    DS    0H
+         MVI   KZ000,X'01'         READ NEXT's place is lost here
          PUT   RPL=FD000N          VSAM insert by key
          MVI   FD000NA,X'01'       the RPL has carried a request
          LTR   15,15               stored?
@@ -240,10 +255,10 @@ G0016    DS    0H
 G0021    DS    0H
          DROP  8
          CLI   FD000NA,X'00'       ever used?
-         BE    L0024
+         BE    L0026
          ENDREQ RPL=FD000N         the failed request is over
          MVI   FD000NA,X'00'
-L0024    DS    0H
+L0026    DS    0H
 G0017    DS    0H
          B     L0004
 L0003    DS    0H                  INVALID KEY
@@ -287,10 +302,10 @@ G0022    DS    0H
 G0027    DS    0H
          DROP  8
          CLI   FD000NA,X'00'       ever used?
-         BE    L0025
+         BE    L0027
          ENDREQ RPL=FD000N         the failed request is over
          MVI   FD000NA,X'00'
-L0025    DS    0H
+L0027    DS    0H
 G0023    DS    0H
 T0010    DS    0H
 * DISPLAY
@@ -316,6 +331,12 @@ T0012    DS    0H
          MVC   D0003(5),S0009      literal move, space padded
 T0013    DS    0H
 * WRITE K-REC
+         CLI   FD000RA,X'00'       ever used?
+         BE    L0028
+         ENDREQ RPL=FD000R         let go what a READ held
+         MVI   FD000RA,X'00'
+L0028    DS    0H
+         MVI   KZ000,X'01'         READ NEXT's place is lost here
          PUT   RPL=FD000N          VSAM insert by key
          MVI   FD000NA,X'01'       the RPL has carried a request
          LTR   15,15               stored?
@@ -358,10 +379,10 @@ G0028    DS    0H
 G0033    DS    0H
          DROP  8
          CLI   FD000NA,X'00'       ever used?
-         BE    L0026
+         BE    L0029
          ENDREQ RPL=FD000N         the failed request is over
          MVI   FD000NA,X'00'
-L0026    DS    0H
+L0029    DS    0H
 G0029    DS    0H
          B     L0006
 L0005    DS    0H                  INVALID KEY
@@ -405,10 +426,10 @@ G0034    DS    0H
 G0039    DS    0H
          DROP  8
          CLI   FD000NA,X'00'       ever used?
-         BE    L0027
+         BE    L0030
          ENDREQ RPL=FD000N         the failed request is over
          MVI   FD000NA,X'00'
-L0027    DS    0H
+L0030    DS    0H
 G0035    DS    0H
 T0014    DS    0H
 * DISPLAY
@@ -431,6 +452,12 @@ T0016    DS    0H
          MVC   D0003(5),S0012      literal move, space padded
 T0017    DS    0H
 * WRITE K-REC
+         CLI   FD000RA,X'00'       ever used?
+         BE    L0031
+         ENDREQ RPL=FD000R         let go what a READ held
+         MVI   FD000RA,X'00'
+L0031    DS    0H
+         MVI   KZ000,X'01'         READ NEXT's place is lost here
          PUT   RPL=FD000N          VSAM insert by key
          MVI   FD000NA,X'01'       the RPL has carried a request
          LTR   15,15               stored?
@@ -473,10 +500,10 @@ G0040    DS    0H
 G0045    DS    0H
          DROP  8
          CLI   FD000NA,X'00'       ever used?
-         BE    L0028
+         BE    L0032
          ENDREQ RPL=FD000N         the failed request is over
          MVI   FD000NA,X'00'
-L0028    DS    0H
+L0032    DS    0H
 G0041    DS    0H
          B     L0008
 L0007    DS    0H                  INVALID KEY
@@ -520,10 +547,10 @@ G0046    DS    0H
 G0051    DS    0H
          DROP  8
          CLI   FD000NA,X'00'       ever used?
-         BE    L0029
+         BE    L0033
          ENDREQ RPL=FD000N         the failed request is over
          MVI   FD000NA,X'00'
-L0029    DS    0H
+L0033    DS    0H
 G0047    DS    0H
 T0018    DS    0H
 * DISPLAY
@@ -573,13 +600,13 @@ T0021    DS    0H
 * OPEN I-O K-FILE
          MODCB ACB=FD000,MACRF=(KEY,SEQ,DIR,OUT,NRS)  this OPEN's mode:
          LTR   15,15
-         BNZ   L0032               a MODCB that failed is an OPEN that
+         BNZ   L0036               a MODCB that failed is an OPEN that
          MODCB RPL=FD000N,OPTCD=(DIR)  insert by key
          OPEN  (FD000)             VSAM ACB
          CH    15,VSFOUR           a warning?
          BNE   *+6
          SR    15,15               then it opened
-L0032    DS    0H
+L0036    DS    0H
          LTR   15,15               VSAM request succeeded?
          BZ    G0055
          L     8,BL0000            base locator
@@ -595,6 +622,9 @@ G0055    DS    0H
 G0057    DS    0H
          DROP  8
 G0056    DS    0H
+         XC    KY000(10),KY000     READ NEXT starts with the first reco
+         MVI   KM000,X'00'
+         MVI   KZ000,X'00'
 T0022    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(9),S0014
@@ -618,7 +648,8 @@ T0025    DS    0H
 T0026    DS    0H
 * REWRITE K-REC
          MVC   FD000S(80),D0001    keep the record area
-         MODCB RPL=FD000R,OPTCD=(DIR,UPD)  by key, for update
+         MVI   KZ000,X'01'         READ NEXT's place is lost here
+         MODCB RPL=FD000R,OPTCD=(DIR,UPD,KEQ)  by key, for update
          LTR   15,15
          BNZ   L0009
          GET   RPL=FD000R          hold the record the key names
@@ -669,10 +700,10 @@ G0058    DS    0H
 G0063    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0033
+         BE    L0037
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0033    DS    0H
+L0037    DS    0H
 G0059    DS    0H
          B     L0010
 L0009    DS    0H                  INVALID KEY
@@ -716,10 +747,10 @@ G0064    DS    0H
 G0069    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0034
+         BE    L0038
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0034    DS    0H
+L0038    DS    0H
 G0065    DS    0H
 T0027    DS    0H
 * DISPLAY
@@ -750,7 +781,8 @@ T0029    DS    0H
 T0030    DS    0H
 * DELETE K-FILE
          MVC   FD000S(80),D0001    keep the record area
-         MODCB RPL=FD000R,OPTCD=(DIR,UPD)  by key, for update
+         MVI   KZ000,X'01'         READ NEXT's place is lost here
+         MODCB RPL=FD000R,OPTCD=(DIR,UPD,KEQ)  by key, for update
          LTR   15,15
          BNZ   L0011
          GET   RPL=FD000R          hold the record the key names
@@ -801,10 +833,10 @@ G0070    DS    0H
 G0075    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0035
+         BE    L0039
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0035    DS    0H
+L0039    DS    0H
 G0071    DS    0H
          B     L0012
 L0011    DS    0H                  INVALID KEY
@@ -848,10 +880,10 @@ G0076    DS    0H
 G0081    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0036
+         BE    L0040
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0036    DS    0H
+L0040    DS    0H
 G0077    DS    0H
 T0031    DS    0H
 * DISPLAY
@@ -882,7 +914,8 @@ T0034    DS    0H
 T0035    DS    0H
 * REWRITE K-REC
          MVC   FD000S(80),D0001    keep the record area
-         MODCB RPL=FD000R,OPTCD=(DIR,UPD)  by key, for update
+         MVI   KZ000,X'01'         READ NEXT's place is lost here
+         MODCB RPL=FD000R,OPTCD=(DIR,UPD,KEQ)  by key, for update
          LTR   15,15
          BNZ   L0013
          GET   RPL=FD000R          hold the record the key names
@@ -933,10 +966,10 @@ G0082    DS    0H
 G0087    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0037
+         BE    L0041
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0037    DS    0H
+L0041    DS    0H
 G0083    DS    0H
          B     L0014
 L0013    DS    0H                  INVALID KEY
@@ -980,10 +1013,10 @@ G0088    DS    0H
 G0093    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0038
+         BE    L0042
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0038    DS    0H
+L0042    DS    0H
 G0089    DS    0H
 T0036    DS    0H
 * DISPLAY
@@ -1007,7 +1040,8 @@ T0037    DS    0H
 T0038    DS    0H
 * DELETE K-FILE
          MVC   FD000S(80),D0001    keep the record area
-         MODCB RPL=FD000R,OPTCD=(DIR,UPD)  by key, for update
+         MVI   KZ000,X'01'         READ NEXT's place is lost here
+         MODCB RPL=FD000R,OPTCD=(DIR,UPD,KEQ)  by key, for update
          LTR   15,15
          BNZ   L0015
          GET   RPL=FD000R          hold the record the key names
@@ -1058,10 +1092,10 @@ G0094    DS    0H
 G0099    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0039
+         BE    L0043
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0039    DS    0H
+L0043    DS    0H
 G0095    DS    0H
          B     L0016
 L0015    DS    0H                  INVALID KEY
@@ -1105,10 +1139,10 @@ G0100    DS    0H
 G0105    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0040
+         BE    L0044
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0040    DS    0H
+L0044    DS    0H
 G0101    DS    0H
 T0039    DS    0H
 * DISPLAY
@@ -1166,13 +1200,13 @@ T0043    DS    0H
 * OPEN INPUT K-FILE
          MODCB ACB=FD000,MACRF=(KEY,SEQ,DIR,OUT,NRS)  this OPEN's mode:
          LTR   15,15
-         BNZ   L0043               a MODCB that failed is an OPEN that
+         BNZ   L0047               a MODCB that failed is an OPEN that
          MODCB RPL=FD000N,OPTCD=(DIR)  insert by key
          OPEN  (FD000)             VSAM ACB
          CH    15,VSFOUR           a warning?
          BNE   *+6
          SR    15,15               then it opened
-L0043    DS    0H
+L0047    DS    0H
          LTR   15,15               VSAM request succeeded?
          BZ    G0109
          L     8,BL0000            base locator
@@ -1188,6 +1222,9 @@ G0109    DS    0H
 G0111    DS    0H
          DROP  8
 G0110    DS    0H
+         XC    KY000(10),KY000     READ NEXT starts with the first reco
+         MVI   KM000,X'00'
+         MVI   KZ000,X'00'
 T0044    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(11),S0024
@@ -1209,17 +1246,54 @@ T0046    DS    0H
          B     G0113
 G0112    DS    0H
          DROP  8
+         CLI   KZ000,X'00'         moved off by a keyed update?
+         BE    L0048
+         L     8,BL0000            base locator
+         USING WSC0000,8
+         MVC   KT000,D0002
+         MVC   D0002(10),KY000
+         MODCB RPL=FD000R,OPTCD=(KGE)
+         POINT RPL=FD000R          back to the place
+         LR    2,15
+         DROP  8
+         L     8,BL0000            base locator
+         USING WSC0000,8
+         MVC   D0002(10),KT000
+         LTR   2,2
+         BZ    L0049
+         MVC   D0005(2),=C'10'     FILE STATUS
+         B     G0113               nothing at it or after it
+L0049    DS    0H
+         MVC   KZ000(1),KM000
+L0048    DS    0H
+         DROP  8
          GET   RPL=FD000R          VSAM sequential retrieval
          MVI   FD000RA,X'01'       the RPL has carried a request
          LTR   15,15               got a record?
          BNZ   L0017
+         CLI   KZ000,X'02'
+         BNE   L0050
+         MVI   KZ000,X'00'
+         L     8,BL0000            base locator
+         USING WSC0000,8
+         CLC   D0002(10),KY000     the one read before?
+         BNE   L0050
+         GET   RPL=FD000R          then the one after it
+         LTR   15,15
+         BNZ   L0017
+L0050    DS    0H
+         DROP  8
+*  READ NEXT goes on from here
+         L     8,BL0000            base locator
+         USING WSC0000,8
+         MVC   KY000,D0002
+         MVI   KM000,X'02'
+         MVI   KZ000,X'00'
          LTR   15,15               VSAM request succeeded?
          BZ    G0114
          SHOWCB RPL=FD000R,FIELDS=FDBK,AREA=VSFB,LENGTH=4  why did it f
          CLI   VSFB+3,X'04'        end of data
          BE    G0116
-         L     8,BL0000            base locator
-         USING WSC0000,8
          MVC   D0005(2),=C'30'     permanent error
          B     G0117
 G0116    DS    0H
@@ -1237,10 +1311,10 @@ G0114    DS    0H
 G0117    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0044
+         BE    L0051
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0044    DS    0H
+L0051    DS    0H
 G0115    DS    0H
          B     L0018
 L0017    DS    0H                  AT END
@@ -1268,10 +1342,10 @@ G0118    DS    0H
 G0121    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0045
+         BE    L0052
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0045    DS    0H
+L0052    DS    0H
 G0119    DS    0H
 G0113    DS    0H
 T0047    DS    0H
@@ -1281,13 +1355,16 @@ T0047    DS    0H
          MVC   D0006(1),S0026      literal move, space padded
          DROP  8
 L0018    DS    0H
+         BALR  12,0                a new code block: the paragraph is l
+B0007    EQU   *
+         USING B0007,12
 T0048    DS    0H
 * PERFORM SHOW
-L0046    DS    0H
+L0053    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0006(1),S0026      alphanumeric compare
-         BE    L0047
+         BE    L0054
          L     14,X0002            what the exit cell holds
          ST    14,SV0003           kept for the return
          LA    15,R0003            return here
@@ -1295,12 +1372,12 @@ L0046    DS    0H
          L     15,PA0002
          BR    15
 R0003    DS    0H
-         L     12,CB0006           this block's base again
+         L     12,CB0007           this block's base again
          DROP  8
          L     15,SV0003           what the cell held before
          ST    15,X0002
-         B     L0046
-L0047    DS    0H
+         B     L0053
+L0054    DS    0H
 T0049    DS    0H
 * CLOSE K-FILE
          CLOSE (FD000)
@@ -1326,8 +1403,8 @@ F0001    DS    0H                  fall-through when not performed
 * SHOW.
 P0002    DS    0H
          BALR  12,0                this paragraph's code base
-B0007    EQU   *
-         USING B0007,12
+B0008    EQU   *
+         USING B0008,12
 T0050    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(5),S0027
@@ -1348,17 +1425,54 @@ T0051    DS    0H
          B     G0126
 G0125    DS    0H
          DROP  8
+         CLI   KZ000,X'00'         moved off by a keyed update?
+         BE    L0055
+         L     8,BL0000            base locator
+         USING WSC0000,8
+         MVC   KT000,D0002
+         MVC   D0002(10),KY000
+         MODCB RPL=FD000R,OPTCD=(KGE)
+         POINT RPL=FD000R          back to the place
+         LR    2,15
+         DROP  8
+         L     8,BL0000            base locator
+         USING WSC0000,8
+         MVC   D0002(10),KT000
+         LTR   2,2
+         BZ    L0056
+         MVC   D0005(2),=C'10'     FILE STATUS
+         B     G0126               nothing at it or after it
+L0056    DS    0H
+         MVC   KZ000(1),KM000
+L0055    DS    0H
+         DROP  8
          GET   RPL=FD000R          VSAM sequential retrieval
          MVI   FD000RA,X'01'       the RPL has carried a request
          LTR   15,15               got a record?
          BNZ   L0019
+         CLI   KZ000,X'02'
+         BNE   L0057
+         MVI   KZ000,X'00'
+         L     8,BL0000            base locator
+         USING WSC0000,8
+         CLC   D0002(10),KY000     the one read before?
+         BNE   L0057
+         GET   RPL=FD000R          then the one after it
+         LTR   15,15
+         BNZ   L0019
+L0057    DS    0H
+         DROP  8
+*  READ NEXT goes on from here
+         L     8,BL0000            base locator
+         USING WSC0000,8
+         MVC   KY000,D0002
+         MVI   KM000,X'02'
+         MVI   KZ000,X'00'
          LTR   15,15               VSAM request succeeded?
          BZ    G0127
          SHOWCB RPL=FD000R,FIELDS=FDBK,AREA=VSFB,LENGTH=4  why did it f
          CLI   VSFB+3,X'04'        end of data
          BE    G0129
-         L     8,BL0000            base locator
-         USING WSC0000,8
          MVC   D0005(2),=C'30'     permanent error
          B     G0130
 G0129    DS    0H
@@ -1376,10 +1490,10 @@ G0127    DS    0H
 G0130    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0048
+         BE    L0058
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0048    DS    0H
+L0058    DS    0H
 G0128    DS    0H
          B     L0020
 L0019    DS    0H                  AT END
@@ -1407,10 +1521,10 @@ G0131    DS    0H
 G0134    DS    0H
          DROP  8
          CLI   FD000RA,X'00'       ever used?
-         BE    L0049
+         BE    L0059
          ENDREQ RPL=FD000R         the failed request is over
          MVI   FD000RA,X'00'
-L0049    DS    0H
+L0059    DS    0H
 G0132    DS    0H
 G0126    DS    0H
 T0052    DS    0H
@@ -1480,6 +1594,10 @@ PARM0014 DC    A(DSPBUF)
 LEN0014  DC    H'21'
 * work areas for decimal arithmetic
 DWK      DS    D                   CVD/CVB doubleword
+KY000    DS    CL10                READ NEXT's place: the key,
+KT000    DS    CL10
+KM000    DC    X'00'               0 the next is at it, 2 after it
+KZ000    DC    X'00'               1: a keyed update has moved VSAM off
 PWK1     DS    PL16
 PWK2     DS    PL16
 EDSRC    DS    PL16                ED source, sized to the selectors
@@ -1607,6 +1725,7 @@ CB0004   DC    A(B0004)            a code block's base
 CB0005   DC    A(B0005)            a code block's base
 CB0006   DC    A(B0006)            a code block's base
 CB0007   DC    A(B0007)            a code block's base
+CB0008   DC    A(B0008)            a code block's base
 PA0001   DC    A(P0001)            READ-ALL
 PA0002   DC    A(P0002)            SHOW
 SV0001   DS    F                   a PERFORM site's saved exit cell

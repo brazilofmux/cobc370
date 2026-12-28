@@ -332,6 +332,11 @@ T0028    DS    0H
          MVC   D0017(1),S0011      literal move, space padded
 T0029    DS    0H
 * WRITE RRDS-RECORD
+         CLI   FD001RA,X'00'       ever used?
+         BE    L0039
+         ENDREQ RPL=FD001R         let go what a READ held
+         MVI   FD001RA,X'00'
+L0039    DS    0H
          PUT   RPL=FD001N          VSAM insert by key
          MVI   FD001NA,X'01'       the RPL has carried a request
          LTR   15,15               stored?
@@ -374,10 +379,10 @@ G0007    DS    0H
 G0012    DS    0H
          DROP  8
          CLI   FD001NA,X'00'       ever used?
-         BE    L0039
+         BE    L0040
          ENDREQ RPL=FD001N         the failed request is over
          MVI   FD001NA,X'00'
-L0039    DS    0H
+L0040    DS    0H
 G0008    DS    0H
          B     L0009
 L0008    DS    0H                  INVALID KEY
@@ -421,10 +426,10 @@ G0013    DS    0H
 G0018    DS    0H
          DROP  8
          CLI   FD001NA,X'00'       ever used?
-         BE    L0040
+         BE    L0041
          ENDREQ RPL=FD001N         the failed request is over
          MVI   FD001NA,X'00'
-L0040    DS    0H
+L0041    DS    0H
 G0014    DS    0H
 T0030    DS    0H
 * MOVE Y -> OP-FAILED-SWITCH
@@ -666,10 +671,10 @@ G0019    DS    0H
 G0024    DS    0H
          DROP  8
          CLI   FD001RA,X'00'       ever used?
-         BE    L0045
+         BE    L0046
          ENDREQ RPL=FD001R         the failed request is over
          MVI   FD001RA,X'00'
-L0045    DS    0H
+L0046    DS    0H
 G0020    DS    0H
          B     L0016
 L0015    DS    0H                  INVALID KEY
@@ -713,10 +718,10 @@ G0025    DS    0H
 G0030    DS    0H
          DROP  8
          CLI   FD001RA,X'00'       ever used?
-         BE    L0046
+         BE    L0047
          ENDREQ RPL=FD001R         the failed request is over
          MVI   FD001RA,X'00'
-L0046    DS    0H
+L0047    DS    0H
 G0026    DS    0H
 T0053    DS    0H
 * MOVE Y -> OP-FAILED-SWITCH
@@ -953,10 +958,10 @@ G0031    DS    0H
 G0036    DS    0H
          DROP  8
          CLI   FD001RA,X'00'       ever used?
-         BE    L0051
+         BE    L0052
          ENDREQ RPL=FD001R         the failed request is over
          MVI   FD001RA,X'00'
-L0051    DS    0H
+L0052    DS    0H
 G0032    DS    0H
          B     L0022
 L0021    DS    0H                  INVALID KEY
@@ -1000,10 +1005,10 @@ G0037    DS    0H
 G0042    DS    0H
          DROP  8
          CLI   FD001RA,X'00'       ever used?
-         BE    L0052
+         BE    L0053
          ENDREQ RPL=FD001R         the failed request is over
          MVI   FD001RA,X'00'
-L0052    DS    0H
+L0053    DS    0H
 G0038    DS    0H
 T0075    DS    0H
 * MOVE Y -> OP-FAILED-SWITCH
@@ -1110,10 +1115,10 @@ G0043    DS    0H
 G0046    DS    0H
          DROP  8
          CLI   FD001RA,X'00'       ever used?
-         BE    L0053
+         BE    L0054
          ENDREQ RPL=FD001R         the failed request is over
          MVI   FD001RA,X'00'
-L0053    DS    0H
+L0054    DS    0H
 G0044    DS    0H
          B     L0026
 L0025    DS    0H                  INVALID KEY
@@ -1141,10 +1146,10 @@ G0047    DS    0H
 G0050    DS    0H
          DROP  8
          CLI   FD001RA,X'00'       ever used?
-         BE    L0054
+         BE    L0055
          ENDREQ RPL=FD001R         the failed request is over
          MVI   FD001RA,X'00'
-L0054    DS    0H
+L0055    DS    0H
 G0048    DS    0H
 T0086    DS    0H
 * MOVE N -> FOUND-SWITCH

@@ -96,7 +96,9 @@ of the record it read, and skips empty slots.
 allowed or not there: a duplicate key, a key out of ascending order in
 sequential access, a key that REWRITE would change, or no such record.
 A REWRITE or DELETE in sequential access acts on the record that the
-last READ returned.
+last READ returned.  With dynamic access, a WRITE, REWRITE or DELETE by
+key does not move the file's position: the next READ NEXT goes on from
+the last READ or START.
 
 ```
 START file-name [KEY IS {EQUAL TO | = | GREATER THAN | >

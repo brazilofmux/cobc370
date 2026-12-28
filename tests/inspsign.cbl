@@ -1,0 +1,37 @@
+      * INSPECT takes a signed item as though it had been moved to an
+      * unsigned one (II-69): its digits, and the sign is kept.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. INSPSIGN.
+       ENVIRONMENT DIVISION.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  N PIC S9(5) SIGN LEADING SEPARATE VALUE -12125.
+       01  TG.
+           05  T PIC S9(5) SIGN TRAILING SEPARATE VALUE -12125.
+       01  M PIC S9(5) VALUE -12125.
+       01  MX REDEFINES M PIC X(5).
+       01  P2 PIC S9 VALUE -2.
+       01  P7 PIC S9 SIGN LEADING SEPARATE VALUE -7.
+       01  L PIC S9(5) SIGN LEADING VALUE -12125.
+       01  LX REDEFINES L PIC X(5).
+       01  W PIC X(5) VALUE '12125'.
+       01  C PIC 99.
+       PROCEDURE DIVISION.
+           INSPECT M REPLACING CHARACTERS BY '4'.
+           DISPLAY 'M4 ' MX.
+           MOVE -12125 TO M. MOVE 0 TO C.
+           INSPECT M TALLYING C FOR ALL '5'. DISPLAY 'M5 ' C.
+           INSPECT N REPLACING CHARACTERS BY '4'. DISPLAY 'N4 ' N.
+           INSPECT T REPLACING CHARACTERS BY '4'. DISPLAY 'T4 ' TG.
+           MOVE -12125 TO N. MOVE 0 TO C.
+           INSPECT N TALLYING C FOR CHARACTERS. DISPLAY 'NC ' C.
+           MOVE 0 TO C.
+           INSPECT N TALLYING C FOR ALL '-'. DISPLAY 'N- ' C.
+           MOVE 0 TO C.
+           INSPECT W TALLYING C FOR ALL P2. DISPLAY 'WP ' C.
+           MOVE 0 TO C.
+           INSPECT W TALLYING C FOR CHARACTERS BEFORE P2.
+           DISPLAY 'WB ' C.
+           INSPECT W REPLACING ALL P2 BY P7. DISPLAY 'WR ' W.
+           INSPECT L REPLACING ALL '1' BY '9'. DISPLAY 'L9 ' LX.
+           STOP RUN.
