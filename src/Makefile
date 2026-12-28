@@ -319,9 +319,10 @@ oracle:
 # The clock is pinned, as370 and ld370 stamping it into the deck and the
 # module, so two builds are the same bytes and the SHA256s reproduce; a
 # release sets MVSDATE (YYDDD) and ASMDATE (MM/DD/YY) to its own day.
-# cc370 1.6.3 with libc370 2.16.0 must be first on PATH.
-MVSDATE ?= 26358
-ASMDATE ?= 12/24/26
+# cc370 1.6.6 with libc370 2.30.3 must be first on PATH: an as370 before
+# 1.6.4 stops at 131,072 statements, which this compiler has passed.
+MVSDATE ?= 26362
+ASMDATE ?= 12/28/26
 MVSCLOCK = ASMDATE=$(ASMDATE) ASMTIME=12.00 LDDATE=$(MVSDATE) LDTIME=120000
 MVS = ../out/mvs
 mvs: $(MVS)/cobc370-mvs.zip
