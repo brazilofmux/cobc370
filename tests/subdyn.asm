@@ -73,22 +73,51 @@ T0004    DS    0H
          USING LS0000,9
          STH   2,D0002
 T0005    DS    0H
-* EXIT PROGRAM: back to the caller
+* EXIT PROGRAM: back to the caller; no effect in a main program
+         L     14,4(13)            the caller's save area
+         L     14,12(14)           where this program returns to
+         CLI   0(14),X'0A'         an SVC 3: the system started it
+         BNE   L0003
+         CLI   1(14),X'03'
+         BE    L0002
+L0003    DS    0H                  called by another program
          L     13,4(13)            restore caller's save area
          LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0
          BR    14                  return to caller
+L0002    DS    0H
+         DROP  8,9
 T0006    DS    0H
 * MOVE -1 -> OUT-CALLS
+         L     8,PBL0000           parameter address
+         USING LS0000,8
          MVC   D0002(2),FC001+2    a binary constant
 T0007    DS    0H
-* GOBACK to the caller
+* GOBACK
+         L     14,4(13)            the caller's save area
+         L     14,12(14)           where this program returns to
+         CLI   0(14),X'0A'         an SVC 3: the system started it
+         BNE   L0004
+         CLI   1(14),X'03'
+         BNE   L0004
+         L     15,VTERM            close anything the runtime opened
+         BALR  14,15
+L0004    DS    0H
          L     13,4(13)            restore caller's save area
          LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0
          BR    14                  return to caller
-* end of the Procedure Division: an implicit STOP RUN
-* GOBACK to the caller
+* end of the Procedure Division: an implicit GOBACK
+* GOBACK
+         L     14,4(13)            the caller's save area
+         L     14,12(14)           where this program returns to
+         CLI   0(14),X'0A'         an SVC 3: the system started it
+         BNE   L0006
+         CLI   1(14),X'03'
+         BNE   L0006
+         L     15,VTERM            close anything the runtime opened
+         BALR  14,15
+L0006    DS    0H
          L     13,4(13)            restore caller's save area
          LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0

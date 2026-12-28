@@ -6086,7 +6086,16 @@ T0786    DS    0H
          L     15,VDISP
          BALR  14,15
 T0787    DS    0H
-* GOBACK to the caller
+* GOBACK
+         L     14,4(13)            the caller's save area
+         L     14,12(14)           where this program returns to
+         CLI   0(14),X'0A'         an SVC 3: the system started it
+         BNE   L0441
+         CLI   1(14),X'03'
+         BNE   L0441
+         L     15,VTERM            close anything the runtime opened
+         BALR  14,15
+L0441    DS    0H
          LH    15,D0260            RETURN-CODE -> the step's condition
          L     13,4(13)            restore caller's save area
          L     14,12(13)           caller's return address
@@ -6240,8 +6249,17 @@ T0799    DS    0H
          L     15,X0119
          BR    15
 F0119    DS    0H                  fall-through when not performed
-* end of the Procedure Division: an implicit STOP RUN
-* GOBACK to the caller
+* end of the Procedure Division: an implicit GOBACK
+* GOBACK
+         L     14,4(13)            the caller's save area
+         L     14,12(14)           where this program returns to
+         CLI   0(14),X'0A'         an SVC 3: the system started it
+         BNE   L0447
+         CLI   1(14),X'03'
+         BNE   L0447
+         L     15,VTERM            close anything the runtime opened
+         BALR  14,15
+L0447    DS    0H
          LH    15,D0260            RETURN-CODE -> the step's condition
          L     13,4(13)            restore caller's save area
          L     14,12(13)           caller's return address

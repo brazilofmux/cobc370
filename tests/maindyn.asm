@@ -256,12 +256,22 @@ T0018    DS    0H
          L     15,X0001
          BR    15
 F0001    DS    0H                  fall-through when not performed
-* end of the Procedure Division: an implicit STOP RUN
-* STOP RUN
+* end of the Procedure Division: an implicit GOBACK
+* GOBACK
+         L     14,4(13)            the caller's save area
+         L     14,12(14)           where this program returns to
+         CLI   0(14),X'0A'         an SVC 3: the system started it
+         BNE   L0011
+         CLI   1(14),X'03'
+         BNE   L0011
          L     15,VTERM            close anything the runtime opened
          BALR  14,15
+L0011    DS    0H
          LH    15,D0004            RETURN-CODE -> the step's condition
-         SVC   3                   EXIT: the run unit ends
+         L     13,4(13)            restore caller's save area
+         L     14,12(13)           caller's return address
+         LM    0,12,20(13)         caller's R0-R12; R15 keeps the code
+         BR    14                  return to caller
          DROP  12
 COBCON   DS    0D                  constants, work areas, out-of-line c
          DS    0F

@@ -5,9 +5,9 @@
 000500* and with it the length of every group containing the table. A
 000600* MOVE of such a group moves that many bytes and space fills.
 000610* III-3 rule 4 uses the current count whichever side the group is
-000620* on, so a MOVE into it with the count at 3 leaves bytes past 13
-000630* alone; COBOL-85 uses the maximum for a receiver, GnuCOBOL does
-000640* too, and the third line here was corrected by hand from the rule.
+000620* on, so neither MOVE ALL nor MOVE LONG-SRC with the count at 3
+000630* touches a byte past 13. GnuCOBOL uses the maximum for a receiver,
+000640* as COBOL-85 does; the output here is IKFCBL00's.
 000700 DATA DIVISION.
 000800 WORKING-STORAGE SECTION.
 000900 01  N            PIC 99 VALUE 0.

@@ -436,6 +436,7 @@ T0038    DS    0H
          ZAP   WK0+9(7),QTMP(7)    drop the remainder
          SRP   WK0+9(7),60,0       align scale (right)
          ZAP   D0011(6),WK0+9(7)
+         NI    D0011,X'0F'         an even number of digits
 T0039    DS    0H
 * MOVE T1 -> E4
          ZAP   PWK1(16),D0011(6)
@@ -471,6 +472,7 @@ T0041    DS    0H
          ZAP   WK0+5(11),QTMP(11)  drop the remainder
          SRP   WK0+5(11),60,0      align scale (right)
          ZAP   D0011(6),WK0+5(11)
+         NI    D0011,X'0F'         an even number of digits
 T0042    DS    0H
 * MOVE T1 -> E4
          ZAP   PWK1(16),D0011(6)
@@ -497,6 +499,7 @@ T0044    DS    0H
          MP    WK0+8(8),K0011+12(4)  scale becomes the sum of the scale
          SRP   WK0+8(8),63,0       align scale (right)
          ZAP   D0011(6),WK0+8(8)
+         NI    D0011,X'0F'         an even number of digits
 T0045    DS    0H
 * MOVE T1 -> E4
          ZAP   PWK1(16),D0011(6)
@@ -900,12 +903,21 @@ T0078    DS    0H
          L     15,X0001
          BR    15
 F0001    DS    0H                  fall-through when not performed
-* end of the Procedure Division: an implicit STOP RUN
-* STOP RUN
+* end of the Procedure Division: an implicit GOBACK
+* GOBACK
+         L     14,4(13)            the caller's save area
+         L     14,12(14)           where this program returns to
+         CLI   0(14),X'0A'         an SVC 3: the system started it
+         BNE   L0026
+         CLI   1(14),X'03'
+         BNE   L0026
          L     15,VTERM            close anything the runtime opened
          BALR  14,15
+L0026    DS    0H
+         L     13,4(13)            restore caller's save area
+         LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0
-         SVC   3                   EXIT: the run unit ends
+         BR    14                  return to caller
          DROP  12
 COBCON   DS    0D                  constants, work areas, out-of-line c
          DS    0F
@@ -1061,7 +1073,8 @@ K0020    EQU   *-15
          DC    PL1'1'
 M0001    DC    XL14'40402020202020202021204B2020'  ED patterns
 M0002    DC    XL18'404020202020202020202021204B20202020'
-M0003    DC    XL21'402040202020202020202020202020202020202120'
+M0003    DC    XL20'4020402020202020202020202020202020202021'
+         DC    XL1'20'
 M0004    DC    XL14'402040202020202021204B202020'
 S0001    DC    CL10'MUL ADD   '    nonnumeric constants
 S0002    DC    CL10'MUL MUL   '

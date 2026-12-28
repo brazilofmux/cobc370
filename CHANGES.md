@@ -75,6 +75,65 @@ to the host compiler, which is what the port sweep checks.
 - **An output procedure may end before the last record**, and the SORT ends
   with it, as the standard says; the sort abended U0047, as it does under
   IKFCBL00. The records left are dropped.
+- **A MOVE of a COMP, COMP-3 or signed item, or a numeric literal, to a
+  group** moves its bytes, or the literal's digits, as the standard and
+  IKFCBL00 have it. A COMP-3 item was converted, one with decimals was
+  refused, and a literal was stored as a number as wide as the group. A
+  group moved to an alphanumeric edited item is no longer edited.
+- **A group with an OCCURS DEPENDING ON table is as long as its count says
+  in every statement.** Only the MOVE of one item to another looked at the
+  count: DISPLAY, STRING, UNSTRING, INSPECT, EXAMINE, TRANSFORM, EXHIBIT,
+  ACCEPT, the class tests and a MOVE of a literal used the longest length,
+  so MOVE SPACES cleared entries that were not in use. Such a group may
+  now be compared, and moved to a JUSTIFIED item.
+- **An operand of arithmetic must be numeric.** ADD, COMPUTE, PERFORM TIMES
+  and the rest took alphanumeric and edited items; IKFCBL00 refuses them.
+- **A numeric edited item is compared as characters**, and so is one with
+  BLANK WHEN ZERO, which the standard calls numeric edited. They were
+  compared as numbers, and a blank one abended S0C7.
+- A SYNCHRONIZED item in a table whose occurrences would put it off its
+  boundary is refused; IKFCBL00 adds slack bytes there. So is a COMP-1 or
+  COMP-2 item off its boundary.
+- **RENAMES names an item of its own record.** With an item of the same name
+  in an earlier record it took that one, so the 66 item was the wrong bytes.
+  The names may be qualified, and so may the 66 item's own.
+- MOVE, ADD and SUBTRACT CORRESPONDING take a group that is a redefinition,
+  or an FD's second record; no item of it corresponded.
+- **A numeric literal or ZERO moved to a longer alphanumeric item was padded
+  with zeros on the left.** `MOVE 678` to a `PIC X(5)` left `00678`; it is
+  `678` and two spaces, as the standard says and IKFCBL00 does. A shorter
+  item kept the right-hand digits, and now has the left-hand ones. The same
+  for JUSTIFIED items (spaces at the left) and edited ones.
+- **A called program without a USING returns to its caller.** EXIT PROGRAM did
+  nothing in one, so it ran on, and at its end stopped the whole run; GOBACK
+  closed the caller's DISPLAY output. A program now finds out as it runs
+  whether it was called. In a main program with a USING, for the PARM, EXIT
+  PROGRAM now does nothing, as it should.
+- **Several results of one statement are worked out once.** `ADD D TO D R`
+  added the new D to R; `COMPUTE A B = A + 1`, `DIVIDE A BY B GIVING A
+  REMAINDER R` and `MOVE T (I) TO I X` went wrong the same way, wherever an
+  earlier receiver was also an operand or a subscript of one (II-51, II-74).
+- **`SUBTRACT 1 FROM 100 GIVING X`** was refused: the item subtracted from may
+  be a literal when there is a GIVING.
+- **The P positions of a PICTURE are not stored digits.** A `COMP` item was a
+  fullword where a halfword was right, and an item with P kept too many
+  digits and missed size errors: 123456000 moved to `9(2)P(3) COMP-3` was
+  456000, and is 56000. A record with a `COMP` item with P may change layout;
+  it is now IKFCBL00's.
+- A called program that runs off its end returns to its caller, as
+  IKFCBL00's does; it stopped the run.
+- A signed DISPLAY item moved to a JUSTIFIED item of another size lost its
+  sign at the wrong character: +5 to a `PIC X(5) JUSTIFIED` was `0   E`.
+- A COMP-3 item of an even number of digits kept one digit more than its
+  PICTURE: 99999 moved to `S9(2) COMP-3` was 999, and 99 + 1 was 100.
+- ZERO, QUOTE and ALL literals moved to an alphanumeric edited item go round
+  the insertion characters; they had replaced them.
+- JUSTIFIED items longer than 256 bytes take any MOVE.
+- A signed DISPLAY integer may be compared with text (II-42).
+- Now refused, as IKFCBL00 does: a numeric item, literal or ZERO moved to an
+  ALPHABETIC item. Also a non-integer literal moved to an alphanumeric item
+  (II-75, rule 3c), which IKFCBL00 allows.
+- An edited PICTURE of more than 24 characters or so was an internal error.
 
 ## 2026-12-24 -- silent storage faults, and fixes from the FSD port
 

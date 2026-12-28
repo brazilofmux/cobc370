@@ -739,6 +739,7 @@ T0066    DS    0H
          L     15,VFPK
          BALR  14,15               floating -> packed
          ZAP   D0005(5),PWK1(16)
+         NI    D0005,X'0F'         an even number of digits
 T0067    DS    0H
 * MOVE P1 -> ED
          ZAP   PWK1(16),D0005(5)
@@ -1012,6 +1013,7 @@ T0096    DS    0H
          L     15,VFPK
          BALR  14,15               floating -> packed
          ZAP   D0005(5),PWK1(16)
+         NI    D0005,X'0F'         an even number of digits
 T0097    DS    0H
 * MOVE P1 -> ED
          ZAP   PWK1(16),D0005(5)
@@ -1130,12 +1132,21 @@ T0108    DS    0H
          BALR  14,15
          SR    15,15               return code 0
          SVC   3                   EXIT: the run unit ends
-* end of the Procedure Division: an implicit STOP RUN
-* STOP RUN
+* end of the Procedure Division: an implicit GOBACK
+* GOBACK
+         L     14,4(13)            the caller's save area
+         L     14,12(14)           where this program returns to
+         CLI   0(14),X'0A'         an SVC 3: the system started it
+         BNE   L0007
+         CLI   1(14),X'03'
+         BNE   L0007
          L     15,VTERM            close anything the runtime opened
          BALR  14,15
+L0007    DS    0H
+         L     13,4(13)            restore caller's save area
+         LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0
-         SVC   3                   EXIT: the run unit ends
+         BR    14                  return to caller
          DROP  12
 COBCON   DS    0D                  constants, work areas, out-of-line c
 VDISP    DC    V(COBDISP)

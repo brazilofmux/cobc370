@@ -41,7 +41,8 @@ packed items.  MONTH-SALES has two dimensions, region and month.
 - **DEPENDING ON** makes a variable table.  Storage is laid out for
   integer-2 occurrences.  The integer item data-name-2 says how many
   occurrences there are, from integer-1 to integer-2, and so how long
-  every group that holds the table is.  The table must be the last
+  every group that holds the table is: a statement that names the
+  group neither reads nor changes what is past that.  The table must be the last
   thing in its record, and a record may hold only one.  It may be in
   WORKING-STORAGE or the LINKAGE SECTION.  In a file's record it would
   mean variable-length records, which COBC370 does not implement.

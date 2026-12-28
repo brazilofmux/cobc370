@@ -92,10 +92,12 @@ GOBACK.
 **EXIT PROGRAM** returns from a called program to its caller, at the
 statement after the CALL.  The standard wants it alone in its
 paragraph; COBC370 does not insist.  In a main program it does nothing,
-as EXIT does.
+as EXIT does.  A program is the main one if the system started it, and
+called if another program did, whether or not it has a USING phrase.
 
 **GOBACK**, IBM's statement, returns too, and in a main program ends the
-run, as STOP RUN does.  **STOP RUN** in a called program ends the whole
+run, as STOP RUN does.  A program that runs off its end does the same.
+**STOP RUN** in a called program ends the whole
 run unit, not only the called program, as it does under IKFCBL00.  The
 step's condition code is the RETURN-CODE of the program that stopped.
 Files still open are closed by the system as the step ends.

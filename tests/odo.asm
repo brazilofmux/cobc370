@@ -139,11 +139,21 @@ T0012    DS    0H
          MVC   D0000(2),S0011      numeric literal as zoned digits
 T0013    DS    0H
 * MOVE ALL literal -> BACK
-         LA    1,D0005             ALL literal
-         MVC   0(1,1),S0012        the unit
-         MVC   1(18,1),0(1)        propagate across the item
+         PACK  PWK2(16),D0000(2)   zoned -> packed
+         ZAP   DWK(8),PWK2(16)
+         CVB   2,DWK               DEPENDING ON count
+         MH    2,H0001             times the element
+         LA    2,4(2)              plus the fixed part
+         LA    14,D0005            the item
+         LR    15,2                its length now
+         SR    3,3
+         ICM   3,8,S0012           the fill character
+         MVCL  14,2                filled
+         DROP  8
 T0014    DS    0H
 * MOVE LONG-SRC -> BACK
+         L     8,BL0000            base locator
+         USING WSC0000,8
          PACK  PWK2(16),D0000(2)   zoned -> packed
          ZAP   DWK(8),PWK2(16)
          CVB   2,DWK               DEPENDING ON count
@@ -235,12 +245,21 @@ T0022    DS    0H
          BALR  14,15
          SR    15,15               return code 0
          SVC   3                   EXIT: the run unit ends
-* end of the Procedure Division: an implicit STOP RUN
-* STOP RUN
+* end of the Procedure Division: an implicit GOBACK
+* GOBACK
+         L     14,4(13)            the caller's save area
+         L     14,12(14)           where this program returns to
+         CLI   0(14),X'0A'         an SVC 3: the system started it
+         BNE   L0001
+         CLI   1(14),X'03'
+         BNE   L0001
          L     15,VTERM            close anything the runtime opened
          BALR  14,15
+L0001    DS    0H
+         L     13,4(13)            restore caller's save area
+         LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0
-         SVC   3                   EXIT: the run unit ends
+         BR    14                  return to caller
          DROP  12
 COBCON   DS    0D                  constants, work areas, out-of-line c
 VDISP    DC    V(COBDISP)

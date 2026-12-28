@@ -178,6 +178,12 @@ int pic_analyse(const char *s, PicInfo *info)
     if (info->digits > 18)
         return fail(info, "more than 18 digits -- the standard's limit for a "
                           "numeric item is 18");
+    /* They count toward the eighteen and no further: the item holds the
+     * other digits, and its size and its size error go by those (II-21;
+     * IKFCBL00 the same). 9(2)P(3) COMP is a halfword, and 100000 is too
+     * large for it. */
+    info->digits -= lead_p + trail_p;
+    if (info->digits == 0) return fail(info, "PICTURE has no digit positions");
     if (!info->edited) return 0;
 
     /* ---- the ED pattern -------------------------------------------------

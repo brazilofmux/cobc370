@@ -88,7 +88,7 @@ T0007    DS    0H
          DROP  8
 L0002    DS    0H
 T0008    DS    0H
-* GOBACK to the caller
+* GOBACK
          L     8,BL0000            base locator
          USING WSC0000,8
          LH    15,D0006            RETURN-CODE -> the step's condition
@@ -96,8 +96,8 @@ T0008    DS    0H
          L     14,12(13)           caller's return address
          LM    0,12,20(13)         caller's R0-R12; R15 keeps the code
          BR    14                  return to caller
-* end of the Procedure Division: an implicit STOP RUN
-* GOBACK to the caller
+* end of the Procedure Division: an implicit GOBACK
+* GOBACK
          LH    15,D0006            RETURN-CODE -> the step's condition
          L     13,4(13)            restore caller's save area
          L     14,12(13)           caller's return address

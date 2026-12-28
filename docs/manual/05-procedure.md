@@ -49,8 +49,8 @@ whatever their usage and scale.  Otherwise both are compared as
 characters, the shorter one taken as padded with spaces at the right,
 in the EBCDIC collating sequence: lower case before upper case, letters
 before digits.  A numeric operand compared with characters must be an
-integer: an unsigned `DISPLAY` item, or a literal, whose sign is
-dropped.  `IF CODE-X = 1` with a `PIC X(3)` holding `001` is false; `1`
+integer, a `DISPLAY` item or a literal.  Its sign is dropped, but a
+signed item compared with a group is compared as its bytes stand.  `IF CODE-X = 1` with a `PIC X(3)` holding `001` is false; `1`
 there is one character.
 
 `>=`, `<=`, `<>` and `GREATER THAN OR EQUAL TO` are COBOL-85, and
@@ -300,12 +300,15 @@ turn, converted to the receiver's kind:
 | alphanumeric, alphabetic | the characters, from the left, cut or padded with spaces at the right (at the left with JUSTIFIED) |
 | numeric | the value, decimal points lined up, cut or padded with zeros at both ends; the sign if it has an S, else the absolute value |
 | numeric edited | the value, edited by the PICTURE (section 4.3) |
-| a group | the characters, as alphanumeric, with no conversion of the items in it |
+| a group | the sender's bytes, whatever its USAGE, from the left, cut or padded with spaces at the right |
 
-A numeric item sent to an alphanumeric one must be an integer (II-75),
-and is sent as its digits, without the sign.  An alphanumeric item
+A numeric item or literal sent to an alphanumeric item must be an
+integer (II-75), and is sent as its digits, without the sign: `678` in a
+`PIC X(5)` is followed by two spaces.  Neither, nor ZERO, may be sent to
+an alphabetic item.  An alphanumeric item
 sent to a numeric one is taken as an unsigned integer of its
-characters.
+characters.  A group sent anywhere is its bytes too, with no conversion
+or editing.
 
 ```{.cobol .body .compile .run}
        DATA DIVISION.
@@ -333,6 +336,19 @@ the same name in the second, where both are elementary or one of them
 is; FILLER, OCCURS, REDEFINES and RENAMES items take no part.
 
 ## Arithmetic
+
+The operands of arithmetic are numeric.  An alphanumeric, group or
+numeric edited item is refused, as it is by IKFCBL00 (IKF4019I-E); a
+result may go to a numeric edited one, after GIVING or in COMPUTE.
+
+```{.cobol .body .refuse expect="TOTAL-OUT is not a numeric item"}
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  TOTAL-OUT       PIC ZZ9.
+       PROCEDURE DIVISION.
+           ADD 1 TO TOTAL-OUT.
+           STOP RUN.
+```
 
 ```
 ADD {identifier | literal} ... TO identifier [ROUNDED] ...

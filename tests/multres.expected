@@ -1,0 +1,146 @@
+T CASE 1
+T D         30
+T R         21
+T S        180
+T I          6 1 6{
+T A          9
+T B          3
+T C          5
+T CASE 2
+T D          1
+T R          0
+T S          2
+T I          2 1 6{
+T A          9
+T B          3
+T C          5
+T CASE 3
+T D        900
+T R        210
+T S       1800
+T I          2 1 6{
+T A          9
+T B          3
+T C          5
+T CASE 4
+T D         60
+T R         37
+T S         90
+T I          2 1 6{
+T A          9
+T B          3
+T C          5
+T CASE 5
+T D          0
+T R        -23
+T S         30
+T I          2 1 6{
+T A          9
+T B          3
+T C          5
+T CASE 6
+T D         30
+T R          9
+T S         61
+T I          2 1 6{
+T A          9
+T B          3
+T C          5
+T CASE 7
+T D         67
+T R         44
+T S         97
+T I          2 1 6{
+T A          9
+T B          3
+T C          5
+T CASE 8
+T D         37
+T R         37
+T S         37
+T I          2 1 6{
+T A          9
+T B          3
+T C          5
+T CASE 9
+T D         60
+T R         60
+T S         60
+T I          2 1 6{
+T A          9
+T B          3
+T C          5
+T CASE 10
+T D          4
+T R          7
+T S          2
+T I          2 1 6{
+T A          9
+T B          3
+T C          5
+T CASE 11
+T D         30
+T R          4
+T S          2
+T I          2 1 6{
+T A          9
+T B          3
+T C          5
+T CASE 12
+T D         37
+T R         37
+T S         37
+T I          2 1 6{
+T A          9
+T B          3
+T C          5
+T CASE 13
+T D         30
+T R          7
+T S          3
+T I          3 1 6{
+T A          9
+T B          3
+T C          3
+T CASE 14
+T D         30
+T R          3
+T S         60
+T I          3 1 6{
+T A          9
+T B          3
+T C          3
+T CASE 15
+T D         30
+T R          7
+T S          9
+T I          2 9 6{
+T A          9
+T B          9
+T C          5
+T CASE 16
+T D         30
+T R         12
+T S         65
+T I          2 1 6{
+T A          9
+T B          3
+T C         10
+T CASE 17
+T SIZE
+T D         30
+T R         67
+T S        120
+T I          2 1 6{
+T A          9
+T B          3
+T C          5
+T CASE 18
+T D        900
+T R        210
+T S       1800
+T I          2 1 6{
+T A          9
+T B          3
+T C          5
+T G ABCABC ABCDEFPQRSTU

@@ -1,0 +1,33 @@
+S Q1 NE
+S Q2 EQ
+S Q3 EQ
+S V1 (123   )
+S V2 (123   *********)
+S V3 BYTES
+S V4 (123************)
+S V5 (123456)
+S V7 (   123456)
+S V9 (123456)
+S VA (77    *********)
+S W1 BYTES
+S W2 BYTES
+S W3 BYTES
+S W4 BYTES
+S W5 (1234  )
+S W6 (77    )
+S W7 PLAIN
+S W8 (15    )
+S W9 (   )
+S WA (015  )
+S R1 NE
+S R2 NE
+S R3 NE
+S R4 EQ
+S R5 EQ
+S R6 NE
+S R7 NE
+S R8 LT
+S U1 (ABCDE)
+S U2 (  ABCDEF)
+S U3 (CDEF)
+S U4 (12  )

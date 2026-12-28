@@ -84,6 +84,7 @@ T0007    DS    0H
          ZAP   WK0+6(10),D0002(10)
          SP    WK0+6(10),D0003(10)
          ZAP   D0005(10),WK0+6(10)
+         NI    D0005,X'0F'         an even number of digits
 T0008    DS    0H
 * MOVE Q18 -> E18
          ZAP   PWK1(16),D0005(10)
@@ -106,6 +107,7 @@ T0009    DS    0H
 T0010    DS    0H
 * ADD B18 -> Q18
          AP    D0005(10),D0003(10)  packed, same scale: in place
+         NI    D0005,X'0F'         an even number of digits
 T0011    DS    0H
 * MOVE Q18 -> E18
          ZAP   PWK1(16),D0005(10)
@@ -149,6 +151,7 @@ T0015    DS    0H
          ZAP   WK0+6(10),D0002(10)
          AP    WK0+6(10),D0004(10)
          ZAP   D0005(10),WK0+6(10)
+         NI    D0005,X'0F'         an even number of digits
 T0016    DS    0H
 * MOVE Q18 -> E18
          ZAP   PWK1(16),D0005(10)
@@ -172,6 +175,7 @@ T0018    DS    0H
 * MOVE 1234567890123456 -> M18
          ZAP   PWK1(16),K0002+7(9)  literal
          ZAP   D0006(10),PWK1(16)
+         NI    D0006,X'0F'         an even number of digits
 T0019    DS    0H
 * MOVE 12345678912345678 -> E17
          ZAP   PWK1(16),K0003+7(9)  literal
@@ -268,12 +272,21 @@ T0033    DS    0H
          BALR  14,15
          SR    15,15               return code 0
          SVC   3                   EXIT: the run unit ends
-* end of the Procedure Division: an implicit STOP RUN
-* STOP RUN
+* end of the Procedure Division: an implicit GOBACK
+* GOBACK
+         L     14,4(13)            the caller's save area
+         L     14,12(14)           where this program returns to
+         CLI   0(14),X'0A'         an SVC 3: the system started it
+         BNE   L0005
+         CLI   1(14),X'03'
+         BNE   L0005
          L     15,VTERM            close anything the runtime opened
          BALR  14,15
+L0005    DS    0H
+         L     13,4(13)            restore caller's save area
+         LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0
-         SVC   3                   EXIT: the run unit ends
+         BR    14                  return to caller
          DROP  12
 COBCON   DS    0D                  constants, work areas, out-of-line c
 VDISP    DC    V(COBDISP)
@@ -339,8 +352,10 @@ K0004    EQU   *-7
          DC    PL9'-12345678912345678'
 K0005    EQU   *-15
          DC    PL1'0'
-M0001    DC    XL21'402140202020202020202020202020202020202020'  ED pat
-M0002    DC    XL22'402021402020202020202020204B2020202020202020'
+M0001    DC    XL20'4021402020202020202020202020202020202020'  ED patte
+         DC    XL1'20'
+M0002    DC    XL20'402021402020202020202020204B202020202020'
+         DC    XL2'2020'
 S0001    DC    CL5'GT   '          nonnumeric constants
 S0002    DC    CL5'NOTGT'
 S0003    DC    CL5'NEG  '

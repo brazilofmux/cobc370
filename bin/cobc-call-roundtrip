@@ -16,6 +16,9 @@ WORK=${TMPDIR:-/tmp}/cobc-call; mkdir -p "$WORK"
 "$CC/cobc370" "$TDIR/sub12.cbl"    -o "$TDIR/sub12.asm"    || die "sub12 did not compile"
 "$CC/cobc370" "$TDIR/main12.cbl"   -o "$TDIR/main12.asm"   || die "main12 did not compile"
 "$CC/cobc370" "$TDIR/subdsp.cbl"   -o "$TDIR/subdsp.asm"   || die "subdsp did not compile"
+for t in subexit subgobk subfall mainret; do
+    "$CC/cobc370" "$TDIR/$t.cbl" -o "$TDIR/$t.asm" || die "$t did not compile"
+done
 "$CC/cobc370" "$TDIR/maindsp.cbl"  -o "$TDIR/maindsp.asm"  || die "maindsp did not compile"
 
 {
@@ -83,6 +86,34 @@ cat <<'EOF'
 //LKED.SYSLMOD DD DSN=&&GOSET3(GO),UNIT=SYSDA,
 //             SPACE=(1024,(50,20,1)),DISP=(MOD,PASS)
 //LKED.SYSIN DD  DSN=&&SUBDSP,DISP=(OLD,DELETE)
+//GO.SYSOUT  DD  SYSOUT=Z
+//* 6. called programs without a USING: each finds out as it runs that it
+//*    was called, and returns.
+EOF
+# One data set for the three: the procedure reaches SYSIN through DDNAME=,
+# which takes only the first of a concatenation.
+k=0
+for t in subexit subgobk subfall; do
+k=$((k+1)); disp=MOD; [ $k = 1 ] && disp=NEW
+cat <<EOF
+//S7$k     EXEC ASMFC,PARM.ASM='OBJ,NODECK'
+//ASM.SYSGO DD  DSN=&&SUBRET,DISP=($disp,PASS),UNIT=SYSDA,
+//             SPACE=(80,(400,100))
+//ASM.SYSIN DD  *
+EOF
+cat "$TDIR/$t.asm"
+echo '/*'
+done
+cat <<'EOF'
+//S8      EXEC ASMFCLG
+//ASM.SYSIN DD  *
+EOF
+cat "$TDIR/mainret.asm"
+cat <<'EOF'
+/*
+//LKED.SYSLMOD DD DSN=&&GOSET4(GO),UNIT=SYSDA,
+//             SPACE=(1024,(50,20,1)),DISP=(MOD,PASS)
+//LKED.SYSIN DD  DSN=&&SUBRET,DISP=(OLD,DELETE)
 //GO.SYSOUT  DD  SYSOUT=Z
 EOF
 } > "$WORK/calltest.jcl"

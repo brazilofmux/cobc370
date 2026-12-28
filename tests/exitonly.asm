@@ -30,13 +30,21 @@ PRO001   L     11,PROCON           the constants region
          MVI   SPIEDONE,X'01'
 SPIEARMD DS    0H
 T0000    DS    0H
-* EXIT PROGRAM: back to the caller
+* EXIT PROGRAM: back to the caller; no effect in a main program
+         L     14,4(13)            the caller's save area
+         L     14,12(14)           where this program returns to
+         CLI   0(14),X'0A'         an SVC 3: the system started it
+         BNE   L0002
+         CLI   1(14),X'03'
+         BE    L0001
+L0002    DS    0H                  called by another program
          L     13,4(13)            restore caller's save area
          LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0
          BR    14                  return to caller
-* end of the Procedure Division: an implicit STOP RUN
-* GOBACK to the caller
+L0001    DS    0H
+* end of the Procedure Division: an implicit GOBACK
+* GOBACK
          L     13,4(13)            restore caller's save area
          LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0

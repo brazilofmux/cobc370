@@ -231,13 +231,31 @@ doubleword, and refuses it where it does not:
 ```
 
 Write the slack as a FILLER of the size the message gives, and the
-record has IKFCBL00's layout.
+record has IKFCBL00's layout.  A SYNCHRONIZED item in a table must be on
+its boundary in every occurrence, so an occurrence too short for that is
+refused too, with the size of the FILLER to put at its end:
+
+```{.cobol .body .refuse expect="3 bytes of padding at the end of each occurrence of T"}
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  R.
+           05  T OCCURS 3 TIMES.
+               10  F       PIC S9(9) COMP SYNC.
+               10  A-BYTE  PIC X.
+       PROCEDURE DIVISION.
+           STOP RUN.
+```
+
+An item that REDEFINES another stays where the other is, with a caution
+if that is not its boundary.
 
 **JUSTIFIED RIGHT** on an alphabetic or alphanumeric item puts what is
 moved into it at the right, filling or cutting at the left.
 
 **BLANK WHEN ZERO** on a numeric or numeric edited DISPLAY item shows
-it as spaces when its value is zero (E7 above).
+it as spaces when its value is zero (E7 above).  The item is numeric
+edited then, whatever its PICTURE: it may receive the result of
+arithmetic but not be an operand, and is compared as characters.
 
 ## The VALUE clause
 

@@ -181,8 +181,8 @@ digit, as IKFCBL00 prints it: `+12345` in a `PIC S9(5)` shows as
 **The return code** is IKFCBL00's.  A program ends with the value of
 `RETURN-CODE`, and each `CALL` leaves the called program's register 15
 there, so a program that calls ends with its last callee's code unless
-it sets its own.  Falling off the end of the last paragraph ends the
-run, as `STOP RUN` would.
+it sets its own.  Falling off the end of the last paragraph is a
+`GOBACK`: it ends the run, or in a called program returns to the caller.
 
 **The compiler's return code** is on IKFCBL00's scale as well, so JCL
 written for IBM's compiler tests it rightly: 0 clean; 4 warnings; 8
@@ -253,6 +253,19 @@ Neither is a number: to get one, move an elementary item.
 an unsigned integer, and COBC370 truncates it to the receiving
 `PICTURE`: `'00127384'` moved to a `PIC S9(4) COMP` is 7384.  IKFCBL00
 keeps the low halfword, -3688.
+
+**A MOVE to several items** sends the value the sender had before the
+statement (II-74), so `MOVE T (I) TO I X` puts one element in both.
+IKFCBL00 looks at the sender again for each receiver, by then with the
+new `I`.
+
+**ALL literals and JUSTIFIED.**  The literal is repeated from the left
+to the length of the item, and JUSTIFIED does not alter that (I-81):
+`ALL 'AB'` in a `PIC X(5) JUSTIFIED` is `ABABA`.  IKFCBL00 repeats it
+from the right, `BABAB`.
+
+**A literal with decimal places moved to an alphanumeric item** is
+refused (II-75, rule 3c).  IKFCBL00 compiles it.
 
 ## What IKFCBL00 has that COBC370 does not
 

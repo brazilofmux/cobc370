@@ -117,12 +117,12 @@ T0007    DS    0H
          BALR  14,15
 T0008    DS    0H
 * COMPUTE ACC = ...
-         PACK  WK0+7(9),D0000(3)   zoned -> packed
-         SRP   WK0+7(9),1,0        align scale (left)
+         PACK  WK0+8(8),D0000(3)   zoned -> packed
+         SRP   WK0+8(8),1,0        align scale (left)
          PACK  WK1+14(2),D0001(2)  zoned -> packed
-         AP    WK0+7(9),WK1+14(2)
-         SRP   WK0+7(9),10,0       align scale (left)
-         ZAP   PWK1(16),WK0+7(9)
+         AP    WK0+8(8),WK1+14(2)
+         SRP   WK0+8(8),10,0       align scale (left)
+         ZAP   PWK1(16),WK0+8(8)
          UNPK  ZWK+2(16),PWK1+7(9)  the low 16 digits, sign and all
          UNPK  DWK(3),PWK1+6(2)    the leading digits
          MVC   ZWK(2),DWK+1        into the front of the item
@@ -156,11 +156,11 @@ T0010    DS    0H
          BALR  14,15
 T0011    DS    0H
 * COMPUTE ACC = ...
-         PACK  WK0+10(6),D0002(3)  zoned -> packed
-         SRP   WK0+10(6),4,0       align scale (left)
-         PACK  WK1+11(5),D0003(1)  zoned -> packed
-         AP    WK0+10(6),WK1+11(5)
-         ZAP   PWK1(16),WK0+10(6)
+         PACK  WK0+11(5),D0002(3)  zoned -> packed
+         SRP   WK0+11(5),4,0       align scale (left)
+         PACK  WK1+15(1),D0003(1)  zoned -> packed
+         AP    WK0+11(5),WK1+15(1)
+         ZAP   PWK1(16),WK0+11(5)
          UNPK  ZWK+2(16),PWK1+7(9)  the low 16 digits, sign and all
          UNPK  DWK(3),PWK1+6(2)    the leading digits
          MVC   ZWK(2),DWK+1        into the front of the item
@@ -228,12 +228,21 @@ T0017    DS    0H
          BALR  14,15
          SR    15,15               return code 0
          SVC   3                   EXIT: the run unit ends
-* end of the Procedure Division: an implicit STOP RUN
-* STOP RUN
+* end of the Procedure Division: an implicit GOBACK
+* GOBACK
+         L     14,4(13)            the caller's save area
+         L     14,12(14)           where this program returns to
+         CLI   0(14),X'0A'         an SVC 3: the system started it
+         BNE   L0001
+         CLI   1(14),X'03'
+         BNE   L0001
          L     15,VTERM            close anything the runtime opened
          BALR  14,15
+L0001    DS    0H
+         L     13,4(13)            restore caller's save area
+         LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0
-         SVC   3                   EXIT: the run unit ends
+         BR    14                  return to caller
          DROP  12
 COBCON   DS    0D                  constants, work areas, out-of-line c
 VDISP    DC    V(COBDISP)
@@ -276,7 +285,8 @@ WK4      DS    PL16
 WK5      DS    PL16
 K0001    EQU   *-14                numeric constants, as long as used
          DC    PL2'100'
-M0001    DC    XL22'4020214020202020202020204B202020202020202020'  ED p
+M0001    DC    XL20'4020214020202020202020204B20202020202020'  ED patte
+         DC    XL2'2020'
 S0001    DC    CL7'TRAIL2 '        nonnumeric constants
 S0002    DC    CL7'TRAIL1 '
 S0003    DC    CL7'LEAD2  '
@@ -375,13 +385,13 @@ SPIELTB  DS    0F
 COBWS    DS    0D
 WSC0000  EQU   COBWS               chunk origins
 * WORKING-STORAGE
-D0000    DC    CL3'123'            TRAIL2 PIC 9(5)v-2 DISP
+D0000    DC    CL3'123'            TRAIL2 PIC 9(3)v-2 DISP
          DS    XL5                 reserve the rest of a table
-D0001    DC    ZL2'99'             TRAIL1 PIC S9(3)v-1 DISP
+D0001    DC    ZL2'99'             TRAIL1 PIC S9(2)v-1 DISP
          DS    XL6                 reserve the rest of a table
-D0002    DC    CL3'123'            LEAD2 PIC 9(5)v5 DISP
+D0002    DC    CL3'123'            LEAD2 PIC 9(3)v5 DISP
          DS    XL5                 reserve the rest of a table
-D0003    DC    ZL1'000000007'      LEAD8 PIC S9(9)v9 DISP
+D0003    DC    ZL1'000000007'      LEAD8 PIC S9(1)v9 DISP
          DS    XL7                 reserve the rest of a table
 D0004    DC    CL19' '             SHOW edited, 19 chars
          DS    XL5                 reserve the rest of a table

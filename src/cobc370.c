@@ -1259,6 +1259,7 @@ typedef struct {
     int  ndop;              /* DISPLAY operands */
     Dop *dop;               /* its slice of the operand side table */
     int  upon_console;      /* DISPLAY UPON CONSOLE: a WTO rather than SYSOUT */
+    int  varying;     /* DISPLAY: the line is put together at run time */
     int  serial;            /* ST_SEARCH: a serial SEARCH rather than SEARCH ALL */
     struct Cond *whens[8]; int when_lab[8]; int nwhen;   /* serial SEARCH: WHEN series */
     int  acc_from;          /* ACCEPT FROM: 0 SYSIN, 1 DATE, 2 DAY, 3 TIME, 4 CONSOLE */
@@ -1268,6 +1269,7 @@ typedef struct {
     int  ix;                /* its place in stmts[] */
     int  ins_unsign;        /* INSPECT, not EXAMINE: a signed item is its digits */
     int  local_cells;       /* a CALL whose parameter list is beside it */
+    int  frz_first, frz_n;  /* operands copied before it: see freeze_operand */
 } Stmt;
 
 /* Files. One DCB each, emitted into the program CSECT. QSAM move mode: the
@@ -1758,7 +1760,7 @@ static int cur_segno, use_segs, gen_segno, in_declaratives;
 
 /* IBM's debugging and extension statements from ANS COBOL (IKFCBL00), each
  * measured there: EXHIBIT, TRANSFORM, ON, READY/RESET TRACE and NOTE. */
-static int use_exhibit, use_trace, use_transform;
+static int use_exhibit, use_trace, use_transform, use_dspapp;
 
 /* NOTRUNC (#45). IKFCBL00's default on this system: an arithmetic result
  * stored into a COMP item keeps its full binary value -- 9999 + 1 in a
@@ -3139,6 +3141,70 @@ static void read_88_literal(char *buf, int *len, int *isstr)
     die("level 88 VALUE must be a literal");
 }
 
+#define ALPHABETIC_RECEIVER \
+    "a numeric item, a numeric literal or ZERO may not be moved to an alphabetic item (II-75)"
+
+/* An item a RENAMES names, qualified or not: one of its own record (II-29),
+ * though another record has the name too. */
+static int renamed_item(int rec01)
+{
+    char name[31], q[MAXQUAL][31];
+    int found = -1;
+    if (strlen(tok.text) > 30) die("data name too long");
+    strcpy(name, tok.text);
+    next();
+    int nq = consume_quals(q);
+    for (int i = rec01; i < nsym; i++) {
+        int ok = !strcmp(syms[i]->name, name);
+        for (int k = 0; ok && k < nq; k++) ok = has_ancestor(i, q[k]);
+        if (!ok) continue;
+        if (found >= 0) die("RENAMES: the record has more than one item of that name; qualify it");
+        found = i;
+    }
+    if (found < 0) die("RENAMES names an item that is not in its record");
+    return found;
+}
+
+/* An item made SYNCHRONIZED by the clause on itself or on the group at by must
+ * be on its boundary -- 2 bytes for COMP to four digits, 4 for more and for
+ * COMP-1, 8 for COMP-2 -- counted from its 01, which is on a doubleword. In a
+ * table it must be there in every occurrence, so each table around it must
+ * have occurrences of a multiple of the boundary: IKFCBL00 puts slack bytes
+ * at the end of an occurrence for that (measured), and here it is refused. */
+static void check_sync(int i, int by)
+{
+    const Sym *y = syms[i];
+    char m[200], what[80];
+    int need = y->elem, r = 0;
+    if (y->usage != U_COMP && !IS_FLOAT(y)) return;
+    for (int k = i; k >= 0; k--)
+        if (syms[k]->level == 1 || syms[k]->level == 77) { r = y->offset - syms[k]->offset; break; }
+    if (i == by) snprintf(what, sizeof what, "%s is SYNCHRONIZED but", y->name);
+    else snprintf(what, sizeof what, "%s is SYNCHRONIZED but %s", syms[by]->name, y->name);
+    if (r % need && y->redef_from >= 0) {
+        /* Where the redefined item starts is where it must be; IKFCBL00
+         * leaves it there too, with IKF2201I-C. */
+        snprintf(m, sizeof m, "%s is not on its boundary; it stays where the item it redefines is", what);
+        caution_at(y->dline, m);
+        return;
+    }
+    if (r % need) {
+        snprintf(m, sizeof m, "%s would need %d byte%s of padding before it to reach its boundary, "
+                 "which this compiler does not insert", what, need - r % need, need - r % need == 1 ? "" : "s");
+        error_at(y->dline, m);
+        return;
+    }
+    for (int d = 0; d < y->occ_depth; d++) {
+        const Sym *t = syms[y->occ_chain[d]];
+        if (t->elem % need == 0) continue;
+        snprintf(m, sizeof m, "%s would need %d byte%s of padding at the end of each occurrence of %s to be on "
+                 "its boundary in all of them, which this compiler does not insert", what,
+                 need - t->elem % need, need - t->elem % need == 1 ? "" : "s", t->name);
+        error_at(y->dline, m);
+        return;
+    }
+}
+
 static void parse_data_division(void)
 {
     if (!is("DATA")) return;
@@ -3431,18 +3497,18 @@ static void parse_data_division(void)
             Sym *rn = syms[nsym];
             char nm[31]; snprintf(nm, sizeof nm, "%s", tok.text);
             check_user_word(nm, "a data-name");
-            if (lookup(nm) >= 0) die("duplicate data name");
+            int rec01 = nsym - 1;
+            while (rec01 >= 0 && syms[rec01]->level != 1) rec01--;
+            if (rec01 < 0) die("RENAMES needs a record before it");
+            for (int k = rec01; k < nsym; k++)
+                if (!strcmp(syms[k]->name, nm)) die("duplicate data name in the same record");
             next();
             expect("RENAMES");
-            int d1 = lookup(tok.text);
-            if (d1 < 0) die("RENAMES names an item that was not declared");
-            next();
+            int d1 = renamed_item(rec01);
             int d2 = d1;
             if (is("THRU") || is("THROUGH")) {
                 next();
-                d2 = lookup(tok.text);
-                if (d2 < 0) die("RENAMES ... THRU names an item that was not declared");
-                next();
+                d2 = renamed_item(rec01);
             }
             if (syms[d1]->level == 1 || syms[d1]->level == 77 || syms[d1]->is_88 ||
                 syms[d2]->level == 1 || syms[d2]->level == 77 || syms[d2]->is_88)
@@ -3459,7 +3525,8 @@ static void parse_data_division(void)
             rn->level = 66; rn->alias = 1; rn->has_value = 0;
             rn->offset = syms[d1]->offset; rn->bytes = rn->elem = end - syms[d1]->offset;
             rn->occurs = 0; rn->occ_depth = 0; rn->occ_parent = -1;
-            rn->parent = rn->gparent = rn->index_sym = rn->askey_sym = -1;
+            rn->parent = rn->index_sym = rn->askey_sym = -1;
+            rn->gparent = rec01;            /* its one qualifier, II-29 */
             rn->fd_file = syms[d1]->fd_file; rn->redef_from = rn->redef_cap = -1;
             rn->linkage = syms[d1]->linkage; rn->link_area = syms[d1]->link_area;
             expect(".");
@@ -4139,38 +4206,9 @@ static void parse_data_division(void)
     /* SYNCHRONIZED is a promise about alignment; check it holds. */
     for (int i = 0; i < nsym; i++) {
         if (!syms[i]->sync) continue;
-        int base = syms[i]->offset;
-        /* SYNC on the binary item itself, the commoner form: its own
-         * boundary, counted from its 01, which starts on a doubleword. It
-         * was not checked, so a halfword after one byte sat on an odd
-         * address while the clause said otherwise. */
-        if (!syms[i]->is_group && syms[i]->usage == U_COMP && !syms[i]->alias) {
-            int need = syms[i]->elem, r = 0;
-            for (int k = i; k >= 0; k--)
-                if (syms[k]->level == 1 || syms[k]->level == 77) { r = syms[i]->offset - syms[k]->offset; break; }
-            if (r % need) {
-                char m[160];
-                snprintf(m, sizeof m, "%s is SYNCHRONIZED but would need %d byte%s of "
-                         "padding before it to reach its boundary, which this compiler "
-                         "does not insert", syms[i]->name, need - r % need,
-                         need - r % need == 1 ? "" : "s");
-                error_at(syms[i]->dline, m);
-            }
-            continue;
-        }
-        for (int k = i + 1; k < nsym && syms[k]->level > syms[i]->level; k++) {
-            const Sym *e = syms[k];
-            if (e->is_group || e->is_88 || e->usage != U_COMP) continue;
-            int need = e->bytes;                      /* 2 or 4 */
-            if ((e->offset - base) % need == 0) continue;
-            char m[160];
-            snprintf(m, sizeof m, "%s is SYNCHRONIZED but %s would need %d byte%s "
-                     "of padding to reach its boundary, which this compiler does "
-                     "not insert", syms[i]->name, e->name,
-                     need - (e->offset - base) % need,
-                     need - (e->offset - base) % need == 1 ? "" : "s");
-            die(m);
-        }
+        if (!syms[i]->is_group) { check_sync(i, i); continue; }
+        for (int k = i + 1; k < nsym && syms[k]->level > syms[i]->level; k++)
+            if (!syms[k]->is_group && !syms[k]->is_88) check_sync(k, i);
     }
 
     recovering = 0;                 /* past the entries: an error here is the end */
@@ -4708,9 +4746,11 @@ static int expr_has_str(const Node *n)
     if (n->kind == N_STR) return 1;
     return expr_has_str(n->l) || expr_has_str(n->r);
 }
+static void need_numeric(const Node *n);
 static Node *parse_arith_expr(void)
 {
     Node *n = parse_expr();
+    need_numeric(n);
     if (expr_has_str(n)) die("a nonnumeric literal cannot be an arithmetic operand");
     return n;
 }
@@ -4937,6 +4977,22 @@ static Node *opt_subscript(void);
  * scaling, the packed arithmetic and the store. Only the forms the corpus uses
  * are accepted: no REMAINDER, and ROUNDED only where COMPUTE already takes it.
  */
+/* An item that is characters and not a number: alphanumeric, a group, numeric
+ * edited -- and a numeric PICTURE with BLANK WHEN ZERO, whose category is
+ * numeric edited (II-14, general rule 2), as it is to IKFCBL00. */
+static int chars_cat(const Sym *y)
+{
+    return y->is_alpha || y->is_group || y->edited || y->bwz;
+}
+/* An operand of arithmetic must be numeric (II-51); so must one of a sign
+ * condition or of PERFORM's TIMES and VARYING. IKF4019I-E, IKF4026I-E. */
+static void need_numeric(const Node *n)
+{
+    char m[120];
+    if (!n || n->kind != N_SYM || !chars_cat(syms[n->sym])) return;
+    snprintf(m, sizeof m, "%s is not a numeric item, and cannot be an arithmetic operand", syms[n->sym]->name);
+    die(m);
+}
 static Node *operand_node(const char *save, char q[][31], int nq, Node *sub)
 {
     Node *n;
@@ -4955,6 +5011,7 @@ static Node *operand_node(const char *save, char q[][31], int nq, Node *sub)
 
 static Node *binop(int kind, Node *l, Node *r)
 {
+    need_numeric(l); need_numeric(r);
     Node *t = node(kind); t->l = l; t->r = r; return t;
 }
 
@@ -4986,6 +5043,7 @@ static void ins_operand(int *sym, char *lab, int *len)
     if (fg == FIG_LOW)   { use_lvals = 1; strcpy(lab, "LVALS"); *len = 1; next(); return; }
     if (fg == FIG_QUOTE) { use_qvals = 1; strcpy(lab, "QVALS"); *len = 1; next(); return; }
     int i = consume_sym();
+    if (var_len(syms[i])) die("an INSPECT operand whose length depends on an OCCURS DEPENDING ON count is not implemented");
     if (!(syms[i]->is_alpha || syms[i]->is_group) && syms[i]->usage != U_DISPLAY)
         die("an INSPECT operand must be a DISPLAY item");
     *sym = i; *len = ins_length(syms[i]);
@@ -5009,6 +5067,8 @@ static void giving_target(Stmt *st)
 {
     st->dst = consume_sym();
     st->dsub = opt_subscript();
+    if (syms[st->dst]->is_alpha || syms[st->dst]->is_group)
+        die("the result of arithmetic goes to a numeric or numeric edited item");
     if (is("ROUNDED")) { st->rounded = 1; next(); }
 }
 
@@ -5021,7 +5081,9 @@ static void eat_period(void);
  * beneath it. Pairs come back in the order of the sending group. */
 static int corr_skip(const Sym *y)
 {
-    return y->is_88 || y->alias || y->occurs > 0 || y->is_index
+    /* Its own REDEFINES, not one on the group named or above it: those are
+     * allowed (II-51), and so is an FD's second record. */
+    return y->is_88 || y->level == 66 || y->redef_from >= 0 || y->occurs > 0 || y->is_index
         || (!strncmp(y->name, "FILL", 4) && isdigit((unsigned char)y->name[4]));
 }
 /* The names from g (exclusive) down to i, outermost first. */
@@ -5058,7 +5120,7 @@ static int corr_pairs(int g1, int g2, int arith, int *xs, int *ys, int max)
             int same = 1;
             for (int k = 0; k < npx && same; k++) if (strcmp(px[k], py[k])) same = 0;
             if (!same) continue;
-            if (arith) { if (x->is_group || y->is_group || x->is_alpha || y->is_alpha || y->edited) continue; }
+            if (arith) { if (chars_cat(x) || chars_cat(y)) continue; }
             else if (x->is_group && y->is_group) continue;
             if (n >= max) limit("CORRESPONDING: too many pairs");
             xs[n] = i; ys[n] = j; n++;
@@ -5114,6 +5176,100 @@ static Node *mk_sub(Node *r, Node *x) { return binop(N_SUB, r, x); }
 static Node *mk_mul(Node *r, Node *x) { return binop(N_MUL, r, x); }
 static Node *mk_div(Node *r, Node *x) { return binop(N_DIV, r, x); }
 
+/* Several results of one statement. II-51: the arithmetic is done once, into a
+ * temporary, and that is combined with each receiver in turn; II-74 says the
+ * same of a MOVE. Here each receiver's statement evaluates the expression, so
+ * an operand that storing an earlier receiver can change -- the item, or a
+ * subscript of it -- is copied first, and the copy used throughout. */
+typedef struct { Node from; int to; } Frozen;
+static Frozen *frozen;
+static int nfrozen, frozen_cap;
+static int *frzsyms, nfrzsyms, frzsyms_cap;
+
+static void storage_range(const Sym *y, long *from, long *to)
+{
+    if (y->occurs || y->occ_parent >= 0)        /* any occurrence: the whole record */
+        while (y->gparent >= 0) y = syms[y->gparent];
+    *from = y->offset;
+    *to = (long)y->offset + (y->occurs ? (long)y->elem * y->occurs : y->bytes);
+}
+
+static int may_overlap(const Sym *a, const Sym *b)
+{
+    long af, at, bf, bt;
+    if (a == b) return 1;
+    if (a->linkage != b->linkage) return 0;
+    /* A caller may pass one item twice. */
+    if (a->linkage && a->link_area != b->link_area) return 1;
+    storage_range(a, &af, &at); storage_range(b, &bf, &bt);
+    return af < bt && bf < at;
+}
+
+/* Does storing into y change what n refers to? */
+static int refers_to(const Node *n, const Sym *y)
+{
+    for (; n; n = n->next) {
+        if (n->kind == N_SYM && may_overlap(syms[n->sym], y)) return 1;
+        if (refers_to(n->sub, y) || refers_to(n->l, y) || refers_to(n->r, y)) return 1;
+    }
+    return 0;
+}
+
+static void freeze_operand(int first, int last, Node *n)
+{
+    if (!n) return;
+    if (n->kind != N_SYM) {
+        freeze_operand(first, last, n->l);
+        freeze_operand(first, last, n->r);
+        return;
+    }
+    int hit = 0;
+    for (int i = first; i < last && !hit; i++) hit = refers_to(n, syms[stmts[i]->dst]);
+    if (!hit) return;
+    Stmt *st = stmts[first];
+    const Sym *y = syms[n->sym];
+    int to = -1, len = n->sub ? y->elem : y->bytes;
+    for (int k = 0; k < nfrzsyms && to < 0; k++) {
+        const Sym *t = syms[frzsyms[k]];
+        int busy = 0;
+        for (int j = st->frz_first; j < st->frz_first + st->frz_n; j++) if (frozen[j].to == frzsyms[k]) busy = 1;
+        if (!busy && t->bytes == len && t->usage == y->usage && t->digits == y->digits && t->scale == y->scale
+            && t->is_signed == y->is_signed && t->sgn_lead == y->sgn_lead && t->sgn_sep == y->sgn_sep
+            && t->is_alpha == y->is_alpha && t->is_group == y->is_group && t->is_index == y->is_index
+            && !t->edited && !y->edited && t->bwz == y->bwz && t->is_alphabetic == y->is_alphabetic) to = frzsyms[k];
+    }
+    if (to < 0) {
+        reserve_sym();
+        y = syms[n->sym];
+        Sym *t = syms[nsym];
+        *t = *y;
+        snprintf(t->name, sizeof t->name, "*TEMP");
+        snprintf(t->label, sizeof t->label, "D%04d", nsym);
+        t->level = 77; t->alias = 0; t->has_value = 0; t->just = 0; t->sync = 0;
+        t->offset = (wslen + 7) & ~7; t->bytes = t->elem = len;
+        wslen = t->offset + len;
+        t->occurs = 0; t->occ_depth = 0; t->occ_parent = -1;
+        t->parent = t->gparent = t->index_sym = t->askey_sym = t->odo_dep = -1;
+        t->fd_file = t->redef_from = t->redef_cap = -1;
+        t->linkage = 0; t->link_area = 0;
+        if (nfrzsyms == frzsyms_cap) {
+            frzsyms_cap = frzsyms_cap ? frzsyms_cap * 2 : 16;
+            frzsyms = realloc(frzsyms, (size_t)frzsyms_cap * sizeof *frzsyms);
+            if (!frzsyms) limit("not enough storage for the temporaries");
+        }
+        frzsyms[nfrzsyms++] = to = nsym++;
+    }
+    if (nfrozen == frozen_cap) {
+        frozen_cap = frozen_cap ? frozen_cap * 2 : 16;
+        frozen = realloc(frozen, (size_t)frozen_cap * sizeof *frozen);
+        if (!frozen) limit("not enough storage for the temporaries");
+    }
+    if (!st->frz_n) st->frz_first = nfrozen;
+    frozen[nfrozen].from = *n; frozen[nfrozen].to = to;
+    nfrozen++; st->frz_n++;
+    n->sym = to; n->sub = NULL;
+}
+
 /* st names the first receiver already. Make it a COMPUTE of mk(receiver, x)
  * -- or of x itself when mk is null, the GIVING case -- and do the same for
  * each further receiver in the series. The source expression is shared by
@@ -5128,6 +5284,7 @@ static void arith_series(Stmt *st, Node *(*mk)(Node *, Node *), Node *x)
         cur = new_stmt(ST_COMPUTE);
         giving_target(cur);
     }
+    freeze_operand(st->ix, nstmt - 1, x);
 }
 
 /* ON SIZE ERROR for the statements from stmts[first] to the last one made.
@@ -5145,6 +5302,22 @@ static void parse_size_error(int first)
     stmts[nstmt - 1]->size_last = 1;
     parse_stmt_list(1);
     new_stmt(ST_LABEL)->dst = cont;
+}
+
+/* SUBTRACT x FROM literal GIVING c: x is what is subtracted. ADD x TO literal
+ * GIVING c the same. 0 if it is not a literal that comes next. */
+static int from_literal(Stmt *st, int sub, Node *x)
+{
+    if (tok.literal || !is_numeric_literal(tok.text)) return 0;
+    Node *lit = operand_node(tok.text, NULL, 0, NULL);
+    next();
+    if (!is("GIVING")) die(sub ? "SUBTRACT ... FROM a literal needs GIVING" : "ADD ... TO a literal needs GIVING");
+    next();
+    giving_target(st);
+    int first = st->ix;
+    arith_series(st, NULL, binop(sub ? N_SUB : N_ADD, lit, x));
+    parse_size_error(first);
+    return 1;
 }
 
 /* Abbreviated combined relation conditions, II-47. In a sequence of relations
@@ -5179,7 +5352,7 @@ static Cond *cond_of_88(int ci, Node *sub)
         v->litlen = cn->cvalue_len;
         if (cn->cvalue_len == 1 && (unsigned char)cn->cvalue[0] == 0xFF) v->fig = FIG_HIGH;
         if (cn->cvalue_len == 1 && cn->cvalue[0] == 0) v->fig = FIG_LOW;
-    } else if (syms[cn->parent]->is_alpha || syms[cn->parent]->is_group) {
+    } else if (chars_cat(syms[cn->parent])) {
         /* 88 x VALUE ZERO on a PIC X item: the character 0 throughout;
          * another numeric literal, its digits as characters (#33). */
         v = node(N_STR);
@@ -5248,6 +5421,7 @@ static Cond *parse_relation(void)
     }
     if (rk == 2) {                       /* sign condition: compare with zero */
         Cond *c = cnode(C_REL);
+        need_numeric(l);
         Node *z = node(N_LIT);
         z->litscale = 0;
         scale_literal("0", 0, z->lit, sizeof z->lit);
@@ -5867,6 +6041,18 @@ static void parse_one_statement_body(void)
                 } else n = sub ? syms[sym]->elem : syms[sym]->bytes;
             }
         have_lit:
+            if (sym >= 0 && !sub && !st->varying && var_len(syms[sym])) st->varying = use_dspapp = 1;
+            if (st->varying) {
+                /* How long the line is is known only at run time, so from
+                 * here on it is put together there, operand by operand. */
+                dop_add(st);
+                st->dop[st->ndop].sym = sym; st->dop[st->ndop].sub = sub;
+                st->dop[st->ndop].litlen = 0;
+                if (islit) { st->dop[st->ndop].lit = pool_str(lit, n); st->dop[st->ndop].litlen = n; }
+                st->dop[st->ndop].part_off = 0; st->dop[st->ndop].part_len = n;
+                st->ndop++;
+                continue;
+            }
             for (int off = 0; off < n; ) {
                 if (line >= 120) { st = new_stmt(ST_DISPLAY_LIT); line = 0; }
                 int take = n - off < 120 - line ? n - off : 120 - line;
@@ -5981,6 +6167,14 @@ static void parse_one_statement_body(void)
                 const Sym *d = syms[m->dst];
                 if (!(d->is_alpha || d->is_group))
                     die("MOVE ALL literal to a numeric item is not implemented");
+                if (d->edited && d->is_alpha) {
+                    /* Edited, so the characters go round the insertions: a
+                     * literal as long as the item will do. */
+                    char al[MAXTOK]; int k;
+                    for (k = 0; k < d->masklen && k < MAXTOK - 1; k++) al[k] = unit[k % unitlen];
+                    m->imm = 2; m->lit = pool_str(al, k); m->litlen = m->immscale = k;
+                    goto placed;
+                }
                 m->fig = FIG_ALL;
                 m->lit = pool_str(unit, unitlen);
                 m->litlen = unitlen;
@@ -5990,6 +6184,22 @@ static void parse_one_statement_body(void)
                 m->litlen = savelen;
                 m->immscale = savelen;
             } else if (is_numeric_literal(save)) {
+                const Sym *rd = syms[m->dst];
+                if (rd->is_group || rd->is_alpha) {
+                    /* Its digits as characters, from the left and space
+                     * filled: no sign, no point (II-75, rule 4a). It went
+                     * through the numeric store before, which filled a longer
+                     * item with zeros on the left. */
+                    if (!rd->is_group && strchr(save, '.'))
+                        die("MOVE of a non-integer literal to an alphanumeric item is "
+                            "not allowed -- rule 3c on II-75");
+                    if (!rd->is_group && rd->is_alphabetic) die(ALPHABETIC_RECEIVER);
+                    char dg[MAXTOK]; int k = 0;
+                    for (const char *q = save; *q; q++) if (isdigit((unsigned char)*q)) dg[k++] = *q;
+                    dg[k] = 0;
+                    m->imm = 2; m->lit = pool_str(dg, k); m->litlen = m->immscale = k;
+                    goto placed;
+                }
                 int ls = syms[m->dst]->scale;
                 if (IS_FLOAT(syms[m->dst])) { const char *dot = strchr(save, '.'); ls = dot ? (int)strlen(dot + 1) : 0; }
                 m->imm = 1; m->immscale = ls;
@@ -6006,10 +6216,21 @@ static void parse_one_statement_body(void)
                     if (!(d->is_alpha || d->is_group))
                         die("only ZERO may be moved to a numeric item; SPACE, "
                             "HIGH-VALUE, LOW-VALUE and QUOTE are alphanumeric");
+                    if (fg == FIG_ZERO && d->is_alphabetic && !d->is_group) die(ALPHABETIC_RECEIVER);
                     m->fig = fg;
                 } else m->src = resolve_sym(save, squal, snq);
             }
+        placed:
             if (tok.eof || is(".") || starts_statement()) break;
+        }
+        /* II-74: MOVE a (b) TO b, c (b) sends the a (b) of before. */
+        if (nstmt - st->ix > 1 && st->src >= 0 && !var_len(syms[st->src])) {
+            Node *x = node(N_SYM);
+            int from = x->sym = st->src;
+            x->sub = st->ssub;
+            freeze_operand(st->ix, nstmt - 1, x);
+            if (x->sym != from)
+                for (int i = st->ix; i < nstmt; i++) { stmts[i]->src = x->sym; stmts[i]->ssub = NULL; }
         }
         eat_period();
         return;
@@ -6067,6 +6288,7 @@ static void parse_one_statement_body(void)
                 return;
             }
             expect(sub ? "FROM" : "TO");
+            if (from_literal(st, sub, e)) return;
             /* The receiver is also an operand: c = c +/- (a + b). */
             giving_target(st);
             Node *lhs = node(N_SYM);
@@ -6083,9 +6305,14 @@ static void parse_one_statement_body(void)
             return;
         }
         expect(sub ? "FROM" : "TO");
+        if (!tok.literal && is_numeric_literal(tok.text)) {
+            from_literal(st, sub, operand_node(save, squal2, snq2, ssub2));
+            return;
+        }
         st->dst = consume_sym();
         st->dsub = opt_subscript();
         st->ssub = ssub2;
+        { Node recv; memset(&recv, 0, sizeof recv); recv.kind = N_SYM; recv.sym = st->dst; need_numeric(&recv); }
         if (is("GIVING")) {
             /* ADD a TO b GIVING c  /  SUBTRACT a FROM b GIVING c: what was
              * parsed as the destination is really the second operand, and the
@@ -6116,7 +6343,11 @@ static void parse_one_statement_body(void)
             st->imm = 1;
             st->immscale = dot ? (int)strlen(dot + 1) : 0;
             st->immdigits = pool_scaled(save, st->immscale);
-        } else st->src = resolve_sym(save, squal2, snq2);
+        } else {
+            Node *x = operand_node(save, squal2, snq2, ssub2);
+            need_numeric(x);
+            st->src = x->sym;
+        }
         eat_period();
         return;
     }
@@ -6349,6 +6580,7 @@ static void parse_one_statement_body(void)
                 Node *tq = node(N_TRUNC); tq->l = quot; tq->litscale = qscale;
                 Node *dividend = into ? b : a, *divisor = into ? a : b;
                 r->expr = binop(N_SUB, dividend, binop(N_MUL, tq, divisor));
+                freeze_operand(first, nstmt - 1, quot);
             }
             parse_size_error(first);
             return;
@@ -6380,6 +6612,7 @@ static void parse_one_statement_body(void)
         if (is("EQUAL")) { next(); if (is("TO")) next(); } else expect("=");
         Node *e = parse_arith_expr();
         for (int i = first; i < nstmt; i++) stmts[i]->expr = e;
+        freeze_operand(first, nstmt - 1, e);
         parse_size_error(first);
         return;
     }
@@ -6402,10 +6635,10 @@ static void parse_one_statement_body(void)
         if (is("VARYING")) {
             next();
             st->vary_sym = consume_sym();
-            if (syms[st->vary_sym]->is_alpha || syms[st->vary_sym]->is_group)
+            if (chars_cat(syms[st->vary_sym]))
                 die("PERFORM VARYING needs a numeric identifier");
-            expect("FROM"); st->vary_from = parse_expr();
-            expect("BY");   st->vary_by = parse_expr();
+            expect("FROM"); st->vary_from = parse_arith_expr();
+            expect("BY");   st->vary_by = parse_arith_expr();
             expect("UNTIL"); st->cond = parse_cond();
             /* AFTER: up to two more levels, each with its own FROM, BY and
              * UNTIL, nested inside the one before it. II-83. */
@@ -6413,10 +6646,10 @@ static void parse_one_statement_body(void)
                 if (lv > 3) die("PERFORM VARYING takes at most two AFTER phrases");
                 next();
                 int vs = consume_sym();
-                if (syms[vs]->is_alpha || syms[vs]->is_group)
+                if (chars_cat(syms[vs]))
                     die("PERFORM VARYING ... AFTER needs a numeric identifier");
-                expect("FROM"); Node *fr = parse_expr();
-                expect("BY");   Node *by = parse_expr();
+                expect("FROM"); Node *fr = parse_arith_expr();
+                expect("BY");   Node *by = parse_arith_expr();
                 expect("UNTIL"); Cond *c = parse_cond();
                 if (lv == 2) { st->vary2_sym = vs; st->vary2_from = fr; st->vary2_by = by; st->acond2 = c; }
                 else         { st->vary3_sym = vs; st->vary3_from = fr; st->vary3_by = by; st->acond3 = c; }
@@ -8918,6 +9151,18 @@ static void gen_unsigned_sign(const Sym *sy, Node *sub, const char *mask, const 
     asm_line("", "OI", b, why);
 }
 
+/* A packed item of an even number of digits has a spare half byte at the
+ * front. A longer value stored there left a digit in it, one more than the
+ * PICTURE has: 99999 moved to S9(2) COMP-3 is 99, not 999. The item has just
+ * been addressed, through R6 if it is subscripted. */
+static void gen_even_digits(const Sym *sy, Node *sub)
+{
+    char b[96];
+    if (sy->digits % 2) return;
+    snprintf(b, sizeof b, "%s,X'0F'", sub ? "0(6)" : sy->label);
+    asm_line("", "NI", b, "an even number of digits");
+}
+
 /* Store from any packed operand -- the tail of a work area, sized to the
  * value, as the expression code leaves it. The editing, wide and SIGN-clause
  * stores read a whole 16-byte area, so they get one. */
@@ -8984,6 +9229,7 @@ static void gen_store_op(const Sym *sy, Node *sub, const char *op)
         field_ref(sy, sub, sy->elem, 6, f, sizeof f);
         snprintf(b, sizeof b, "%s,%s", f, op);
         asm_line("", "ZAP", b, "");
+        gen_even_digits(sy, sub);
         if (!sy->is_signed) {
             /* ZAP leaves a C sign; an unsigned packed item carries F, which
                matters the moment the field is compared byte-wise -- an ISAM
@@ -9173,6 +9419,17 @@ static void pend(const char *lab, const char *op, const char *opd, const char *c
 
 /* The address of an operand into a parameter block slot -- at run time for an
  * identifier, whose subscript or base locator only exists then. */
+static int var_len(const Sym *y);
+static void gen_var_len(const Sym *y, int reg);
+/* An item whose length depends on a count: its length now, to a halfword. */
+static void gen_len_cell(const Sym *y, Node *sub, const char *cell)
+{
+    char b[64];
+    if (!var_len(y) || sub) return;
+    gen_var_len(y, 2);
+    snprintf(b, sizeof b, "2,%s", cell);
+    asm_line("", "STH", b, "its length now");
+}
 static void sop_addr(const SOp *o, int use_delim, const char *slot)
 {
     char b[128], f[64];
@@ -9186,6 +9443,9 @@ static void sop_addr(const SOp *o, int use_delim, const char *slot)
     asm_line("", "LA", b, y->name);
     snprintf(b, sizeof b, "1,%s", slot);
     asm_line("", "ST", b, "");
+    /* Its length is after its address, but a STRING delimiter's before it. */
+    snprintf(b, sizeof b, "%s%s", slot, use_delim ? "-2" : "+4");
+    gen_len_cell(y, sb, b);
 }
 static int sop_len(const SOp *o, int use_delim)
 {
@@ -9743,7 +10003,7 @@ static void gen_fexpr(Node *n, int d)
     case N_SYM: {
         const Sym *sy = syms[n->sym];
         if (IS_FLOAT(sy)) { gen_fload_sym(sy, n->sub); return; }
-        if (sy->is_alpha || sy->is_group || sy->edited) die("an arithmetic operand must be numeric");
+        if (chars_cat(sy)) die("an arithmetic operand must be numeric");
         gen_load(sy, n->sub, "PWK1");
         gen_pkf("PWK1", sy->scale);
         return;
@@ -9806,6 +10066,86 @@ static void gen_move_float(const Sym *d, Node *dsub, const Sym *sv, Node *ssub)
 /* An item whose length is only known at run time: a group containing an
  * OCCURS DEPENDING ON table, or that table itself. */
 static int var_len(const Sym *y) { return y->odo_tab > 0 || (y->occurs > 0 && y->odo_dep >= 0); }
+
+/* DISPLAY of a line whose length is known only at run time: each operand is
+ * handed to DSPAPP, R2 its address and R3 its length, which writes a line
+ * whenever 120 characters are full and more come. */
+static void gen_display_varying(const Stmt *st)
+{
+    char b[96], f[64];
+    if (st->upon_console) use_wto = 1;
+    asm_line("", "L", st->upon_console ? "15,VWTO" : "15,VDISP", "");
+    asm_line("", "ST", "15,DSPRTN", "what writes the line");
+    asm_line("", "XC", "DSPFIL(2),DSPFIL", "nothing on it yet");
+    for (int k = 0; k < st->ndop; k++) {
+        const Dop *d = &st->dop[k];
+        if (d->sym < 0) {
+            snprintf(b, sizeof b, "2,%s", intern_str(d->lit, d->litlen, d->litlen));
+            load_int(3, d->litlen, "");
+        } else {
+            const Sym *sy = syms[d->sym];
+            if (display_converts(sy)) {
+                need_sym_base(sy);
+                gen_display_digits(sy, d->sub);
+                snprintf(b, sizeof b, "2,ZWK");
+                load_int(3, d->part_len, "");
+            } else {
+                if (var_len(sy) && !d->sub) gen_var_len(sy, 3);
+                else load_int(3, d->part_len, "");
+                need_sym_base(sy);
+                field_ref_m(sy, d->sub, FR_RX, 0, 6, f, sizeof f);
+                snprintf(b, sizeof b, "2,%s", f);
+            }
+        }
+        asm_line("", "LA", b, d->sym < 0 ? "" : syms[d->sym]->name);
+        asm_line("", "BAL", "14,DSPAPP", "");
+    }
+    asm_line("", "BAL", "14,DSPEND", "");
+}
+static void emit_display_append(void)
+{
+    asm_comment(" a DISPLAY line put together at run time");
+    asm_line("DSPAPP", "ST", "14,DSPSV", "");
+    asm_line("DSPA10", "LTR", "3,3", "more of this operand?");
+    asm_line("", "BNP", "DSPA90", "");
+    asm_line("", "LH", "4,DSPFIL", "");
+    asm_line("", "LA", "5,120", "");
+    asm_line("", "SR", "5,4", "room on the line");
+    asm_line("", "BP", "DSPA20", "");
+    asm_line("", "BAL", "14,DSPOUT", "none: write it");
+    asm_line("", "B", "DSPA10", "");
+    asm_line("DSPA20", "CR", "5,3", "");
+    asm_line("", "BNH", "*+6", "");
+    asm_line("", "LR", "5,3", "");
+    asm_line("", "LA", "1,DSPBUF(4)", "");
+    asm_line("", "AR", "4,5", "");
+    asm_line("", "STH", "4,DSPFIL", "");
+    asm_line("", "SR", "3,5", "");
+    asm_line("", "BCTR", "5,0", "");
+    asm_line("", "EX", "5,DSPMVC", "");
+    asm_line("", "LA", "2,1(5,2)", "");
+    asm_line("", "B", "DSPA10", "");
+    asm_line("DSPA90", "L", "14,DSPSV", "");
+    asm_line("", "BR", "14", "");
+    asm_line("DSPEND", "LH", "4,DSPFIL", "");
+    asm_line("", "LTR", "4,4", "");
+    asm_line("", "BP", "DSPOUT", "");
+    asm_line("", "MVI", "DSPBUF,C' '", "nothing at all: a blank line");
+    asm_line("", "MVI", "DSPFIL+1,1", "");
+    asm_line("DSPOUT", "ST", "14,DSPSV2", "");
+    asm_line("", "LA", "1,DSPPRM", "");
+    asm_line("", "L", "15,DSPRTN", "");
+    asm_line("", "BALR", "14,15", "");
+    asm_line("", "XC", "DSPFIL(2),DSPFIL", "");
+    asm_line("", "L", "14,DSPSV2", "");
+    asm_line("", "BR", "14", "");
+    asm_line("DSPMVC", "MVC", "0(0,1),0(2)", "executed");
+    asm_line("DSPSV", "DS", "F", "");
+    asm_line("DSPSV2", "DS", "F", "");
+    asm_line("DSPRTN", "DS", "A", "COBDSP, or COBWTO");
+    asm_line("DSPPRM", "DC", "A(DSPBUF),X'80',AL3(DSPFIL)", "");
+    asm_line("DSPFIL", "DS", "H", "characters on the line");
+}
 
 /* Load the current length of such an item into a register: the fixed part
  * plus the count times the element. */
@@ -9893,6 +10233,41 @@ static void gen_space_fill_r1(int bytes)
     }
 }
 
+/* A figurative constant or ALL literal into an item of run-time length. */
+static void gen_fill_var(const Sym *d, int fig, const char *lit, int litlen)
+{
+    char b[128], f[64];
+    int unit = fig == FIG_ALL && litlen > 1;
+    gen_var_len(d, 2);
+    need_sym_base(d);
+    field_ref_m(d, NULL, FR_RX, 0, 6, f, sizeof f);
+    snprintf(b, sizeof b, "14,%s", f); asm_line("", "LA", b, "the item");
+    if (!unit) {
+        if (fig == FIG_ALL) snprintf(b, sizeof b, "3,8,%s", intern_str(lit, 1, 1));
+        else                snprintf(b, sizeof b, "3,8,=%s", fig_byte(fig));
+        asm_line("", "LR", "15,2", "its length now");
+        asm_line("", "SR", "3,3", "");
+        asm_line("", "ICM", b, "the fill character");
+        asm_line("", "MVCL", "14,2", "filled");
+        return;
+    }
+    char lp[16], nx[16], dn[16], ut[64];
+    snprintf(ut, sizeof ut, "15,%s", intern_str(lit, litlen, litlen));
+    snprintf(lp, sizeof lp, "L%04d", ++genlabel); snprintf(nx, sizeof nx, "L%04d", ++genlabel); snprintf(dn, sizeof dn, "L%04d", ++genlabel);
+    asm_line("", "LTR", "2,2", "");
+    asm_line("", "BNP", dn, "");
+    asm_line("", "LA", ut, "the unit");
+    load_int(3, litlen, "");
+    asm_line(lp, "MVC", "0(1,14),0(15)", "");
+    asm_line("", "LA", "14,1(,14)", "");
+    asm_line("", "LA", "15,1(,15)", "");
+    snprintf(b, sizeof b, "3,%s", nx); asm_line("", "BCT", b, "");
+    asm_line("", "LA", ut, "the unit again");
+    load_int(3, litlen, "");
+    snprintf(b, sizeof b, "2,%s", lp); asm_line(nx, "BCT", b, "");
+    asm_line(dn, "DS", "0H", "");
+}
+
 /* Alphanumeric move: left justified, space filled, truncated on the right.
  * Groups move as bytes, which is why a group MOVE is alphanumeric whatever
  * its subordinates are. */
@@ -9902,10 +10277,41 @@ static void gen_move_alpha(const Sym *d, Node *dsub, const Sym *sv, Node *ssub)
     int dn = dsub ? d->elem : d->bytes;
     int sn = ssub ? sv->elem : sv->bytes;
     int n = dn < sn ? dn : sn;
-    if ((var_len(d) && !dsub) || (var_len(sv) && !ssub) || n > 256) {
+    if ((var_len(d) && !dsub) || (var_len(sv) && !ssub) || n > 256
+        || (d->just && dn > 256)) {
         /* A length only known at run time, or one too long for an MVC: the
          * runtime moves it, however long, and space fills the rest. */
-        if (d->edited || d->just) die("a MOVE to an edited or JUSTIFIED item longer than 256 bytes, or of run-time length, is not implemented");
+        if (d->edited && !sv->is_group) die("a MOVE to an edited item longer than 256 bytes, or of a run-time length, is not implemented");
+        if (d->just) {
+            /* The last characters at the right, spaces before them. */
+            char ls[16], lm[16];
+            snprintf(ls, sizeof ls, "L%04d", ++genlabel); snprintf(lm, sizeof lm, "L%04d", ++genlabel);
+            if (var_len(sv) && !ssub) gen_var_len(sv, 3); else load_int(3, sn, "sender length");
+            load_int(15, dn, "receiver length");
+            need_sym_base(sv);
+            field_ref_m(sv, ssub, FR_RX, sn, 7, fs, sizeof fs);
+            snprintf(b, sizeof b, "2,%s", fs); asm_line("", "LA", b, "");
+            need_sym_base(d);
+            field_ref_m(d, dsub, FR_RX, dn, 6, fd, sizeof fd);
+            snprintf(b, sizeof b, "14,%s", fd); asm_line("", "LA", b, "");
+            asm_line("", "CR", "3,15", "");
+            asm_line("", "BNH", ls, "");
+            asm_line("", "AR", "2,3", "too long: its last characters");
+            asm_line("", "SR", "2,15", "");
+            asm_line("", "LR", "3,15", "");
+            asm_line("", "B", lm, "");
+            asm_line(ls, "LR", "4,14", "");
+            asm_line("", "LR", "5,15", "");
+            asm_line("", "SR", "5,3", "spaces at the left");
+            asm_line("", "LA", "1,64", "");
+            asm_line("", "SLL", "1,24", "a space to fill with, no sender");
+            asm_line("", "MVCL", "4,0", "");
+            asm_line("", "LR", "14,4", "");
+            asm_line("", "LR", "15,3", "");
+            asm_line(lm, "MVCL", "14,2", "JUSTIFIED RIGHT");
+            reset_bases();
+            return;
+        }
         use_mvl = 1;
         if (var_len(d) && !dsub) gen_var_len(d, 2); else load_int(2, dn, "receiver length");
         asm_line("", "STH", "2,MVLLEN", "");
@@ -9925,7 +10331,7 @@ static void gen_move_alpha(const Sym *d, Node *dsub, const Sym *sv, Node *ssub)
         reset_bases();
         return;
     }
-    if (d->edited && d->is_alpha) {
+    if (d->edited && d->is_alpha && !sv->is_group) {
         /* Alphanumeric edited: lay down the template, then fill each run of
          * data positions from the sending item. Both are known at compile
          * time, so this is a handful of MVCs and no run-time decisions. */
@@ -11822,7 +12228,7 @@ static int clc_comparable(const Node *l, const Node *r)
 static int node_alpha(const Node *n)
 {
     if (n->kind == N_STR) return 1;
-    if (n->kind == N_SYM) return syms[n->sym]->is_alpha || syms[n->sym]->is_group;
+    if (n->kind == N_SYM) return chars_cat(syms[n->sym]);
     return 0;
 }
 
@@ -11850,6 +12256,50 @@ static int string_compare_field(const Node *field, const Node *other)
                               && syms[field->sym]->scale == 0));
 }
 
+/* One operand or both of run-time length: CLCL, the shorter padded with
+ * spaces (II-42). A figurative constant is a byte repeated, and an ALL
+ * literal is written out to the item's longest and compared to its length. */
+static void compare_varying(const Node *L, const Node *R, int n)
+{
+    char b[96], f[64];
+    int rep = R->kind == N_STR && R->fig && (R->fig != FIG_ALL || R->litlen == 1);
+    const char *lit = NULL;
+    int rn = 0;
+    if (R->kind == N_STR) {
+        if (R->fig == FIG_ALL && R->litlen > 1) {
+            char all[MAXTOK];
+            if (n >= MAXTOK) die("ALL literal compared against an item wider than the token buffer");
+            for (int k = 0; k < n; k++) all[k] = R->lit[k % R->litlen];
+            all[n] = 0;
+            lit = intern_str(all, n, n);
+        } else if (R->fig == FIG_ALL) lit = intern_str(R->lit, 1, 1);
+        else if (R->fig) lit = fig_run(R->fig);
+        else { lit = intern_str(R->lit, R->litlen, R->litlen); rn = R->litlen; }
+    } else if (!string_compare_field(R, L)) die("mixed alphanumeric and numeric comparison is not implemented yet");
+    for (int k = 0; k < 2; k++) {
+        const Node *x = k ? R : L;
+        int reg = k ? 4 : 2;
+        if (x->kind != N_SYM) {
+            snprintf(b, sizeof b, "4,%s", lit); asm_line("", "LA", b, "the literal");
+            if (rep) asm_line("", "SR", "5,5", "");
+            else if (R->fig) asm_line("", "LR", "5,3", "as long as the item");
+            else load_int(5, rn, "its length");
+            continue;
+        }
+        const Sym *y = syms[x->sym];
+        if (var_len(y) && !x->sub) gen_var_len(y, reg + 1);
+        else load_int(reg + 1, x->sub ? y->elem : y->bytes, "its length");
+        need_sym_base(y);
+        field_ref_m(y, x->sub, FR_RX, 0, reg, f, sizeof f);
+        snprintf(b, sizeof b, "%d,%s", reg, f); asm_line("", "LA", b, y->name);
+    }
+    if (rep) asm_line("", "IC", "0,0(,4)", "the repeated figurative byte");
+    else     asm_line("", "LA", "0,64", "EBCDIC space");
+    asm_line("", "SLL", "0,24", "the pad byte above the length");
+    asm_line("", "OR", "5,0", "pad the shorter item");
+    asm_line("", "CLCL", "2,4", "compared");
+}
+
 static void string_compare_addresses(const Sym *ls, Node *lsub, const Sym *rs, Node *rsub)
 {
     char a[64], b[80];
@@ -11859,6 +12309,17 @@ static void string_compare_addresses(const Sym *ls, Node *lsub, const Sym *rs, N
     field_ref_m(rs, rsub, FR_RX, 0, 7, a, sizeof a);
     snprintf(b, sizeof b, "7,%s", a);
     asm_line("", "LA", b, "the right item");
+}
+
+static void emit_move(const Sym *d, Node *dsub, const Sym *sv, Node *ssub);
+
+/* A signed DISPLAY integer, which II-42 lets be compared with text. */
+static int signed_digits(const Node *n)
+{
+    if (n->kind != N_SYM || node_alpha(n)) return 0;
+    const Sym *y = syms[n->sym];
+    return !y->is_88 && !y->is_index && y->usage == U_DISPLAY && y->is_signed && y->scale == 0
+        && y->digits > 0;
 }
 
 static void gen_cond(Cond *c, int label, int jump_if_true)
@@ -11914,6 +12375,23 @@ static void gen_cond(Cond *c, int label, int jump_if_true)
         snprintf(lf, sizeof lf, "L%04d", fail);
         snprintf(l, sizeof l, "L%04d", label);
         need_class_table(c->cls_alpha ? CLS_ALPHA : CLS_DIGIT);
+        if (var_len(sy) && !c->cls_sub) {
+            char ex[16];
+            if (n > 256) die("a class test of an item over 256 bytes is not implemented");
+            snprintf(ex, sizeof ex, "TT%04d", ++genlabel);
+            snprintf(b, sizeof b, "0(0,6),%s", c->cls_alpha ? "CLSALF" : "CLSNUM");
+            pend(ex, "TRT", b, "executed: a class test of a varying item");
+            gen_var_len(sy, 3);
+            asm_line("", "BCTR", "3,0", "");
+            need_sym_base(sy);
+            field_ref_m(sy, NULL, FR_RX, 0, 6, f, sizeof f);
+            snprintf(b, sizeof b, "6,%s", f); asm_line("", "LA", b, "the item");
+            snprintf(b, sizeof b, "3,%s", ex); asm_line("", "EX", b, "every byte in the class?");
+            asm_line("", want ? "BZ" : "BNZ", l, "");
+            asm_line(lf, "DS", "0H", "");
+            reset_bases();
+            return;
+        }
         if (c->cls_alpha) {
             field_ref_m(sy, c->cls_sub, FR_SS_LEN, n, 6, f, sizeof f);
             snprintf(b, sizeof b, "%s,CLSALF", f);
@@ -11993,6 +12471,35 @@ static void gen_cond(Cond *c, int label, int jump_if_true)
             asm_line("", jump_if_true ? br_true[c->op] : br_false[c->op], l, "");
             return;
         }
+        if ((node_alpha(c->l) || node_alpha(c->r)) &&
+            (signed_digits(c->l) || signed_digits(c->r))) {
+            /* II-42: a signed integer against text is compared as if moved
+             * to an alphanumeric item of its size, which drops the sign;
+             * against a group, as if moved to a group, so its bytes as they
+             * are. The item is described as that for the one comparison. */
+            int left = signed_digits(c->l);
+            Cond one = *c;
+            Node as = left ? *c->l : *c->r;
+            const Node *other = left ? c->r : c->l;
+            Sym *it = syms[as.sym], keep = *it;
+            if (other->kind == N_SYM && syms[other->sym]->is_group) {
+                it->is_alpha = 1; it->is_signed = 0;
+            } else {
+                Sym tmp; memset(&tmp, 0, sizeof tmp);
+                tmp.is_alpha = 1; tmp.bytes = tmp.elem = keep.digits;
+                tmp.occ_parent = tmp.gparent = tmp.index_sym = tmp.askey_sym = tmp.odo_dep = -1;
+                tmp.fd_file = tmp.redef_from = tmp.redef_cap = tmp.parent = -1;
+                snprintf(tmp.label, sizeof tmp.label, "ZWK");
+                snprintf(tmp.name, sizeof tmp.name, "%s", keep.name);
+                emit_move(&tmp, NULL, it, as.sub);
+                *it = tmp;
+                as.sub = NULL;
+            }
+            if (left) one.l = &as; else one.r = &as;
+            gen_cond(&one, label, jump_if_true);
+            *it = keep;
+            return;
+        }
         if (node_alpha(c->l) || node_alpha(c->r)) {
             /* Alphanumeric: compare over the longer operand, the shorter one
                space padded, which is what COBOL specifies. */
@@ -12024,7 +12531,7 @@ static void gen_cond(Cond *c, int label, int jump_if_true)
                 text.litlen = (int)strlen(text.lit);
                 R = &text;
             }
-            if (R->kind == N_STR && !R->fig && R->litlen > n) {
+            if (R->kind == N_STR && !R->fig && R->litlen > n && !(var_len(ls) && !L->sub)) {
                 /* A literal longer than the item: the item is space-padded to
                  * the literal's length. Compare the item's width, and only if
                  * that is equal compare spaces against the literal's tail. The
@@ -12045,8 +12552,12 @@ static void gen_cond(Cond *c, int label, int jump_if_true)
                 return;
             }
             if ((L->kind == N_SYM && var_len(syms[L->sym]) && !L->sub) ||
-                (R->kind == N_SYM && var_len(syms[R->sym]) && !R->sub))
-                die("comparison of an item whose length depends on an OCCURS DEPENDING ON count is not implemented; MOVE it to a fixed item first");
+                (R->kind == N_SYM && var_len(syms[R->sym]) && !R->sub)) {
+                compare_varying(L, R, n);
+                snprintf(l, sizeof l, "L%04d", label);
+                asm_line("", jump_if_true ? br_true[rop] : br_false[rop], l, "");
+                return;
+            }
             if (n > 256 && R->kind == N_STR && (R->fig != FIG_ALL || R->litlen == 1)) {
                 /* Use the actual literal bytes and right-pad with spaces.
                  * A single-byte figurative value instead compares against
@@ -12214,8 +12725,15 @@ static void emit_move(const Sym *d, Node *dsub, const Sym *sv, Node *ssub)
         gen_move_alpha(d, dsub, sv, ssub);
         return;
     }
+    if (d->is_group) {
+        /* II-75, rule 5: a move to a group is of the bytes as they are, with
+         * no conversion, whatever the sender's usage, sign or scale. */
+        gen_move_alpha(d, dsub, sv, ssub);
+        return;
+    }
+    if (d->is_alphabetic) die(ALPHABETIC_RECEIVER);
     if (IS_FLOAT(d) || IS_FLOAT(sv)) { gen_move_float(d, dsub, sv, ssub); return; }
-    if (sv->edited && !sv->is_alpha) {
+    if ((sv->edited || sv->bwz) && !sv->is_alpha) {
         /* A numeric-edited sender is alphanumeric for a MOVE (II-74: its
          * category as a sending item), so it moves as characters, sign
          * character and all (#31). Into a numeric item it would have to be
@@ -12260,9 +12778,17 @@ static void emit_move(const Sym *d, Node *dsub, const Sym *sv, Node *ssub)
                 int dn = dsub ? d->elem : d->bytes;
                 int sn = ssub ? sv->elem : sv->bytes;
                 int sb = sv->sgn_lead ? 0 : sn - 1;
-                if (sb < dn) {
+                if (d->just) sb += dn - sn;     /* cut or filled on the left */
+                if (sb >= 0 && sb < dn) {
                     char b[96];
-                    if (dsub) snprintf(b, sizeof b, "%d(6),X'F0'", sb);
+                    if (d->just && dn > 256) {      /* moved by MVCL, registers used */
+                        char f[64];
+                        need_sym_base(d);
+                        field_ref_m(d, dsub, FR_RX, dn, 6, f, sizeof f);
+                        snprintf(b, sizeof b, "1,%s", f); asm_line("", "LA", b, "");
+                        while (sb >= 4095) { asm_line("", "LA", "1,4095(,1)", ""); sb -= 4095; }
+                        snprintf(b, sizeof b, "%d(1),X'F0'", sb);
+                    } else if (dsub) snprintf(b, sizeof b, "%d(6),X'F0'", sb);
                     else      snprintf(b, sizeof b, "%s+%d,X'F0'", d->label, sb);
                     asm_line("", "OI", b, "the sign is not moved");
                 }
@@ -13397,12 +13923,32 @@ static void gen_stop_literal(const char *text)
     asm_line("", "WAIT", b, "");
 }
 
+/* Branch to lab if this program is the main one (main 1) or was called (main
+ * 0). Only the run can tell: a called program need not have a USING, and a main
+ * program with one takes the PARM. The system starts a main program with R14 at
+ * an SVC 3; no CALL returns to one. Uses R14. */
+static void gen_br_main(int main, const char *lab)
+{
+    char no[16];
+    asm_line("", "L", "14,4(13)", "the caller's save area");
+    asm_line("", "L", "14,12(14)", "where this program returns to");
+    snprintf(no, sizeof no, "L%04d", ++genlabel);
+    asm_line("", "CLI", "0(14),X'0A'", "an SVC 3: the system started it");
+    asm_line("", "BNE", main ? no : lab, "");
+    asm_line("", "CLI", "1(14),X'03'", "");
+    asm_line("", main ? "BE" : "BNE", lab, "");
+    if (main) asm_line(no, "DS", "0H", "called by another program");
+}
+
 static void gen_stop_run(int has_display, int goback)
 {
-    asm_comment(is_subprogram && goback ? " GOBACK to the caller" : " STOP RUN");
-    if (has_display && !(is_subprogram && goback)) {
+    asm_comment(goback ? " GOBACK" : " STOP RUN");
+    if (has_display) {
+        char lb[16];
+        if (goback) { snprintf(lb, sizeof lb, "L%04d", ++genlabel); gen_br_main(0, lb); }
         asm_line("", "L", "15,VTERM", "close anything the runtime opened");
         asm_line("", "BALR", "14,15", "");
+        if (goback) asm_line(lb, "DS", "0H", "");
     }
     /* RETURN-CODE, if the program ever named it, is the step's
      * condition code -- IBM passes it back in R15. It must be loaded
@@ -13624,11 +14170,16 @@ static void generate(void)
     if (uses_switches && !is_subprogram) {
         /* Before anything else touches R1: on entry to a main program it holds
          * the OS parameter list, which is where the UPSI string arrives. A
-         * subprogram gets its caller's list instead, so its switches stay off
-         * -- there is nowhere for them to come from. */
+         * called program gets its caller's list instead, or nothing, so its
+         * switches stay off -- there is nowhere for them to come from. */
+        asm_line("", "CLI", "0(14),X'0A'", "R14 at an SVC 3: the system started it");
+        asm_line("", "BNE", "PROSUB", "");
+        asm_line("", "CLI", "1(14),X'03'", "");
+        asm_line("", "BNE", "PROSUB", "called: it has no PARM");
         asm_line("", "L", "15,VUPSI", "");
         asm_line("", "BALR", "14,15", "read the PARM");
         asm_line("", "STC", "15,UPSIB", "the eight switches");
+        asm_line("PROSUB", "DS", "0H", "");
     }
     /* The program mask. MVS dispatches a problem program with decimal overflow
      * enabled, so a ZAP of a value into a packed item too short for it took
@@ -13757,6 +14308,14 @@ static void generate(void)
             asm_line("", "BR", "15", "");
             asm_line(f, "DS", "0H", "fall-through when not performed");
             reset_bases();
+        }
+        for (int k = st->frz_first; k < st->frz_first + st->frz_n; k++) {
+            /* As bytes, whatever they are. */
+            Sym to = *syms[frozen[k].to], from = *syms[frozen[k].from.sym];
+            asm_comment(" an operand this statement also stores into: its value now");
+            to.is_alpha = from.is_alpha = 1; to.is_group = from.is_group = 0;
+            to.edited = from.edited = to.just = from.just = 0;
+            gen_move_alpha(&to, NULL, &from, frozen[k].from.sub);
         }
         if (st->tod_refresh) {
             /* COBADT's TIME is HHMMSSth into ZWK; the register is the first six. */
@@ -14558,6 +15117,7 @@ static void generate(void)
                 field_ref_m(d, st->dsub, FR_RX, rn, 6, f, sizeof f);
                 snprintf(b, sizeof b, "1,%s", f); asm_line("", "LA", b, "the receiver");
                 snprintf(b, sizeof b, "1,%s", blk); asm_line("", "ST", b, "");
+                snprintf(b, sizeof b, "%s+4", blk); gen_len_cell(d, st->dsub, b);
             }
             for (int k = 0; k < st->sop_n; k++) {
                 const SOp *o = &sops[st->sop_first + k];
@@ -14637,6 +15197,7 @@ static void generate(void)
                 field_ref_m(sv, st->ssub, FR_RX, sn, 6, f, sizeof f);
                 snprintf(b, sizeof b, "1,%s", f); asm_line("", "LA", b, "the sending item");
                 snprintf(b, sizeof b, "1,%s", blk); asm_line("", "ST", b, "");
+                snprintf(b, sizeof b, "%s+4", blk); gen_len_cell(sv, st->ssub, b);
             }
             for (int k = 0; k < st->sdl_n; k++) {
                 snprintf(slot, sizeof slot, "%s+%d", blk, 24 + 8 * k);
@@ -14648,9 +15209,9 @@ static void generate(void)
                 snprintf(slot, sizeof slot, "%s+%d", blk, base);
                 sop_addr(o, 0, slot);
                 if (o->insym >= 0) {
-                    SOp t; memset(&t, 0, sizeof t); t.sym = o->insym; t.sub = o->insub;
+                    SOp t; memset(&t, 0, sizeof t); t.dsym = o->insym; t.dsub = o->insub;
                     snprintf(slot, sizeof slot, "%s+%d", blk, base + 8);
-                    sop_addr(&t, 0, slot);
+                    sop_addr(&t, 1, slot);      /* its length before it too */
                 }
             }
             if (st->ptr_sym >= 0) cell_in(st->ptr_sym, st->ptr_sub, pcell);
@@ -14728,7 +15289,7 @@ static void generate(void)
             fn += snprintf(fl + fn, sizeof fl - fn, " SORT FIELDS=(");
             for (int k = 0; k < st->ndop; k++) {
                 const Sym *ks = syms[st->dop[k].sym];
-                const char *fmt = (ks->is_alpha || ks->is_group || ks->edited) ? "CH"
+                const char *fmt = chars_cat(ks) ? "CH"
                                 : ks->usage == U_COMP3 ? "PD" : ks->usage == U_COMP ? "FI" : "ZD";
                 fn += snprintf(fl + fn, sizeof fl - fn, "%s%04d,%03d,%s,%c", k ? "," : "",
                                ks->offset - rec->offset + 1, ks->bytes, fmt,
@@ -15087,7 +15648,7 @@ static void generate(void)
                     const Sym *ks = syms[ks0->dop[k].sym];
                     int desc = ks0->dop[k].litlen;
                     int off = ks->offset - rec->offset, len = ks->bytes;
-                    if (ks->is_alpha || ks->is_group || ks->edited) {
+                    if (chars_cat(ks)) {
                         snprintf(b, sizeof b, "%d(%d,4),%d(5)", off, len, off);
                         asm_line("", "CLC", b, ks->name);
                     } else if (ks->usage == U_COMP3) {
@@ -15177,7 +15738,7 @@ static void generate(void)
             snprintf(b, sizeof b, "1,%s", fd);
             asm_line("", "LA", b, "A(item)");
             asm_line("", "ST", "1,ACCPARM", "");
-            load_int(1, n, "");
+            if (var_len(d) && !st->dsub) gen_var_len(d, 1); else load_int(1, n, "");
             asm_line("", "STH", "1,ACCLEN", "its length");
             asm_line("", "LA", "1,ACCLEN", "");
             asm_line("", "ST", "1,ACCPARM+4", "");
@@ -15435,8 +15996,11 @@ static void generate(void)
                     snprintf(b, sizeof b, "%s,%d(7)", sgcell, sgpos); asm_line("", "MVC", b, "keep the sign");
                     snprintf(b, sizeof b, "%d(7),X'F0'", sgpos);      asm_line("", "OI", b, "the digit alone");
                 }
-                snprintf(b, sizeof b, "5,%s", intern_full(n));
-                asm_line("", "L", b, "its length");
+                if (var_len(sy) && !st->dsub) gen_var_len(sy, 5);
+                else {
+                    snprintf(b, sizeof b, "5,%s", intern_full(n));
+                    asm_line("", "L", b, "its length");
+                }
                 asm_line("", "AR", "5,7", "its end");
                 for (int j = 0; j < nops; j++) {
                     const InsOp *o = &insops[ops[j]];
@@ -16149,8 +16713,11 @@ static void generate(void)
             break;
         }
         case ST_EXITPGM:
-            if (!is_subprogram) { asm_comment(" EXIT PROGRAM in a main program: no effect"); break; }
-            asm_comment(" EXIT PROGRAM: back to the caller");
+        {
+            char here[16];
+            asm_comment(" EXIT PROGRAM: back to the caller; no effect in a main program");
+            snprintf(here, sizeof here, "L%04d", ++genlabel);
+            gen_br_main(1, here);
             /* RETURN-CODE, if the program ever named it, is the step's
              * condition code -- IBM passes it back in R15. It must be loaded
              * BEFORE the registers are restored, since the restore overwrites
@@ -16177,7 +16744,10 @@ static void generate(void)
                 asm_line("", "SR", "15,15", "return code 0");
             }
             asm_line("", "BR", "14", "return to caller");
+            asm_line(here, "DS", "0H", "");
+            reset_bases();      /* the way here skipped any loaded for RETURN-CODE */
             break;
+        }
         case ST_STOP:
             if (st->src == 2) { gen_stop_literal(st->para); break; }
             gen_stop_run(has_display, st->src == 1);
@@ -16185,6 +16755,7 @@ static void generate(void)
         case ST_DISPLAY_LIT: {
             int off = 0;
             asm_comment(st->upon_console ? " DISPLAY UPON CONSOLE" : " DISPLAY");
+            if (st->varying) { gen_display_varying(st); st->litlen = 0; ++ndlit; break; }
             for (int k = 0; k < st->ndop; k++) {
                 if (st->dop[k].sym < 0) {
                     const char *sl = intern_str(st->dop[k].lit, st->dop[k].litlen,
@@ -16313,6 +16884,25 @@ static void generate(void)
                 field_ref_m(t, st->dsub, FR_RX, t->elem, 6, fr, sizeof fr);
                 snprintf(b, sizeof b, "6,%s", fr); asm_line("", "LA", b, "the element");
             }
+            if (var_len(t) && !st->dsub) {
+                char tr[16], l1[16], l2[16];
+                snprintf(tr, sizeof tr, "TR%04dX", i); snprintf(l1, sizeof l1, "L%04d", ++genlabel); snprintf(l2, sizeof l2, "L%04d", ++genlabel);
+                pend(tr, "TR", "0(0,6),TRWK", "executed: a piece of a varying item");
+                gen_var_len(t, 2);
+                need_sym_base(t);
+                field_ref_m(t, NULL, FR_RX, 0, 6, fr, sizeof fr);
+                snprintf(b, sizeof b, "6,%s", fr); asm_line("", "LA", b, "the item");
+                asm_line(l1, "LTR", "3,2", "what is left");
+                asm_line("", "BNP", l2, "");
+                snprintf(b, sizeof b, "3,%s", intern_half(256)); asm_line("", "CH", b, "");
+                asm_line("", "BNH", "*+8", ""); asm_line("", "LA", "3,256", "a piece");
+                asm_line("", "SR", "2,3", ""); asm_line("", "BCTR", "3,0", "");
+                snprintf(b, sizeof b, "3,%s", tr); asm_line("", "EX", b, "");
+                asm_line("", "LA", "6,1(3,6)", ""); asm_line("", "B", l1, "");
+                asm_line(l2, "DS", "0H", "");
+                reset_bases();
+                break;
+            }
             for (int off = 0; off < n; off += 256) {
                 int m = n - off < 256 ? n - off : 256;
                 if (st->dsub) snprintf(b, sizeof b, "%d(%d,6),TRWK", off, m);
@@ -16438,7 +17028,11 @@ static void generate(void)
                     } else snprintf(b, sizeof b, "0(%d,1),%s", d->part_len, sy->label);
                 }
                 asm_line("", "MVC", b, "the value");
-                snprintf(b, sizeof b, "1,%d(,1)", d->part_len); asm_line("", "LA", b, "");
+                if (var_len(sy) && !d->sub) {
+                    gen_var_len(sy, 2);
+                    asm_line("", "L", "1,EXCUR", "");
+                    asm_line("", "AR", "1,2", "its length now");
+                } else { snprintf(b, sizeof b, "1,%d(,1)", d->part_len); asm_line("", "LA", b, ""); }
                 asm_line("", "ST", "1,EXCUR", "");
                 asm_line(nxt, "DS", "0H", "");
                 reset_bases();
@@ -16626,6 +17220,7 @@ static void generate(void)
                      * the item is subscripted or reached off a base locator. */
                     int dn = st->dsub ? d->elem : d->bytes;
                     char fd[64];
+                    if (var_len(d) && !st->dsub) { gen_fill_var(d, st->fig, st->lit, st->litlen); reset_bases(); break; }
                     field_ref_m(d, st->dsub, FR_RX, dn, 6, fd, sizeof fd);
                     snprintf(b, sizeof b, "1,%s", fd);
                     asm_line("", "LA", b, figname);
@@ -16662,6 +17257,12 @@ static void generate(void)
                             asm_line("", "MVC", b, "and on");
                             done += k;
                         }
+                        if (d->edited && d->is_alpha)
+                            for (int k = 0; k < d->masklen; k++)
+                                if (d->mask[k]) {
+                                    snprintf(b, sizeof b, "%d(1),X'%02X'", k, d->mask[k]);
+                                    asm_line("", "MVI", b, "the insertion character");
+                                }
                         break;
                     }
                     /* Longer than a displacement reaches: a loop, R1
@@ -16722,6 +17323,18 @@ static void generate(void)
                     field_ref(d, st->dsub, dn, 6, fd, sizeof fd);
                     snprintf(b, sizeof b, "%s,%s", fd, sl);
                     asm_line("", "MVC", b, "literal digits, right aligned");
+                    break;
+                }
+                if (st->imm == 2 && ((var_len(d) && !st->dsub) ||
+                                     (d->just && (st->dsub ? d->elem : d->bytes) > 256))) {
+                    /* As an alphanumeric item that is the literal. */
+                    Sym tmp; memset(&tmp, 0, sizeof tmp);
+                    tmp.is_alpha = 1; tmp.bytes = tmp.elem = st->litlen;
+                    tmp.occ_parent = tmp.gparent = tmp.index_sym = tmp.askey_sym = tmp.odo_dep = -1;
+                    tmp.fd_file = tmp.redef_from = tmp.redef_cap = tmp.parent = -1;
+                    snprintf(tmp.label, sizeof tmp.label, "%s", intern_str(st->lit, st->litlen, st->litlen));
+                    snprintf(tmp.name, sizeof tmp.name, "literal");
+                    gen_move_alpha(d, st->dsub, &tmp, NULL);
                     break;
                 }
                 if (st->imm == 2) {
@@ -16951,6 +17564,7 @@ static void generate(void)
                     if (!st->imm && !st->ssub) need_sym_base(syms[st->src]);
                     snprintf(b, sizeof b, "%s,%s", fd2, fop);
                     asm_line("", st->op == ST_ADD ? "AP" : "SP", b, "packed, same scale: in place");
+                    gen_even_digits(d, st->dsub);
                     if (!d->is_signed) {
                         need_sym_base(d);
                         gen_unsigned_sign(d, st->dsub, "X'0F'", "unsigned: the magnitude, F sign");
@@ -16983,8 +17597,10 @@ static void generate(void)
         asm_line("", "BR", "15", "");
         asm_line(f, "DS", "0H", "fall-through when not performed");
     }
-    asm_comment(" end of the Procedure Division: an implicit STOP RUN");
-    gen_stop_run(has_display, is_subprogram);
+    /* Nothing says what follows the last statement. IKFCBL00's goes back to
+     * the caller, as GOBACK does, and from a main program that ends the run. */
+    asm_comment(" end of the Procedure Division: an implicit GOBACK");
+    gen_stop_run(has_display, 1);
 
     /* ---- the constants region: everything from here on is based on R11
      * and R10, set once in the prologue. Code here -- the sort exits, the
@@ -17028,6 +17644,7 @@ static void generate(void)
     }
 
     for (int i = 0; i < nfile; i++) if (files[i].posn) emit_posn_routine(&files[i]);
+    if (use_dspapp) emit_display_append();
     {
         int any_isam = 0;
         for (int i = 0; i < nfile; i++)
@@ -17699,11 +18316,14 @@ static void generate(void)
         asm_line("", "DC", b, "");
     }
     for (int i = 0; i < nmconst; i++) {
-        char hex[PIC_MAXMASK * 2 + 8]; int j = 0;
-        for (int k = 0; k < mconsts[i].len; k++)
-            j += snprintf(hex + j, sizeof hex - j, "%02X", mconsts[i].b[k]);
-        snprintf(b, sizeof b, "XL%d'%s'", mconsts[i].len, hex);
-        asm_line(mconsts[i].label, "DC", b, i ? "" : "ED patterns");
+        /* Twenty bytes to a card: a pattern may have sixty-four. */
+        for (int from = 0; from < mconsts[i].len; from += 20) {
+            char hex[48]; int j = 0, n = mconsts[i].len - from < 20 ? mconsts[i].len - from : 20;
+            for (int k = 0; k < n; k++)
+                j += snprintf(hex + j, sizeof hex - j, "%02X", mconsts[i].b[from + k]);
+            snprintf(b, sizeof b, "XL%d'%s'", n, hex);
+            asm_line(from ? "" : mconsts[i].label, "DC", b, i || from ? "" : "ED patterns");
+        }
     }
     for (int i = 0; i < nhconst; i++) {
         snprintf(b, sizeof b, "H'%d'", hconsts[i].v);

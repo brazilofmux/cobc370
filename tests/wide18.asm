@@ -170,6 +170,7 @@ T0012    DS    0H
          MVC   PWK1+6(1),DWK       digit 1 into the free byte
          MVZ   PWK1+7(1),DWK+1     and the next one into the free nibbl
          ZAP   D0005(10),PWK1(16)
+         NI    D0005,X'0F'         an even number of digits
 T0013    DS    0H
 * MOVE P18 -> E18
          ZAP   PWK1(16),D0005(10)
@@ -294,12 +295,21 @@ T0024    DS    0H
          BALR  14,15
          SR    15,15               return code 0
          SVC   3                   EXIT: the run unit ends
-* end of the Procedure Division: an implicit STOP RUN
-* STOP RUN
+* end of the Procedure Division: an implicit GOBACK
+* GOBACK
+         L     14,4(13)            the caller's save area
+         L     14,12(14)           where this program returns to
+         CLI   0(14),X'0A'         an SVC 3: the system started it
+         BNE   L0001
+         CLI   1(14),X'03'
+         BNE   L0001
          L     15,VTERM            close anything the runtime opened
          BALR  14,15
+L0001    DS    0H
+         L     13,4(13)            restore caller's save area
+         LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0
-         SVC   3                   EXIT: the run unit ends
+         BR    14                  return to caller
          DROP  12
 COBCON   DS    0D                  constants, work areas, out-of-line c
 VDISP    DC    V(COBDISP)
@@ -348,7 +358,8 @@ WK4      DS    PL16
 WK5      DS    PL16
 K0001    EQU   *-15                numeric constants, as long as used
          DC    PL1'1'
-M0001    DC    XL21'402140202020202020202020202020202020202020'  ED pat
+M0001    DC    XL20'4021402020202020202020202020202020202020'  ED patte
+         DC    XL1'20'
 S0001    DC    CL6'D18   '         nonnumeric constants
 S0002    DC    CL6'D17   '
 S0003    DC    CL6'S18   '

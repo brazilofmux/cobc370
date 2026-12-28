@@ -295,6 +295,7 @@ T0023    DS    0H
          ZAP   PWK2(16),D0038(2)
          AP    PWK1(16),PWK2(16)   ACCT-CNT
          ZAP   D0039(2),PWK1(16)
+         NI    D0039,X'0F'         an even number of digits
          DROP  8
 * rolling forward
          L     8,BL0000            base locator
@@ -303,6 +304,7 @@ T0023    DS    0H
          ZAP   PWK2(16),D0032(4)
          AP    PWK1(16),PWK2(16)   ACCT-TOT
          ZAP   D0047(4),PWK1(16)
+         NI    D0047,X'0F'         an even number of digits
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -317,6 +319,7 @@ T0023    DS    0H
          ZAP   PWK2(16),D0038(2)
          AP    PWK1(16),PWK2(16)   ACCT-CNT
          ZAP   D0049(2),PWK1(16)
+         NI    D0049,X'0F'         an even number of digits
          DROP  8
          BAL   14,RG003            CONTROL FOOTING
          L     12,CB0001           this block's base again
@@ -439,6 +442,7 @@ L0013    DS    0H
          ZAP   PWK2(16),D0038(2)
          AP    PWK1(16),PWK2(16)   ACCT-CNT
          ZAP   D0039(2),PWK1(16)
+         NI    D0039,X'0F'         an even number of digits
          DROP  8
 * rolling forward
          L     8,BL0000            base locator
@@ -447,6 +451,7 @@ L0013    DS    0H
          ZAP   PWK2(16),D0032(4)
          AP    PWK1(16),PWK2(16)   ACCT-TOT
          ZAP   D0047(4),PWK1(16)
+         NI    D0047,X'0F'         an even number of digits
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -461,6 +466,7 @@ L0013    DS    0H
          ZAP   PWK2(16),D0038(2)
          AP    PWK1(16),PWK2(16)   ACCT-CNT
          ZAP   D0049(2),PWK1(16)
+         NI    D0049,X'0F'         an even number of digits
          DROP  8
          BAL   14,RG003            CONTROL FOOTING
          L     12,CB0002           this block's base again
@@ -519,6 +525,7 @@ L0012    DS    0H
          PACK  PWK2(16),D0010(6)   zoned -> packed
          AP    PWK1(16),PWK2(16)   WS-AMT
          ZAP   D0032(4),PWK1(16)
+         NI    D0032,X'0F'         an even number of digits
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -526,6 +533,7 @@ L0012    DS    0H
          PACK  PWK2(16),D0010(6)   zoned -> packed
          AP    PWK1(16),PWK2(16)   WS-AMT
          ZAP   D0036(4),PWK1(16)
+         NI    D0036,X'0F'         an even number of digits
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -533,6 +541,7 @@ L0012    DS    0H
          PACK  PWK2(16),D0011(1)   zoned -> packed
          AP    PWK1(16),PWK2(16)   WS-ONE
          ZAP   D0038(2),PWK1(16)
+         NI    D0038,X'0F'         an even number of digits
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -624,6 +633,7 @@ L0021    DS    0H
          ZAP   PWK2(16),D0038(2)
          AP    PWK1(16),PWK2(16)   ACCT-CNT
          ZAP   D0039(2),PWK1(16)
+         NI    D0039,X'0F'         an even number of digits
          DROP  8
 * rolling forward
          L     8,BL0000            base locator
@@ -632,6 +642,7 @@ L0021    DS    0H
          ZAP   PWK2(16),D0032(4)
          AP    PWK1(16),PWK2(16)   ACCT-TOT
          ZAP   D0047(4),PWK1(16)
+         NI    D0047,X'0F'         an even number of digits
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -646,6 +657,7 @@ L0021    DS    0H
          ZAP   PWK2(16),D0038(2)
          AP    PWK1(16),PWK2(16)   ACCT-CNT
          ZAP   D0049(2),PWK1(16)
+         NI    D0049,X'0F'         an even number of digits
          DROP  8
          BAL   14,RG003            CONTROL FOOTING
          L     12,CB0002           this block's base again
@@ -704,6 +716,7 @@ L0020    DS    0H
          PACK  PWK2(16),D0010(6)   zoned -> packed
          AP    PWK1(16),PWK2(16)   WS-AMT
          ZAP   D0032(4),PWK1(16)
+         NI    D0032,X'0F'         an even number of digits
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -711,6 +724,7 @@ L0020    DS    0H
          PACK  PWK2(16),D0010(6)   zoned -> packed
          AP    PWK1(16),PWK2(16)   WS-AMT
          ZAP   D0034(4),PWK1(16)
+         NI    D0034,X'0F'         an even number of digits
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -718,6 +732,7 @@ L0020    DS    0H
          PACK  PWK2(16),D0010(6)   zoned -> packed
          AP    PWK1(16),PWK2(16)   WS-AMT
          ZAP   D0036(4),PWK1(16)
+         NI    D0036,X'0F'         an even number of digits
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -725,6 +740,7 @@ L0020    DS    0H
          PACK  PWK2(16),D0011(1)   zoned -> packed
          AP    PWK1(16),PWK2(16)   WS-ONE
          ZAP   D0038(2),PWK1(16)
+         NI    D0038,X'0F'         an even number of digits
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -760,12 +776,21 @@ T0033    DS    0H
          L     15,X0001
          BR    15
 F0001    DS    0H                  fall-through when not performed
-* end of the Procedure Division: an implicit STOP RUN
-* STOP RUN
+* end of the Procedure Division: an implicit GOBACK
+* GOBACK
+         L     14,4(13)            the caller's save area
+         L     14,12(14)           where this program returns to
+         CLI   0(14),X'0A'         an SVC 3: the system started it
+         BNE   L0027
+         CLI   1(14),X'03'
+         BNE   L0027
          L     15,VTERM            close anything the runtime opened
          BALR  14,15
+L0027    DS    0H
+         L     13,4(13)            restore caller's save area
+         LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0
-         SVC   3                   EXIT: the run unit ends
+         BR    14                  return to caller
          DROP  12
 COBCON   DS    0D                  constants, work areas, out-of-line c
 * report group PAGE-HEAD
@@ -789,19 +814,19 @@ RG000    ST    14,RGS000           save the return
 * report group DE-A
 RG001    ST    14,RGS001           save the return
          CLI   RBODY000,X'00'      a body group on this page yet?
-         BE    L0028
+         BE    L0030
          L     8,BL0000            base locator
          USING WSC0000,8
          L     2,D0013             LINE-COUNTER
          A     2,FC001             plus every LINE integer
          C     2,FC002             against the lower limit
-         BNH   L0027               fits
+         BNH   L0029               fits
          BAL   14,RADV000          page advance processing
          DROP  8
-L0028    DS    0H
+L0030    DS    0H
          L     2,RSNG000           the saved next group integer
          LTR   2,2
-         BZ    L0027               none: the first group on a page fits
+         BZ    L0029               none: the first group on a page fits
          L     8,BL0000            base locator
          USING WSC0000,8
          ST    2,D0013             into LINE-COUNTER
@@ -809,24 +834,24 @@ L0028    DS    0H
          ST    3,RSNG000           and cleared
          LA    2,1(2)              plus one, plus the later LINE intege
          C     2,FC002             against the lower limit
-         BNH   L0027               fits
+         BNH   L0029               fits
          BAL   14,RADV000          page advance processing
          DROP  8
-L0027    DS    0H
+L0029    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          L     2,D0013             LINE-COUNTER
          CLI   RBODY000,X'00'      a body group on this page yet?
-         BE    L0029
+         BE    L0031
          LA    2,1(2)              LINE PLUS n
-         B     L0030
-L0029    DS    0H
+         B     L0032
+L0031    DS    0H
          C     2,FC003             the heading ran past FIRST DETAIL?
          BNL   *+12
          LA    2,3                 no: the first line is FIRST DETAIL
-         B     L0030
+         B     L0032
          LA    2,1(2)              yes: the line after it
-L0030    DS    0H
+L0032    DS    0H
          ST    2,RTGT
          ST    2,D0013             LINE-COUNTER
          MVI   RBUF+1,C' '
@@ -883,19 +908,19 @@ G0008    DS    0H
 * report group DE-B
 RG002    ST    14,RGS002           save the return
          CLI   RBODY000,X'00'      a body group on this page yet?
-         BE    L0032
+         BE    L0034
          L     8,BL0000            base locator
          USING WSC0000,8
          L     2,D0013             LINE-COUNTER
          A     2,FC001             plus every LINE integer
          C     2,FC002             against the lower limit
-         BNH   L0031               fits
+         BNH   L0033               fits
          BAL   14,RADV000          page advance processing
          DROP  8
-L0032    DS    0H
+L0034    DS    0H
          L     2,RSNG000           the saved next group integer
          LTR   2,2
-         BZ    L0031               none: the first group on a page fits
+         BZ    L0033               none: the first group on a page fits
          L     8,BL0000            base locator
          USING WSC0000,8
          ST    2,D0013             into LINE-COUNTER
@@ -903,24 +928,24 @@ L0032    DS    0H
          ST    3,RSNG000           and cleared
          LA    2,1(2)              plus one, plus the later LINE intege
          C     2,FC002             against the lower limit
-         BNH   L0031               fits
+         BNH   L0033               fits
          BAL   14,RADV000          page advance processing
          DROP  8
-L0031    DS    0H
+L0033    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          L     2,D0013             LINE-COUNTER
          CLI   RBODY000,X'00'      a body group on this page yet?
-         BE    L0033
+         BE    L0035
          LA    2,1(2)              LINE PLUS n
-         B     L0034
-L0033    DS    0H
+         B     L0036
+L0035    DS    0H
          C     2,FC003             the heading ran past FIRST DETAIL?
          BNL   *+12
          LA    2,3                 no: the first line is FIRST DETAIL
-         B     L0034
+         B     L0036
          LA    2,1(2)              yes: the line after it
-L0034    DS    0H
+L0036    DS    0H
          ST    2,RTGT
          ST    2,D0013             LINE-COUNTER
          MVI   RBUF+1,C' '
@@ -962,19 +987,19 @@ G0010    DS    0H
 * report group ACCT-FOOT
 RG003    ST    14,RGS003           save the return
          CLI   RBODY000,X'00'      a body group on this page yet?
-         BE    L0036
+         BE    L0038
          L     8,BL0000            base locator
          USING WSC0000,8
          L     2,D0013             LINE-COUNTER
          A     2,FC001             plus every LINE integer
          C     2,FC004             against the lower limit
-         BNH   L0035               fits
+         BNH   L0037               fits
          BAL   14,RADV000          page advance processing
          DROP  8
-L0036    DS    0H
+L0038    DS    0H
          L     2,RSNG000           the saved next group integer
          LTR   2,2
-         BZ    L0035               none: the first group on a page fits
+         BZ    L0037               none: the first group on a page fits
          L     8,BL0000            base locator
          USING WSC0000,8
          ST    2,D0013             into LINE-COUNTER
@@ -982,24 +1007,24 @@ L0036    DS    0H
          ST    3,RSNG000           and cleared
          LA    2,1(2)              plus one, plus the later LINE intege
          C     2,FC004             against the lower limit
-         BNH   L0035               fits
+         BNH   L0037               fits
          BAL   14,RADV000          page advance processing
          DROP  8
-L0035    DS    0H
+L0037    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          L     2,D0013             LINE-COUNTER
          CLI   RBODY000,X'00'      a body group on this page yet?
-         BE    L0037
+         BE    L0039
          LA    2,1(2)              LINE PLUS n
-         B     L0038
-L0037    DS    0H
+         B     L0040
+L0039    DS    0H
          C     2,FC003             the heading ran past FIRST DETAIL?
          BNL   *+12
          LA    2,3                 no: the first line is FIRST DETAIL
-         B     L0038
+         B     L0040
          LA    2,1(2)              yes: the line after it
-L0038    DS    0H
+L0040    DS    0H
          ST    2,RTGT
          ST    2,D0013             LINE-COUNTER
          MVI   RBUF+1,C' '
@@ -1017,9 +1042,9 @@ G0011    MVI   EDWK+9,C' '
 G0012    DS    0H
          MVC   D0033(8),EDWK+2     the edited result
          CP    PWK1(16),K0007+15(1)  BLANK WHEN ZERO: is it zero?
-         BNE   L0039
+         BNE   L0041
          MVC   D0033(8),S0012      then spaces
-L0039    DS    0H
+L0041    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -1036,9 +1061,9 @@ G0013    MVI   EDWK+9,C' '
 G0014    DS    0H
          MVC   D0035(8),EDWK+2     the edited result
          CP    PWK1(16),K0007+15(1)  BLANK WHEN ZERO: is it zero?
-         BNE   L0040
+         BNE   L0042
          MVC   D0035(8),S0012      then spaces
-L0040    DS    0H
+L0042    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -1097,19 +1122,19 @@ G0016    DS    0H
 * report group DEPT-FOOT
 RG004    ST    14,RGS004           save the return
          CLI   RBODY000,X'00'      a body group on this page yet?
-         BE    L0042
+         BE    L0044
          L     8,BL0000            base locator
          USING WSC0000,8
          L     2,D0013             LINE-COUNTER
          A     2,FC001             plus every LINE integer
          C     2,FC004             against the lower limit
-         BNH   L0041               fits
+         BNH   L0043               fits
          BAL   14,RADV000          page advance processing
          DROP  8
-L0042    DS    0H
+L0044    DS    0H
          L     2,RSNG000           the saved next group integer
          LTR   2,2
-         BZ    L0041               none: the first group on a page fits
+         BZ    L0043               none: the first group on a page fits
          L     8,BL0000            base locator
          USING WSC0000,8
          ST    2,D0013             into LINE-COUNTER
@@ -1117,24 +1142,24 @@ L0042    DS    0H
          ST    3,RSNG000           and cleared
          LA    2,1(2)              plus one, plus the later LINE intege
          C     2,FC004             against the lower limit
-         BNH   L0041               fits
+         BNH   L0043               fits
          BAL   14,RADV000          page advance processing
          DROP  8
-L0041    DS    0H
+L0043    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          L     2,D0013             LINE-COUNTER
          CLI   RBODY000,X'00'      a body group on this page yet?
-         BE    L0043
+         BE    L0045
          LA    2,1(2)              LINE PLUS n
-         B     L0044
-L0043    DS    0H
+         B     L0046
+L0045    DS    0H
          C     2,FC003             the heading ran past FIRST DETAIL?
          BNL   *+12
          LA    2,3                 no: the first line is FIRST DETAIL
-         B     L0044
+         B     L0046
          LA    2,1(2)              yes: the line after it
-L0044    DS    0H
+L0046    DS    0H
          ST    2,RTGT
          ST    2,D0013             LINE-COUNTER
          MVI   RBUF+1,C' '
@@ -1176,19 +1201,19 @@ G0018    DS    0H
 * report group FINAL-FOOT
 RG005    ST    14,RGS005           save the return
          CLI   RBODY000,X'00'      a body group on this page yet?
-         BE    L0046
+         BE    L0048
          L     8,BL0000            base locator
          USING WSC0000,8
          L     2,D0013             LINE-COUNTER
          A     2,FC005             plus every LINE integer
          C     2,FC004             against the lower limit
-         BNH   L0045               fits
+         BNH   L0047               fits
          BAL   14,RADV000          page advance processing
          DROP  8
-L0046    DS    0H
+L0048    DS    0H
          L     2,RSNG000           the saved next group integer
          LTR   2,2
-         BZ    L0045               none: the first group on a page fits
+         BZ    L0047               none: the first group on a page fits
          L     8,BL0000            base locator
          USING WSC0000,8
          ST    2,D0013             into LINE-COUNTER
@@ -1196,24 +1221,24 @@ L0046    DS    0H
          ST    3,RSNG000           and cleared
          LA    2,1(2)              plus one, plus the later LINE intege
          C     2,FC004             against the lower limit
-         BNH   L0045               fits
+         BNH   L0047               fits
          BAL   14,RADV000          page advance processing
          DROP  8
-L0045    DS    0H
+L0047    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          L     2,D0013             LINE-COUNTER
          CLI   RBODY000,X'00'      a body group on this page yet?
-         BE    L0047
+         BE    L0049
          LA    2,2(2)              LINE PLUS n
-         B     L0048
-L0047    DS    0H
+         B     L0050
+L0049    DS    0H
          C     2,FC003             the heading ran past FIRST DETAIL?
          BNL   *+12
          LA    2,3                 no: the first line is FIRST DETAIL
-         B     L0048
+         B     L0050
          LA    2,1(2)              yes: the line after it
-L0048    DS    0H
+L0050    DS    0H
          ST    2,RTGT
          ST    2,D0013             LINE-COUNTER
          MVI   RBUF+1,C' '

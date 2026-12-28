@@ -116,13 +116,13 @@ T0000    DS    0H
          UNPK  D0011(2),WK0+9(7)   packed -> zoned
          OI    D0011+1,X'F0'       unsigned: force an F zone
 T0001    DS    0H
-* GOBACK to the caller
+* GOBACK
          L     13,4(13)            restore caller's save area
          LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0
          BR    14                  return to caller
-* end of the Procedure Division: an implicit STOP RUN
-* GOBACK to the caller
+* end of the Procedure Division: an implicit GOBACK
+* GOBACK
          L     13,4(13)            restore caller's save area
          LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0

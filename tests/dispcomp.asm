@@ -242,6 +242,7 @@ T0022    DS    0H
 * MOVE -7 -> P-S4
          ZAP   PWK1(16),K0005+15(1)  literal
          ZAP   D0007(3),PWK1(16)
+         NI    D0007,X'0F'         an even number of digits
 T0023    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(10),S0013
@@ -307,6 +308,7 @@ T0029    DS    0H
 * MOVE -123456789012345678 -> P-S18
          ZAP   PWK1(16),K0007+6(10)  literal
          ZAP   D0009(10),PWK1(16)
+         NI    D0009,X'0F'         an even number of digits
 T0030    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(11),S0018
@@ -328,6 +330,7 @@ T0031    DS    0H
 * MOVE 1 -> P-S18
          ZAP   PWK1(16),K0008+15(1)  literal
          ZAP   D0009(10),PWK1(16)
+         NI    D0009,X'0F'         an even number of digits
 T0032    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(11),S0019
@@ -416,12 +419,21 @@ T0037    DS    0H
          BALR  14,15
          SR    15,15               return code 0
          SVC   3                   EXIT: the run unit ends
-* end of the Procedure Division: an implicit STOP RUN
-* STOP RUN
+* end of the Procedure Division: an implicit GOBACK
+* GOBACK
+         L     14,4(13)            the caller's save area
+         L     14,12(14)           where this program returns to
+         CLI   0(14),X'0A'         an SVC 3: the system started it
+         BNE   L0020
+         CLI   1(14),X'03'
+         BNE   L0020
          L     15,VTERM            close anything the runtime opened
          BALR  14,15
+L0020    DS    0H
+         L     13,4(13)            restore caller's save area
+         LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0
-         SVC   3                   EXIT: the run unit ends
+         BR    14                  return to caller
          DROP  12
 COBCON   DS    0D                  constants, work areas, out-of-line c
 VDISP    DC    V(COBDISP)

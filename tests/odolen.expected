@@ -1,0 +1,37 @@
+1 1A3,5A!.............
+2 OVERFLOW
+  NOW QRSTUV!
+  ALL QRSTUV7A9,1A3A5!
+3 1A3                 5A                  02
+  NOW PQ    !
+  ALL PQ    7A9,1A3A5!
+4 02
+  NOW 1B3,5B!
+  ALL 1B3,5B7A9,1A3A5!
+  NOW 1C3,5C!
+  ALL 1C3,5C7A9,1A3A5!
+  NOW 1D3,5D!
+  ALL 1D3,5D7A9,1A3A5!
+5 EQUAL
+6 EQUAL
+7 NOT
+8 LESS
+9 NOT
+10 EQUAL
+11 ALPHABETIC
+  NOW       !
+  ALL       7A9,1A3A5!
+12 EQUAL
+  NOW XYZWXY!
+  ALL XYZWXY7A9,1A3A5!
+13 NUMERIC
+  NOW 000000!
+  ALL 0000007A9,1A3A5!
+  NOW ABCDEF!
+  ALL ABCDEF7A9,1A3A5!
+  NOW AB    !
+  ALL AB    7A9,1A3A5!
+VG = AB     VN = 2
+LINE ----------------------------------------------------------------------+++++++++++++++++++++++++++++++++++++++++++++
++++AB    ++++++++++++++++++++++++++++++++++++++++++++++++---------------------------------------------------------------
+-------AB    .

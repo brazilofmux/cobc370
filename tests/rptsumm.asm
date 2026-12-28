@@ -175,6 +175,7 @@ T0009    DS    0H
          ZAP   PWK2(16),D0017(3)
          AP    PWK1(16),PWK2(16)   DEPT-TOT
          ZAP   D0021(3),PWK1(16)
+         NI    D0021,X'0F'         an even number of digits
          DROP  8
          BAL   14,RG002            CONTROL FOOTING
          L     12,CB0001           this block's base again
@@ -263,6 +264,7 @@ L0013    DS    0H
          ZAP   PWK2(16),D0017(3)
          AP    PWK1(16),PWK2(16)   DEPT-TOT
          ZAP   D0021(3),PWK1(16)
+         NI    D0021,X'0F'         an even number of digits
          DROP  8
          BAL   14,RG002            CONTROL FOOTING
          L     12,CB0002           this block's base again
@@ -299,15 +301,18 @@ L0011    DS    0H
          PACK  PWK2(16),D0005(3)   zoned -> packed
          AP    PWK1(16),PWK2(16)   WS-AMT
          ZAP   D0017(3),PWK1(16)
+         NI    D0017,X'0F'         an even number of digits
          DROP  8
 * end of a PERFORM range: return through its cell
          L     15,X0001
          BR    15
 F0001    DS    0H                  fall-through when not performed
-* end of the Procedure Division: an implicit STOP RUN
-* STOP RUN
+* end of the Procedure Division: an implicit GOBACK
+* GOBACK
+         L     13,4(13)            restore caller's save area
+         LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0
-         SVC   3                   EXIT: the run unit ends
+         BR    14                  return to caller
          DROP  12
 COBCON   DS    0D                  constants, work areas, out-of-line c
 * report group PAGE-HEAD
