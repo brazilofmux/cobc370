@@ -144,11 +144,11 @@ UNSTRING identifier-1
 UNSTRING splits identifier-1 into the receiving items, from the left.
 Each receiving item gets the characters up to the next delimiter, as
 an alphanumeric MOVE gives them, so a field shorter than the item is
-padded with spaces at the right.  The receiving items must be
-alphanumeric here: the 1974 standard also allows numeric ones, and
-COBC370 does not implement them yet.  With no
+padded with spaces at the right, or at the left if the item is
+JUSTIFIED.  A numeric receiving item must be USAGE DISPLAY with no `P`
+in its PICTURE; the characters are taken as an integer.  With no
 DELIMITED BY, each receiving item takes as many characters as it is
-long.
+long, not counting a separate sign.
 
 - **ALL** treats a run of the delimiter as one delimiter.  Without
   ALL, two delimiters together enclose an empty field, and that field's

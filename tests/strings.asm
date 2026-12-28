@@ -366,11 +366,11 @@ T0035    DS    0H
          LA    1,D0010             A1
          ST    1,UB0038+32
          LA    1,D0011             A2
-         ST    1,UB0038+48
+         ST    1,UB0038+56
          LA    1,D0012             A3
-         ST    1,UB0038+64
-         LA    1,D0013             A4
          ST    1,UB0038+80
+         LA    1,D0013             A4
+         ST    1,UB0038+104
          LA    1,UB0038
          L     15,VUNS
          BALR  14,15               COBUNS
@@ -439,12 +439,14 @@ T0046    DS    0H
          ST    1,UB0049+40
          LA    1,D0014             D1
          ST    1,UB0049+48
+         MVI   SC0049A,X'FF'       no count yet
          LA    1,D0011             A2
-         ST    1,UB0049+56
-         LA    1,D0015             D2
          ST    1,UB0049+64
-         LA    1,D0012             A3
+         LA    1,D0015             D2
          ST    1,UB0049+72
+         MVI   SC0049B,X'FF'       no count yet
+         LA    1,D0012             A3
+         ST    1,UB0049+88
          PACK  PWK1(16),D0018(2)   zoned -> packed
          ZAP   DWK(8),PWK1(16)
          CVB   2,DWK
@@ -461,18 +463,30 @@ T0046    DS    0H
          USING WSC0000,8
          UNPK  D0018(2),PWK1(16)   packed -> zoned
          OI    D0018+1,X'F0'       unsigned: force an F zone
+         CLI   SC0049A,X'FF'       a receiver not reached?
+         BE    L0006               its COUNT stays as it was
+         DROP  8
          L     2,SC0049A
          CVD   2,DWK
          ZAP   PWK1(16),DWK(8)
+         L     8,BL0000            base locator
+         USING WSC0000,8
          UNPK  D0016(2),PWK1(16)   packed -> zoned
          OI    D0016+1,X'F0'       unsigned: force an F zone
+L0006    DS    0H
+         DROP  8
+         CLI   SC0049B,X'FF'       a receiver not reached?
+         BE    L0007               its COUNT stays as it was
          L     2,SC0049B
          CVD   2,DWK
          ZAP   PWK1(16),DWK(8)
+         L     8,BL0000            base locator
+         USING WSC0000,8
          UNPK  D0017(2),PWK1(16)   packed -> zoned
          OI    D0017+1,X'F0'       unsigned: force an F zone
-         LTR   3,3                 overflow?
+L0007    DS    0H
          DROP  8
+         LTR   3,3                 overflow?
 T0047    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(3),S0031
@@ -530,9 +544,9 @@ T0053    DS    0H
          LA    1,D0010             A1
          ST    1,UB0056+24
          LA    1,D0011             A2
-         ST    1,UB0056+40
+         ST    1,UB0056+48
          LA    1,D0012             A3
-         ST    1,UB0056+56
+         ST    1,UB0056+72
          LA    1,UB0056
          L     15,VUNS
          BALR  14,15               COBUNS
@@ -576,7 +590,7 @@ T0059    DS    0H
          LA    1,D0010             A1
          ST    1,UB0062+32
          LA    1,D0011             A2
-         ST    1,UB0062+48
+         ST    1,UB0062+56
          PACK  PWK1(16),D0019(2)   zoned -> packed
          ZAP   DWK(8),PWK1(16)
          CVB   2,DWK
@@ -652,9 +666,9 @@ T0065    DS    0H
          LA    1,D0010             A1
          ST    1,UB0069+32
          LA    1,D0011             A2
-         ST    1,UB0069+48
+         ST    1,UB0069+56
          LA    1,D0012             A3
-         ST    1,UB0069+64
+         ST    1,UB0069+80
          LA    1,UB0069
          L     15,VUNS
          BALR  14,15               COBUNS
@@ -710,11 +724,11 @@ T0072    DS    0H
          LA    1,D0010             A1
          ST    1,UB0077+32
          LA    1,D0011             A2
-         ST    1,UB0077+48
+         ST    1,UB0077+56
          LA    1,D0012             A3
-         ST    1,UB0077+64
-         LA    1,D0013             A4
          ST    1,UB0077+80
+         LA    1,D0013             A4
+         ST    1,UB0077+104
          LA    1,UB0077
          L     15,VUNS
          BALR  14,15               COBUNS
@@ -765,11 +779,14 @@ T0078    DS    0H
          ST    1,UB0084+32
          LA    1,D0014             D1
          ST    1,UB0084+40
+         MVI   SC0084A,X'FF'       no count yet
          LA    1,UB0084
          L     15,VUNS
          BALR  14,15               COBUNS
          DROP  8
          LR    3,15                keep the overflow flag
+         CLI   SC0084A,X'FF'       a receiver not reached?
+         BE    L0008               its COUNT stays as it was
          L     2,SC0084A
          CVD   2,DWK
          ZAP   PWK1(16),DWK(8)
@@ -777,8 +794,9 @@ T0078    DS    0H
          USING WSC0000,8
          UNPK  D0016(2),PWK1(16)   packed -> zoned
          OI    D0016+1,X'F0'       unsigned: force an F zone
-         LTR   3,3                 overflow?
+L0008    DS    0H
          DROP  8
+         LTR   3,3                 overflow?
 T0079    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(4),S0044
@@ -803,12 +821,12 @@ T0080    DS    0H
          L     14,4(13)            the caller's save area
          L     14,12(14)           where this program returns to
          CLI   0(14),X'0A'         an SVC 3: the system started it
-         BNE   L0006
+         BNE   L0009
          CLI   1(14),X'03'
-         BNE   L0006
+         BNE   L0009
          L     15,VTERM            close anything the runtime opened
          BALR  14,15
-L0006    DS    0H
+L0009    DS    0H
          L     13,4(13)            restore caller's save area
          LM    14,12,12(13)        restore caller's registers
          SR    15,15               return code 0
@@ -975,18 +993,22 @@ UB0038   DS    0F                  UNSTRING parameter block
          DC    AL2(6),AL2(0)       length, DELIMITER IN length
          DC    AL4(0)              no DELIMITER IN
          DC    AL4(0)              no COUNT IN
+         DC    AL1(0,0,0,0,0,0),AL2(0)
          DC    AL4(0)              A2
          DC    AL2(6),AL2(0)       length, DELIMITER IN length
          DC    AL4(0)              no DELIMITER IN
          DC    AL4(0)              no COUNT IN
+         DC    AL1(0,0,0,0,0,0),AL2(0)
          DC    AL4(0)              A3
          DC    AL2(6),AL2(0)       length, DELIMITER IN length
          DC    AL4(0)              no DELIMITER IN
          DC    AL4(0)              no COUNT IN
+         DC    AL1(0,0,0,0,0,0),AL2(0)
          DC    AL4(0)              A4
          DC    AL2(3),AL2(0)       length, DELIMITER IN length
          DC    AL4(0)              no DELIMITER IN
          DC    AL4(0)              no COUNT IN
+         DC    AL1(0,0,0,0,0,0),AL2(0)
 UB0049   DS    0F                  UNSTRING parameter block
          DC    AL4(0)              the sending item
          DC    AL2(16),AL2(2)      its length, the delimiter count
@@ -1002,14 +1024,17 @@ UB0049   DS    0F                  UNSTRING parameter block
          DC    AL2(6),AL2(2)       length, DELIMITER IN length
          DC    AL4(0)              DELIMITER IN, stored at run time
          DC    AL4(SC0049A)        COUNT IN cell
+         DC    AL1(0,0,0,0,0,0),AL2(0)
          DC    AL4(0)              A2
          DC    AL2(6),AL2(2)       length, DELIMITER IN length
          DC    AL4(0)              DELIMITER IN, stored at run time
          DC    AL4(SC0049B)        COUNT IN cell
+         DC    AL1(0,0,0,0,0,0),AL2(0)
          DC    AL4(0)              A3
          DC    AL2(6),AL2(0)       length, DELIMITER IN length
          DC    AL4(0)              no DELIMITER IN
          DC    AL4(0)              no COUNT IN
+         DC    AL1(0,0,0,0,0,0),AL2(0)
 ST0049   DS    F                   TALLYING as a fullword
 SC0049A  DS    F                   COUNT IN as a fullword
 SC0049B  DS    F                   COUNT IN as a fullword
@@ -1024,14 +1049,17 @@ UB0056   DS    0F                  UNSTRING parameter block
          DC    AL2(6),AL2(0)       length, DELIMITER IN length
          DC    AL4(0)              no DELIMITER IN
          DC    AL4(0)              no COUNT IN
+         DC    AL1(0,0,0,0,0,0),AL2(0)
          DC    AL4(0)              A2
          DC    AL2(6),AL2(0)       length, DELIMITER IN length
          DC    AL4(0)              no DELIMITER IN
          DC    AL4(0)              no COUNT IN
+         DC    AL1(0,0,0,0,0,0),AL2(0)
          DC    AL4(0)              A3
          DC    AL2(6),AL2(0)       length, DELIMITER IN length
          DC    AL4(0)              no DELIMITER IN
          DC    AL4(0)              no COUNT IN
+         DC    AL1(0,0,0,0,0,0),AL2(0)
 UB0062   DS    0F                  UNSTRING parameter block
          DC    AL4(0)              the sending item
          DC    AL2(24),AL2(1)      its length, the delimiter count
@@ -1045,10 +1073,12 @@ UB0062   DS    0F                  UNSTRING parameter block
          DC    AL2(6),AL2(0)       length, DELIMITER IN length
          DC    AL4(0)              no DELIMITER IN
          DC    AL4(0)              no COUNT IN
+         DC    AL1(0,0,0,0,0,0),AL2(0)
          DC    AL4(0)              A2
          DC    AL2(6),AL2(0)       length, DELIMITER IN length
          DC    AL4(0)              no DELIMITER IN
          DC    AL4(0)              no COUNT IN
+         DC    AL1(0,0,0,0,0,0),AL2(0)
 SP0062   DS    F                   the POINTER as a fullword
 ST0062   DS    F                   TALLYING as a fullword
 UB0069   DS    0F                  UNSTRING parameter block
@@ -1064,14 +1094,17 @@ UB0069   DS    0F                  UNSTRING parameter block
          DC    AL2(6),AL2(0)       length, DELIMITER IN length
          DC    AL4(0)              no DELIMITER IN
          DC    AL4(0)              no COUNT IN
+         DC    AL1(0,0,0,0,0,0),AL2(0)
          DC    AL4(0)              A2
          DC    AL2(6),AL2(0)       length, DELIMITER IN length
          DC    AL4(0)              no DELIMITER IN
          DC    AL4(0)              no COUNT IN
+         DC    AL1(0,0,0,0,0,0),AL2(0)
          DC    AL4(0)              A3
          DC    AL2(6),AL2(0)       length, DELIMITER IN length
          DC    AL4(0)              no DELIMITER IN
          DC    AL4(0)              no COUNT IN
+         DC    AL1(0,0,0,0,0,0),AL2(0)
 UB0077   DS    0F                  UNSTRING parameter block
          DC    AL4(0)              the sending item
          DC    AL2(3),AL2(1)       its length, the delimiter count
@@ -1085,18 +1118,22 @@ UB0077   DS    0F                  UNSTRING parameter block
          DC    AL2(6),AL2(0)       length, DELIMITER IN length
          DC    AL4(0)              no DELIMITER IN
          DC    AL4(0)              no COUNT IN
+         DC    AL1(0,0,0,0,0,0),AL2(0)
          DC    AL4(0)              A2
          DC    AL2(6),AL2(0)       length, DELIMITER IN length
          DC    AL4(0)              no DELIMITER IN
          DC    AL4(0)              no COUNT IN
+         DC    AL1(0,0,0,0,0,0),AL2(0)
          DC    AL4(0)              A3
          DC    AL2(6),AL2(0)       length, DELIMITER IN length
          DC    AL4(0)              no DELIMITER IN
          DC    AL4(0)              no COUNT IN
+         DC    AL1(0,0,0,0,0,0),AL2(0)
          DC    AL4(0)              A4
          DC    AL2(3),AL2(0)       length, DELIMITER IN length
          DC    AL4(0)              no DELIMITER IN
          DC    AL4(0)              no COUNT IN
+         DC    AL1(0,0,0,0,0,0),AL2(0)
 UB0084   DS    0F                  UNSTRING parameter block
          DC    AL4(0)              the sending item
          DC    AL2(24),AL2(1)      its length, the delimiter count
@@ -1110,6 +1147,7 @@ UB0084   DS    0F                  UNSTRING parameter block
          DC    AL2(3),AL2(2)       length, DELIMITER IN length
          DC    AL4(0)              DELIMITER IN, stored at run time
          DC    AL4(SC0084A)        COUNT IN cell
+         DC    AL1(0,0,0,0,0,0),AL2(0)
 SC0084A  DS    F                   COUNT IN as a fullword
 PWK1     DS    PL16
 PWK2     DS    PL16
@@ -1410,7 +1448,7 @@ COBDMVC  MVC   RTLINE+1(0),0(2)    executed, never fallen into
 * COBADV -- write one line of a print file, IBM's way.
 *
 *   R1 -> A(dcb), A(what PUT is given: the record, or its RDW),
-*         A(the record), A(halfword owed), A(halfword request),
+*         A(the record), A(halfword request),
 *         A(LINAGE cells) or 0, A(LINAGE-COUNTER) or 0
 *
 * The control character is the record's own first byte, a
@@ -1425,9 +1463,8 @@ COBDMVC  MVC   RTLINE+1(0),0(2)    executed, never fallen into
 *
 * The request is the line count, 999 for PAGE, 1001-1012 a
 * channel, 1013 CSP, negated when the phrase was BEFORE.
-* A LINAGE file keeps its own accounting, in which BEFORE's
-* count is held over to the next line; the lines it arrives
-* at are written the same way, AFTER-fashion.
+* A LINAGE file's page is counted in lines; its advances are
+* immediate spacing too, before the line or after it.
 COBADV   STM   14,12,12(13)
          BALR  12,0
          USING *,12
@@ -1438,10 +1475,9 @@ COBADV   STM   14,12,12(13)
          L     2,0(0,1)            A(dcb)
          L     3,4(0,1)            A(what PUT writes)
          L     4,8(0,1)            A(the record): its first byte is the
-         L     5,12(0,1)           A(owed)
-         L     6,16(0,1)           A(request)
-         L     10,20(0,1)          A(LINAGE cells), or 0
-         L     11,24(0,1)          A(LINAGE-COUNTER), or 0
+         L     6,12(0,1)           A(request)
+         L     10,16(0,1)          A(LINAGE cells), or 0
+         L     11,20(0,1)          A(LINAGE-COUNTER), or 0
          LH    8,0(0,6)            the request
          LTR   10,10               a LINAGE file?
          BNZ   ADV400
@@ -1488,54 +1524,55 @@ ADV140   IC    0,ADVWSP(9)         write and space 1, 2 or 3
          BZ    ADV900
          BAL   14,ADVSPI           the rest, immediate
          B     ADV900
-ADV400   LH    9,0(0,5)            what the last BEFORE left owing
+ADV400   SR    7,7                 no END-OF-PAGE yet
          LTR   8,8                 BEFORE is the negative side
          BM    ADV500
-         CH    8,ADVPAGE           AFTER PAGE, or a channel?
-         BNL   ADV420
-         CH    9,ADVPAGE           was a skip already owed?
-         BNL   ADV430              then it stays one, whatever this ask
-         AR    9,8                 owed plus this one
-         B     ADV430
-ADV420   LR    9,8                 a skip swallows what was owed
-ADV430   XC    0(2,5),0(5)         nothing owed after an AFTER
-         B     ADV550
-ADV500   LCR   8,8                 back to a positive request
-         STH   8,0(0,5)            this is what the next line owes
-         LTR   9,9                 nothing owed?
-         BNZ   ADV550
-         LH    9,ADVONE            then this line simply takes the next
-ADV550   SR    7,7                 no END-OF-PAGE yet
-         CH    9,ADVPAGE           a skip?
+         BAL   14,ADVLIN           AFTER: advance
+         MVI   0(4),X'01'          then the line: write, no spacing
+         PUT   (2),(3)
+         B     ADV900
+ADV500   LH    9,16(0,10)          a first page's top margin
+         XC    16(2,10),16(10)
+         LTR   9,9
+         BZ    ADV510
+         BAL   14,ADVSPI
+ADV510   MVI   0(4),X'01'          BEFORE: the line
+         PUT   (2),(3)
+         LCR   8,8                 back to a positive request
+         CH    8,ADVCSP            BEFORE 0, or CSP?
+         BE    ADV900
+         BAL   14,ADVLIN           then advance
+         B     ADV900
+ADVLIN   ST    14,ADVR14L
+         CH    8,ADVPAGE           a skip?
          BNL   ADV560
          LH    14,0(0,11)          LINAGE-COUNTER
-         AR    14,9
+         AR    14,8
          CH    14,0(0,10)          past the body?
          BH    ADV555
          STH   14,0(0,11)
+         LH    9,16(0,10)          a first page's top margin
+         AR    9,8                 and the lines asked for
          LH    0,2(0,10)           FOOTING
          LTR   0,0
-         BZ    ADV600              no FOOTING: no END-OF-PAGE short of
+         BZ    ADV570              none: no END-OF-PAGE short of the pa
          CR    14,0
-         BL    ADV600
+         BL    ADV570
          LA    7,1                 END-OF-PAGE
-         B     ADV600
+         B     ADV570
 ADV555   LA    7,1                 page overflow: END-OF-PAGE
 ADV560   LH    14,ADVONE
          STH   14,0(0,11)          counter back to 1
+         MVC   0(8,10),8(10)       the next page's sizes
          LH    8,ADVPAGE           a new page
          BAL   14,ADVSKIPI         skip to it now
          LH    9,4(0,10)           then LINES AT TOP
-ADV600   CH    9,ADVPAGE
-         BL    ADV610
-         LR    8,9
-         BAL   14,ADVSKIPI         a page or a channel, immediate
-         B     ADV620
-ADV610   LTR   9,9
-         BNP   ADV620
+ADV570   XC    16(2,10),16(10)
+         LTR   9,9
+         BNP   ADV580
          BAL   14,ADVSPI           the spacing, immediate
-ADV620   MVI   0(4),X'01'          the line: write, no spacing
-         PUT   (2),(3)
+ADV580   L     14,ADVR14L
+         BR    14
 ADV900   L     13,4(13)
          ST    7,16(13)            END-OF-PAGE, into R15's slot for the
          LM    14,12,12(13)
@@ -1576,6 +1613,7 @@ ADVONE   DC    H'1'
 ADVPAGE  DC    H'999'              the page-skip request
 ADVTHREE DC    H'3'
 ADVR14   DS    F
+ADVR14L  DS    F
 RTSAVE7  DS    18F
 *
 * COBUPSI -- set the eight switches from the EXEC PARM.
@@ -1919,7 +1957,9 @@ RTSAVE8  DS    18F
 *   AL2(0), AL4(0); then nd delimiters AL4(addr), AL2(len),
 *   AL2(ALL); then nr receivers AL4(addr), AL2(len),
 *   AL2(DELIMITER IN len), AL4(DELIMITER IN or 0),
-*   AL4(COUNT IN cell or 0).
+*   AL4(COUNT IN cell or 0), AL1(0 left, 1 JUSTIFIED, 2 numeric),
+*   AL1(where its digits start, how many are integers, how many),
+*   AL1(0 no sign, 1 overpunched, 2 separate), AL1(where), AL2(0).
 * For each receiver the sender is scanned from the position
 * for the first place any delimiter matches, delimiters tried
 * in order; the bytes before it go to the receiver, left
@@ -1980,11 +2020,16 @@ UNS130   LA    9,8(9)              next delimiter
          LA    8,1(8)
          B     UNS110
 UNS140   LH    1,4(6)              receiver length
-         LA    8,0(4,1)            position plus that
+         CLI   20(6),2             less a separate sign
+         BNE   UNS150
+         BCTR  1,0
+UNS150   LA    8,0(4,1)            position plus that
          CR    8,5
          BNH   UNS170
          LR    8,5                 but no further than the end
 UNS170   L     14,0(6)             receiver
+         CLI   16(6),2             numeric?
+         BE    UNSNUM
          LH    15,4(6)             its length
          MVI   0(14),C' '
          LR    11,15
@@ -2004,9 +2049,54 @@ UNS174   CR    1,15
          LR    1,15                truncated on the right
 UNS176   LTR   1,1
          BZ    UNS180              nothing to move
-         BCTR  1,0
+         CLI   16(6),1             JUSTIFIED?
+         BE    UNS178
          LA    15,0(3,4)
+         B     UNS179
+UNS178   SR    15,1                to the right end
+         AR    14,15
+         LA    15,0(3,8)           from the right end
+         SR    15,1
+UNS179   BCTR  1,0
          EX    1,UNSMVC            the bytes
+         B     UNS180
+UNSNUM   LR    1,8
+         SR    1,4                 bytes to move
+         L     11,12(6)            COUNT IN cell
+         LTR   11,11
+         BZ    UNSN10
+         ST    1,0(11)
+UNSN10   SR    11,11
+         IC    11,17(6)            where the digits start
+         AR    14,11
+         IC    11,19(6)            how many
+         BCTR  11,0
+         EX    11,UNSZER           zero fill
+         IC    11,18(6)            integer places
+         CR    1,11
+         BNH   UNSN20
+         LR    1,11                truncated on the left
+UNSN20   LTR   1,1
+         BZ    UNSN40              nothing: zero
+         SR    11,1
+         AR    14,11
+         LA    15,0(3,8)
+         SR    15,1
+         LR    11,1
+         BCTR  11,0
+         EX    11,UNSMVC           the digits
+UNSN30   OI    0(14),X'F0'         digits alone
+         LA    14,1(14)
+         BCT   1,UNSN30
+UNSN40   SR    11,11
+         IC    11,21(6)            where the sign is
+         A     11,0(6)
+         CLI   20(6),1
+         BL    UNS180              none
+         BE    UNSN50
+         MVI   0(11),C'+'
+         B     UNS180
+UNSN50   NI    0(11),X'CF'         plus, overpunched
 UNS180   L     14,8(6)             DELIMITER IN
          LTR   14,14
          BZ    UNS186
@@ -2053,7 +2143,7 @@ UNS190   LR    0,5
          LA    4,0(1,4)            skip it too
          B     UNS190
 UNS196   LR    4,8
-UNS198   LA    6,16(6)             next receiver
+UNS198   LA    6,24(6)             next receiver
          BCTR  7,0
          B     UNS100
 UNSEND   SR    15,15
@@ -2075,6 +2165,8 @@ UNSCLC   CLC   0(0,1),0(14)        executed with the delimiter length
 UNSCLC2  CLC   0(0,15),0(14)
 UNSMVC   MVC   0(0,14),0(15)       executed with the byte count
 UNSPAD   MVC   1(0,14),0(14)       executed: propagate the space
+UNSZER   MVC   0(0,14),UNSZ        executed
+UNSZ     DC    18C'0'
 RTSAVE9  DS    18F
 *
 * COBWTO -- DISPLAY UPON CONSOLE. R1 -> A(text), A(halfword length).

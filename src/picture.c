@@ -56,6 +56,8 @@ int pic_analyse(const char *s, PicInfo *info)
         total += it[i].rep;
     }
     if (nx) {
+        /* A 9 among them is one more character position (II-22). */
+        for (int i = 0; i < n; i++) if (it[i].sym == '9') nx++;
         /* Alphanumeric, possibly edited: A and X may be joined by the simple
          * insertion characters B, 0 and / -- II-24 -- which occupy character
          * positions of their own and are not filled from the sending item. */
@@ -63,14 +65,14 @@ int pic_analyse(const char *s, PicInfo *info)
         for (int i = 0; i < n; i++)
             if (it[i].sym == 'B' || it[i].sym == '0' || it[i].sym == '/') ins++;
         if (nx + ins != n)
-            return fail(info, "mixed alphanumeric and numeric PICTURE "
-                              "characters are not implemented yet");
+            return fail(info, "an alphanumeric PICTURE has only A, X, 9, "
+                              "B, 0 and /");
         info->is_alpha = 1;
         /* Category alphabetic is A alone; an X anywhere makes it alphanumeric,
          * which is what II-43 turns on when it forbids IS NUMERIC. */
         info->is_alphabetic = 1;
         for (int i = 0; i < n; i++)
-            if (it[i].sym == 'X') info->is_alphabetic = 0;
+            if (it[i].sym == 'X' || it[i].sym == '9') info->is_alphabetic = 0;
         info->bytes = total;
         if (ins) {
             /* The template: insertion characters where they fall, spaces
@@ -129,7 +131,7 @@ int pic_analyse(const char *s, PicInfo *info)
             info->bytes++;
             if (c != '$') info->is_signed = 1;
             if (i != fl_first) {           /* every symbol but the first is a digit */
-                info->digits++;
+                info->digits++; stored++;
                 if (seen_point) info->scale++;
             }
             continue;
@@ -144,9 +146,9 @@ int pic_analyse(const char *s, PicInfo *info)
         case 'P': info->digits++;
                   if (stored) trail_p++; else lead_p++;
                   break;
-        case 'Z': info->digits++; if (seen_point) info->scale++; info->bytes++;
+        case 'Z': stored++; info->digits++; if (seen_point) info->scale++; info->bytes++;
                   info->edited = 1; break;
-        case '*': info->digits++; if (seen_point) info->scale++; info->bytes++;
+        case '*': stored++; info->digits++; if (seen_point) info->scale++; info->bytes++;
                   info->edited = 1; fillch = '*'; break;
         case 'V': seen_point = 1; break;                  /* no character */
         case 'S': info->is_signed = 1; break;             /* no character */
@@ -163,9 +165,6 @@ int pic_analyse(const char *s, PicInfo *info)
     }
     info->floating = (fl != 0);
 
-    if ((lead_p || trail_p) && info->edited)
-        return fail(info, "P and an insertion character cannot both appear in "
-                          "one PICTURE");
     if (lead_p && trail_p)
         return fail(info, "P may run to the left or to the right, not both");
     if (trail_p) info->scale = -trail_p;

@@ -228,7 +228,7 @@ COBDMVC  MVC   RTLINE+1(0),0(2)    executed, never fallen into
 * COBADV -- write one line of a print file, IBM's way.
 *
 *   R1 -> A(dcb), A(what PUT is given: the record, or its RDW),
-*         A(the record), A(halfword owed), A(halfword request),
+*         A(the record), A(halfword request),
 *         A(LINAGE cells) or 0, A(LINAGE-COUNTER) or 0
 *
 * The control character is the record's own first byte, a
@@ -243,9 +243,8 @@ COBDMVC  MVC   RTLINE+1(0),0(2)    executed, never fallen into
 *
 * The request is the line count, 999 for PAGE, 1001-1012 a
 * channel, 1013 CSP, negated when the phrase was BEFORE.
-* A LINAGE file keeps its own accounting, in which BEFORE's
-* count is held over to the next line; the lines it arrives
-* at are written the same way, AFTER-fashion.
+* A LINAGE file's page is counted in lines; its advances are
+* immediate spacing too, before the line or after it.
 COBADV   STM   14,12,12(13)
          BALR  12,0
          USING *,12
@@ -256,10 +255,9 @@ COBADV   STM   14,12,12(13)
          L     2,0(0,1)            A(dcb)
          L     3,4(0,1)            A(what PUT writes)
          L     4,8(0,1)            A(the record): its first byte is the
-         L     5,12(0,1)           A(owed)
-         L     6,16(0,1)           A(request)
-         L     10,20(0,1)          A(LINAGE cells), or 0
-         L     11,24(0,1)          A(LINAGE-COUNTER), or 0
+         L     6,12(0,1)           A(request)
+         L     10,16(0,1)          A(LINAGE cells), or 0
+         L     11,20(0,1)          A(LINAGE-COUNTER), or 0
          LH    8,0(0,6)            the request
          LTR   10,10               a LINAGE file?
          BNZ   ADV400
@@ -306,54 +304,55 @@ ADV140   IC    0,ADVWSP(9)         write and space 1, 2 or 3
          BZ    ADV900
          BAL   14,ADVSPI           the rest, immediate
          B     ADV900
-ADV400   LH    9,0(0,5)            what the last BEFORE left owing
+ADV400   SR    7,7                 no END-OF-PAGE yet
          LTR   8,8                 BEFORE is the negative side
          BM    ADV500
-         CH    8,ADVPAGE           AFTER PAGE, or a channel?
-         BNL   ADV420
-         CH    9,ADVPAGE           was a skip already owed?
-         BNL   ADV430              then it stays one, whatever this ask
-         AR    9,8                 owed plus this one
-         B     ADV430
-ADV420   LR    9,8                 a skip swallows what was owed
-ADV430   XC    0(2,5),0(5)         nothing owed after an AFTER
-         B     ADV550
-ADV500   LCR   8,8                 back to a positive request
-         STH   8,0(0,5)            this is what the next line owes
-         LTR   9,9                 nothing owed?
-         BNZ   ADV550
-         LH    9,ADVONE            then this line simply takes the next
-ADV550   SR    7,7                 no END-OF-PAGE yet
-         CH    9,ADVPAGE           a skip?
+         BAL   14,ADVLIN           AFTER: advance
+         MVI   0(4),X'01'          then the line: write, no spacing
+         PUT   (2),(3)
+         B     ADV900
+ADV500   LH    9,16(0,10)          a first page's top margin
+         XC    16(2,10),16(10)
+         LTR   9,9
+         BZ    ADV510
+         BAL   14,ADVSPI
+ADV510   MVI   0(4),X'01'          BEFORE: the line
+         PUT   (2),(3)
+         LCR   8,8                 back to a positive request
+         CH    8,ADVCSP            BEFORE 0, or CSP?
+         BE    ADV900
+         BAL   14,ADVLIN           then advance
+         B     ADV900
+ADVLIN   ST    14,ADVR14L
+         CH    8,ADVPAGE           a skip?
          BNL   ADV560
          LH    14,0(0,11)          LINAGE-COUNTER
-         AR    14,9
+         AR    14,8
          CH    14,0(0,10)          past the body?
          BH    ADV555
          STH   14,0(0,11)
+         LH    9,16(0,10)          a first page's top margin
+         AR    9,8                 and the lines asked for
          LH    0,2(0,10)           FOOTING
          LTR   0,0
-         BZ    ADV600              no FOOTING: no END-OF-PAGE short of
+         BZ    ADV570              none: no END-OF-PAGE short of the pa
          CR    14,0
-         BL    ADV600
+         BL    ADV570
          LA    7,1                 END-OF-PAGE
-         B     ADV600
+         B     ADV570
 ADV555   LA    7,1                 page overflow: END-OF-PAGE
 ADV560   LH    14,ADVONE
          STH   14,0(0,11)          counter back to 1
+         MVC   0(8,10),8(10)       the next page's sizes
          LH    8,ADVPAGE           a new page
          BAL   14,ADVSKIPI         skip to it now
          LH    9,4(0,10)           then LINES AT TOP
-ADV600   CH    9,ADVPAGE
-         BL    ADV610
-         LR    8,9
-         BAL   14,ADVSKIPI         a page or a channel, immediate
-         B     ADV620
-ADV610   LTR   9,9
-         BNP   ADV620
+ADV570   XC    16(2,10),16(10)
+         LTR   9,9
+         BNP   ADV580
          BAL   14,ADVSPI           the spacing, immediate
-ADV620   MVI   0(4),X'01'          the line: write, no spacing
-         PUT   (2),(3)
+ADV580   L     14,ADVR14L
+         BR    14
 ADV900   L     13,4(13)
          ST    7,16(13)            END-OF-PAGE, into R15's slot for the
          LM    14,12,12(13)
@@ -394,6 +393,7 @@ ADVONE   DC    H'1'
 ADVPAGE  DC    H'999'              the page-skip request
 ADVTHREE DC    H'3'
 ADVR14   DS    F
+ADVR14L  DS    F
 RTSAVE7  DS    18F
 *
 * COBUPSI -- set the eight switches from the EXEC PARM.
@@ -737,7 +737,9 @@ RTSAVE8  DS    18F
 *   AL2(0), AL4(0); then nd delimiters AL4(addr), AL2(len),
 *   AL2(ALL); then nr receivers AL4(addr), AL2(len),
 *   AL2(DELIMITER IN len), AL4(DELIMITER IN or 0),
-*   AL4(COUNT IN cell or 0).
+*   AL4(COUNT IN cell or 0), AL1(0 left, 1 JUSTIFIED, 2 numeric),
+*   AL1(where its digits start, how many are integers, how many),
+*   AL1(0 no sign, 1 overpunched, 2 separate), AL1(where), AL2(0).
 * For each receiver the sender is scanned from the position
 * for the first place any delimiter matches, delimiters tried
 * in order; the bytes before it go to the receiver, left
@@ -798,11 +800,16 @@ UNS130   LA    9,8(9)              next delimiter
          LA    8,1(8)
          B     UNS110
 UNS140   LH    1,4(6)              receiver length
-         LA    8,0(4,1)            position plus that
+         CLI   20(6),2             less a separate sign
+         BNE   UNS150
+         BCTR  1,0
+UNS150   LA    8,0(4,1)            position plus that
          CR    8,5
          BNH   UNS170
          LR    8,5                 but no further than the end
 UNS170   L     14,0(6)             receiver
+         CLI   16(6),2             numeric?
+         BE    UNSNUM
          LH    15,4(6)             its length
          MVI   0(14),C' '
          LR    11,15
@@ -822,9 +829,54 @@ UNS174   CR    1,15
          LR    1,15                truncated on the right
 UNS176   LTR   1,1
          BZ    UNS180              nothing to move
-         BCTR  1,0
+         CLI   16(6),1             JUSTIFIED?
+         BE    UNS178
          LA    15,0(3,4)
+         B     UNS179
+UNS178   SR    15,1                to the right end
+         AR    14,15
+         LA    15,0(3,8)           from the right end
+         SR    15,1
+UNS179   BCTR  1,0
          EX    1,UNSMVC            the bytes
+         B     UNS180
+UNSNUM   LR    1,8
+         SR    1,4                 bytes to move
+         L     11,12(6)            COUNT IN cell
+         LTR   11,11
+         BZ    UNSN10
+         ST    1,0(11)
+UNSN10   SR    11,11
+         IC    11,17(6)            where the digits start
+         AR    14,11
+         IC    11,19(6)            how many
+         BCTR  11,0
+         EX    11,UNSZER           zero fill
+         IC    11,18(6)            integer places
+         CR    1,11
+         BNH   UNSN20
+         LR    1,11                truncated on the left
+UNSN20   LTR   1,1
+         BZ    UNSN40              nothing: zero
+         SR    11,1
+         AR    14,11
+         LA    15,0(3,8)
+         SR    15,1
+         LR    11,1
+         BCTR  11,0
+         EX    11,UNSMVC           the digits
+UNSN30   OI    0(14),X'F0'         digits alone
+         LA    14,1(14)
+         BCT   1,UNSN30
+UNSN40   SR    11,11
+         IC    11,21(6)            where the sign is
+         A     11,0(6)
+         CLI   20(6),1
+         BL    UNS180              none
+         BE    UNSN50
+         MVI   0(11),C'+'
+         B     UNS180
+UNSN50   NI    0(11),X'CF'         plus, overpunched
 UNS180   L     14,8(6)             DELIMITER IN
          LTR   14,14
          BZ    UNS186
@@ -871,7 +923,7 @@ UNS190   LR    0,5
          LA    4,0(1,4)            skip it too
          B     UNS190
 UNS196   LR    4,8
-UNS198   LA    6,16(6)             next receiver
+UNS198   LA    6,24(6)             next receiver
          BCTR  7,0
          B     UNS100
 UNSEND   SR    15,15
@@ -893,6 +945,8 @@ UNSCLC   CLC   0(0,1),0(14)        executed with the delimiter length
 UNSCLC2  CLC   0(0,15),0(14)
 UNSMVC   MVC   0(0,14),0(15)       executed with the byte count
 UNSPAD   MVC   1(0,14),0(14)       executed: propagate the space
+UNSZER   MVC   0(0,14),UNSZ        executed
+UNSZ     DC    18C'0'
 RTSAVE9  DS    18F
 *
 * COBWTO -- DISPLAY UPON CONSOLE. R1 -> A(text), A(halfword length).

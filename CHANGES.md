@@ -126,6 +126,47 @@ to the host compiler, which is what the port sweep checks.
   be longer than the line. A debugging line in the member takes part in the
   matching (X-4). The CCVS library-module programs that are 1974 COBOL now
   all compile, and all pass their own tests on MVS.
+- **`SEARCH T VARYING I`, I an index of T itself,** stepped the index twice,
+  so every other entry was passed over. An index of the table's own, the
+  first or another, is now the one that searches (III-9).
+- **`LINAGE` takes data items,** read at OPEN and at each new page (IV-15), and
+  `LINAGE-COUNTER OF file-name`. Two corrections with it: `BEFORE ADVANCING`
+  moves the page and `LINAGE-COUNTER` in its own `WRITE`, not in the next one,
+  and the first page has its `LINES AT TOP`.
+- `SELECT`'s clauses may come in any order, and `PERFORM A THRU B` may name a B
+  that stands before A.
+- **`COUNT IN` of an `UNSTRING` receiver that got no characters** was given the
+  count of an earlier `UNSTRING`. It stays as it was, as the receiver does.
+- When an `UNSTRING` stores in an item that subscripts another of its items,
+  each is found when the standard says (rule 19): `POINTER` and `TALLYING` at
+  the start, a receiver and its `DELIMITER IN` and `COUNT IN` just before each
+  is stored. `INSPECT` finds its counters before it adds to any.
+- `LINAGE` on a file assigned to VSAM is refused; its code did not assemble.
+- **`T (5, J + 1)` ignored J:** an index and an integer in the second or third
+  subscript came out as the integer alone.
+- `START` takes the first part of a RECORD KEY or an alternate key, and
+  compares over that part alone (VI-30, rule 5).
+- A report file assigned to VSAM (`ASSIGN TO OUTF`) crashed the compiler; it
+  is refused, with the ASSIGN to write. `GENERATE`, `INITIATE` and
+  `TERMINATE` in a `USE BEFORE REPORTING` procedure, and `SUPPRESS` in any
+  other, are refused (VIII 3.5.3, 3.3.3).
+- `BLOCK CONTAINS n CHARACTERS` too small for a file's longest variable record
+  is refused; it was an S013 at OPEN.
+- **An FD's clauses are all read.** A word the FD did not know was passed over,
+  so COBOL-85's `RECORD IS VARYING ... DEPENDING ON`, `EXTERNAL` and `GLOBAL`
+  were taken without a message and did nothing. They are refused by name.
+- A subscript with a separate sign ended the program with an 0C7.
+- **UNSTRING into a JUSTIFIED item** put the characters at the left. They now
+  go in as a MOVE puts them, and a numeric DISPLAY item can be a receiver.
+- **`SET I J TO N (I)`** set J by the new I. The value sent is the one at the
+  start of the statement (III-12).
+- **A program named like a label of the compiler's own**, T0001 or L0001, did
+  not assemble; nor did one that called such a program.
+- Taken now, as 1974 COBOL has them: subscripted operands and counters in
+  INSPECT; 9 among the A and X of a PICTURE; P in an edited PICTURE; LEADING
+  and TRAILING without SIGN IS; VALUE ALL before a figurative constant; USAGE
+  INDEX on a group; groups to 49 levels; a qualified sender in SET; INVALID
+  without KEY. A MOVE CORRESPONDING that moves nothing is a warning.
 - A name may have ten qualifiers. It was four, and the standard requires five.
 - **`SUBTRACT 1 FROM 100 GIVING X`** was refused: the item subtracted from may
   be a literal when there is a GIVING.

@@ -119,8 +119,11 @@ the next READ in sequential access, gets the first record whose key
 meets the condition against the value now in data-name.  Data-name is
 the RECORD KEY, an alternate key, or the RELATIVE KEY.  Without KEY IS,
 it is EQUAL TO the RECORD KEY.  If no record meets it, the INVALID KEY
-statements run.  A key shorter than the record key (a generic START) is
-not implemented.  `>=` and `GREATER THAN OR EQUAL TO` are COBOL-85.
+statements run.  In an indexed file data-name may also be an alphanumeric
+item or a group that is the first part of a key, such as the department
+at the front of an employee number.  The keys are then compared over that
+part only: EQUAL TO finds the first record of the group, and GREATER THAN
+the first record past it.  `>=` and `GREATER THAN OR EQUAL TO` are COBOL-85.
 
 ## File status
 

@@ -260,9 +260,10 @@ NEXT LINE
 ### LINAGE
 
 ```
-LINAGE IS integer-1 LINES
-    [WITH FOOTING AT integer-2]
-    [LINES AT TOP integer-3] [LINES AT BOTTOM integer-4]
+LINAGE IS {integer-1 | data-name-1} LINES
+    [WITH FOOTING AT {integer-2 | data-name-2}]
+    [LINES AT TOP {integer-3 | data-name-3}]
+    [LINES AT BOTTOM {integer-4 | data-name-4}]
 ```
 
 LINAGE, in the FD, gives a print file a logical page.  The page has
@@ -270,7 +271,8 @@ integer-3 blank lines at the top, a body of integer-1 lines, and
 integer-4 blank lines at the bottom.  The special register
 **LINAGE-COUNTER**, four digits here, is the line of the body that the
 last WRITE reached.  OPEN sets it to 1, so the first `AFTER ADVANCING 1`
-writes on line 2.
+writes on line 2.  A program with more than one LINAGE file says
+LINAGE-COUNTER OF file-name.
 
 - A WRITE that reaches the footing area, the lines from integer-2 to
   the end of the body, runs the **END-OF-PAGE** statements after it
@@ -282,9 +284,10 @@ writes on line 2.
 - ADVANCING PAGE goes to the first line of the next page's body.  It is
   not a page overflow, and it does not run END-OF-PAGE.
 
-The integers must be literals here; the 1974 standard also allows data
-items, which COBC370 does not implement.  IKFCBL00 has no LINAGE, and
-it is a 1974 clause.
+A data-name is an unsigned integer item, and may be in Working-Storage.
+Its value at OPEN is for the first page, and its value when a WRITE goes
+to a new page is for that page, so a program can change the size of a
+page before it begins.  IKFCBL00 has no LINAGE; it is a 1974 clause.
 
 ```{.cobol .body .compile .run dd="PRINTER SYSOUT=Z"}
        ENVIRONMENT DIVISION.
