@@ -39,32 +39,32 @@ T0000    DS    0H
 * OPEN OUTPUT F1
          OPEN  (FD000,OUTPUT)
          TM    FD000+48,X'10'      DCBOFLGS: did it open?
-         BO    L0030
+         BO    L0029
          WTO   'COBC370: OPEN FAILED, DD MRGIN1',ROUTCDE=11
          ABEND 35
-         B     L0031
+         B     L0030
+L0029    DS    0H
 L0030    DS    0H
-L0031    DS    0H
 T0001    DS    0H
 * OPEN OUTPUT F2
          OPEN  (FD001,OUTPUT)
          TM    FD001+48,X'10'      DCBOFLGS: did it open?
-         BO    L0032
+         BO    L0031
          WTO   'COBC370: OPEN FAILED, DD MRGIN2',ROUTCDE=11
          ABEND 35
-         B     L0033
+         B     L0032
+L0031    DS    0H
 L0032    DS    0H
-L0033    DS    0H
 T0002    DS    0H
 * OPEN OUTPUT F3
          OPEN  (FD002,OUTPUT)
          TM    FD002+48,X'10'      DCBOFLGS: did it open?
-         BO    L0034
+         BO    L0033
          WTO   'COBC370: OPEN FAILED, DD MRGIN3',ROUTCDE=11
          ABEND 35
-         B     L0035
+         B     L0034
+L0033    DS    0H
 L0034    DS    0H
-L0035    DS    0H
 T0003    DS    0H
 * PERFORM LOAD-ONE
          ZAP   WK0+15(1),K0001+15(1)  literal
@@ -73,14 +73,14 @@ T0003    DS    0H
          USING WSC0000,8
          UNPK  D0013(2),PWK1(16)   packed -> zoned
          OI    D0013+1,X'F0'       unsigned: force an F zone
-L0036    DS    0H
+L0035    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
          PACK  WK0+14(2),D0013(2)  zoned -> packed
          ZAP   WK1+14(2),K0002+14(2)  literal
          CP    WK0+14(2),WK1+14(2)  numeric compare
-         BH    L0037
+         BH    L0036
          L     14,X0002            what the exit cell holds
          ST    14,SV0001           kept for the return
          LA    15,R0001            return here
@@ -100,8 +100,8 @@ R0001    DS    0H
          AP    PWK1(16),PWK2(16)
          UNPK  D0013(2),PWK1(16)   packed -> zoned
          OI    D0013+1,X'F0'       unsigned: force an F zone
-         B     L0036
-L0037    DS    0H
+         B     L0035
+L0036    DS    0H
          DROP  8
 T0004    DS    0H
 * CLOSE F1
@@ -171,7 +171,22 @@ T0012    DS    0H
          BALR  14,15
 T0013    DS    0H
 * MERGE MERGE-FILE
+         L     15,MRGE000
+         BALR  14,15
+         L     12,CB0003           this block's base again
+         DROP  8
+         L     15,SX0042           past the parts of the SORT or MERGE
+         BR    15
+T0014    DS    0H
+* the parts of MERGE MERGE-FILE
+L0041    DS    0H
+         BALR  12,0                reached by its address
+B0004    EQU   *
+         USING B0004,12
+         ST    14,MRGB000
          XC    MRGF000(16),MRGF000  no file at end
+         L     8,BL0000            base locator
+         USING WSC0000,8
          LA    1,D0001             F1
          ST    1,MRGA000+0
          LA    1,D0003             F2
@@ -179,55 +194,63 @@ T0013    DS    0H
          LA    1,D0005             F3
          ST    1,MRGA000+8
          DROP  8
-         ST    12,MRGR12           the step's code block
-         LA    15,L0002
+         L     15,MRGS000
          ST    15,MRGNXT           RETURN calls the step while this run
-T0014    DS    0H
+T0015    DS    0H
 * OPEN INPUT F1
          OPEN  (FD000,INPUT)
          TM    FD000+48,X'10'      DCBOFLGS: did it open?
-         BO    L0042
+         BO    L0043
          WTO   'COBC370: OPEN FAILED, DD MRGIN1',ROUTCDE=11
          ABEND 35
-         B     L0043
-L0042    DS    0H
+         B     L0044
 L0043    DS    0H
-T0015    DS    0H
+L0044    DS    0H
+T0016    DS    0H
 * OPEN INPUT F2
          OPEN  (FD001,INPUT)
          TM    FD001+48,X'10'      DCBOFLGS: did it open?
-         BO    L0044
+         BO    L0045
          WTO   'COBC370: OPEN FAILED, DD MRGIN2',ROUTCDE=11
          ABEND 35
-         B     L0045
-L0044    DS    0H
+         B     L0046
 L0045    DS    0H
-T0016    DS    0H
+L0046    DS    0H
+T0017    DS    0H
 * OPEN INPUT F3
          OPEN  (FD002,INPUT)
          TM    FD002+48,X'10'      DCBOFLGS: did it open?
-         BO    L0046
+         BO    L0047
          WTO   'COBC370: OPEN FAILED, DD MRGIN3',ROUTCDE=11
          ABEND 35
-         B     L0047
-L0046    DS    0H
+         B     L0048
 L0047    DS    0H
-T0017    DS    0H
+L0048    DS    0H
+         BALR  12,0                a new code block: a SORT or MERGE
+B0005    EQU   *
+         USING B0005,12
+T0018    DS    0H
+         LA    14,L0005
+         ST    14,MRGRET
+         L     15,MRGT000+0
+         BR    15                  the file's first record
+L0005    DS    0H
+         L     12,CB0005           this block's base again
+T0019    DS    0H
          LA    14,L0006
          ST    14,MRGRET
-         B     L0003               the file's first record
+         L     15,MRGT000+4
+         BR    15                  the file's first record
 L0006    DS    0H
-T0018    DS    0H
+         L     12,CB0005           this block's base again
+T0020    DS    0H
          LA    14,L0007
          ST    14,MRGRET
-         B     L0004               the file's first record
+         L     15,MRGT000+8
+         BR    15                  the file's first record
 L0007    DS    0H
-T0019    DS    0H
-         LA    14,L0008
-         ST    14,MRGRET
-         B     L0005               the file's first record
-L0008    DS    0H
-T0020    DS    0H
+         L     12,CB0005           this block's base again
+T0021    DS    0H
 * PERFORM SHOW-IT
          L     14,X0005            what the exit cell holds
          ST    14,SV0004           kept for the return
@@ -236,133 +259,145 @@ T0020    DS    0H
          L     15,PA0003
          BR    15
 R0004    DS    0H
-         L     12,CB0003           this block's base again
+         L     12,CB0005           this block's base again
          L     15,SV0004           what the cell held before
          ST    15,X0005
-T0021    DS    0H
+T0022    DS    0H
 * CLOSE F1
          CLOSE (FD000)
-T0022    DS    0H
+T0023    DS    0H
 * CLOSE F2
          CLOSE (FD001)
-T0023    DS    0H
+T0024    DS    0H
 * CLOSE F3
          CLOSE (FD002)
-T0024    DS    0H
+T0025    DS    0H
          SR    1,1
          ST    1,MRGNXT            the MERGE is over
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   1,D0047             SORT-RETURN
+         L     14,MRGB000
+         BR    14                  back to the program
          DROP  8
-T0025    DS    0H
-         B     L0001
-L0003    DS    0H
+L0002    DS    0H
+         BALR  12,0                reached by its address
+B0006    EQU   *
+         USING B0006,12
 T0026    DS    0H
 * READ F1
-         LA    1,L0009             this READ's AT END
+         LA    1,L0008             this READ's AT END
          STCM  1,7,FD000+33        into DCBEODAD
          L     8,BL0000            base locator
          USING WSC0000,8
          GET   FD000,D0001         QSAM move mode
-         B     L0010
-L0009    DS    0H                  AT END
+         B     L0009
+L0008    DS    0H                  AT END
          DROP  8
 T0027    DS    0H
          MVI   MRGF000+0,1         that file is at end
 T0028    DS    0H
          L     14,MRGRET
          BR    14                  back to whoever asked for the READ
-L0010    DS    0H
+L0009    DS    0H
 T0029    DS    0H
          L     14,MRGRET
          BR    14                  back to whoever asked for the READ
-L0004    DS    0H
+L0003    DS    0H
+         BALR  12,0                reached by its address
+B0007    EQU   *
+         USING B0007,12
 T0030    DS    0H
 * READ F2
-         LA    1,L0011             this READ's AT END
+         LA    1,L0010             this READ's AT END
          STCM  1,7,FD001+33        into DCBEODAD
          L     8,BL0000            base locator
          USING WSC0000,8
          GET   FD001,D0003         QSAM move mode
-         B     L0012
-L0011    DS    0H                  AT END
+         B     L0011
+L0010    DS    0H                  AT END
          DROP  8
 T0031    DS    0H
          MVI   MRGF000+1,1         that file is at end
 T0032    DS    0H
          L     14,MRGRET
          BR    14                  back to whoever asked for the READ
-L0012    DS    0H
+L0011    DS    0H
 T0033    DS    0H
          L     14,MRGRET
          BR    14                  back to whoever asked for the READ
-L0005    DS    0H
+L0004    DS    0H
+         BALR  12,0                reached by its address
+B0008    EQU   *
+         USING B0008,12
 T0034    DS    0H
 * READ F3
-         LA    1,L0013             this READ's AT END
+         LA    1,L0012             this READ's AT END
          STCM  1,7,FD002+33        into DCBEODAD
          L     8,BL0000            base locator
          USING WSC0000,8
          GET   FD002,D0005         QSAM move mode
-         B     L0014
-L0013    DS    0H                  AT END
+         B     L0013
+L0012    DS    0H                  AT END
          DROP  8
 T0035    DS    0H
          MVI   MRGF000+2,1         that file is at end
 T0036    DS    0H
          L     14,MRGRET
          BR    14                  back to whoever asked for the READ
-L0014    DS    0H
+L0013    DS    0H
 T0037    DS    0H
          L     14,MRGRET
          BR    14                  back to whoever asked for the READ
 T0038    DS    0H
 * MERGE MERGE-FILE: the next record
-L0002    DS    0H
+L0001    DS    0H
+         BALR  12,0                reached by its address
+B0009    EQU   *
+         USING B0009,12
          ST    14,MRGRT
          SR    4,4                 no record yet
          CLI   MRGF000+0,0         F1
-         BNE   L0055               at end
+         BNE   L0056               at end
          L     5,MRGA000+0         its record
          LTR   4,4
-         BZ    L0056               the first candidate
-         BAL   14,L0052            compare
+         BZ    L0057               the first candidate
+         BAL   14,L0053            compare
          LTR   15,15
-         BZ    L0055               the best so far stays
-L0056    DS    0H
+         BZ    L0056               the best so far stays
+L0057    DS    0H
          LR    4,5
          LA    5,0
          ST    5,MRGBST            the file it came from
-L0055    DS    0H
+L0056    DS    0H
          CLI   MRGF000+1,0         F2
-         BNE   L0057               at end
+         BNE   L0058               at end
          L     5,MRGA000+4         its record
          LTR   4,4
-         BZ    L0058               the first candidate
-         BAL   14,L0052            compare
+         BZ    L0059               the first candidate
+         BAL   14,L0053            compare
          LTR   15,15
-         BZ    L0057               the best so far stays
-L0058    DS    0H
+         BZ    L0058               the best so far stays
+L0059    DS    0H
          LR    4,5
          LA    5,1
          ST    5,MRGBST            the file it came from
-L0057    DS    0H
+L0058    DS    0H
          CLI   MRGF000+2,0         F3
-         BNE   L0059               at end
+         BNE   L0060               at end
          L     5,MRGA000+8         its record
          LTR   4,4
-         BZ    L0060               the first candidate
-         BAL   14,L0052            compare
+         BZ    L0061               the first candidate
+         BAL   14,L0053            compare
          LTR   15,15
-         BZ    L0059               the best so far stays
-L0060    DS    0H
+         BZ    L0060               the best so far stays
+L0061    DS    0H
          LR    4,5
          LA    5,2
          ST    5,MRGBST            the file it came from
-L0059    DS    0H
+L0060    DS    0H
          LTR   4,4
-         BZ    L0050               every file at end
+         BZ    L0051               every file at end
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0007+0(20),0(4)    into the SD's record
@@ -370,10 +405,11 @@ L0059    DS    0H
          L     15,MRGBST
          SLL   15,2
          L     15,MRGT000(15)      that file's READ
-         LA    14,L0051
+         LA    14,L0052
          ST    14,MRGRET
          BR    15                  read it again
-L0051    DS    0H
+L0052    DS    0H
+         L     12,CB0009           this block's base again
          L     8,BL0000            base locator
          USING WSC0000,8
          LA    1,D0007
@@ -381,35 +417,35 @@ L0051    DS    0H
          DROP  8
          L     14,MRGRT
          BR    14
-L0050    DS    0H
+L0051    DS    0H
          SR    1,1
          ST    1,SRTREC            no more
          L     14,MRGRT
          BR    14
-L0052    DS    0H                  candidate before the best?
+L0053    DS    0H                  candidate before the best?
          CP    0(3,4),0(3,5)       M-PD
-         BH    L0053               ASCENDING
-         BL    L0054
+         BH    L0054               ASCENDING
+         BL    L0055
          LH    2,3(,4)             M-BI
          LH    3,3(,5)
          CR    2,3
-         BL    L0053               DESCENDING
-         BH    L0054
+         BL    L0054               DESCENDING
+         BH    L0055
          PACK  PWK1(16),5(3,4)     M-ZD
          PACK  PWK2(16),5(3,5)
          CP    PWK1(16),PWK2(16)
-         BH    L0053               ASCENDING
-         BL    L0054
-L0054    DS    0H                  equal: the first-named file's
+         BH    L0054               ASCENDING
+         BL    L0055
+L0055    DS    0H                  equal: the first-named file's
          SR    15,15
          BR    14
-L0053    DS    0H
+L0054    DS    0H
          LA    15,1
          BR    14
-L0001    DS    0H
-         BALR  12,0                a new code block: the paragraph is l
-B0004    EQU   *
-         USING B0004,12
+L0042    DS    0H
+         BALR  12,0                the program goes on after a SORT or
+B0010    EQU   *
+         USING B0010,12
 T0039    DS    0H
 * MOVE SORT-RETURN -> D-BI
          L     8,BL0000            base locator
@@ -444,8 +480,8 @@ F0001    DS    0H                  fall-through when not performed
 * LOAD-ONE.
 P0002    DS    0H
          BALR  12,0                this paragraph's code base
-B0005    EQU   *
-         USING B0005,12
+B0011    EQU   *
+         USING B0011,12
 T0041    DS    0H
 * MOVE T-TAG -> W-TAG
          L     8,BL0000            base locator
@@ -473,14 +509,14 @@ T0043    DS    0H
          MH    6,H0001             times element size
          LA    6,D0041(6)          element address
          CLC   0(1,6),S0005        alphanumeric compare
-         BNE   L0015
+         BNE   L0014
 T0044    DS    0H
 * COMPUTE W-PD = ...
          ZAP   WK0+12(4),K0003+15(1)  literal
          SP    WK0+12(4),D0017(3)
          ZAP   D0017(3),WK0+12(4)
          DROP  8
-L0015    DS    0H
+L0014    DS    0H
 T0045    DS    0H
 * MOVE T-BI -> W-BI
          L     8,BL0000            base locator
@@ -505,7 +541,7 @@ T0046    DS    0H
          MH    6,H0001             times element size
          LA    6,D0043(6)          element address
          CLC   0(1,6),S0005        alphanumeric compare
-         BNE   L0016
+         BNE   L0015
 T0047    DS    0H
 * COMPUTE W-BI = ...
          ZAP   WK0+12(4),K0003+15(1)  literal
@@ -519,7 +555,7 @@ T0047    DS    0H
          STH   2,DWK
          MVC   D0018(2),DWK        COMP, not on its boundary
          DROP  8
-L0016    DS    0H
+L0015    DS    0H
 T0048    DS    0H
 * MOVE T-ZD -> W-ZD
          L     8,BL0000            base locator
@@ -540,7 +576,7 @@ T0049    DS    0H
          MH    6,H0001             times element size
          LA    6,D0045(6)          element address
          CLC   0(1,6),S0005        alphanumeric compare
-         BNE   L0017
+         BNE   L0016
 T0050    DS    0H
 * COMPUTE W-ZD = ...
          ZAP   WK0+13(3),K0003+15(1)  literal
@@ -548,7 +584,7 @@ T0050    DS    0H
          SP    WK0+13(3),WK1+14(2)
          UNPK  D0019(3),WK0+13(3)  packed -> zoned
          DROP  8
-L0017    DS    0H
+L0016    DS    0H
 T0051    DS    0H
 * IF
          L     8,BL0000            base locator
@@ -556,17 +592,17 @@ T0051    DS    0H
          PACK  WK0+14(2),D0013(2)  zoned -> packed
          ZAP   WK1+15(1),K0004+15(1)  literal
          CP    WK0+14(2),WK1+15(1)  numeric compare
-         BNL   L0018
+         BNL   L0017
 T0052    DS    0H
 * WRITE F1-REC
 *  FROM: fill the record area first
          MVC   D0001(20),D0016     alphanumeric move
          PUT   FD000,D0001
          DROP  8
-L0020    DS    0H
+L0019    DS    0H
 T0053    DS    0H
-         B     L0021
-L0018    DS    0H
+         B     L0020
+L0017    DS    0H
 T0054    DS    0H
 * IF
          L     8,BL0000            base locator
@@ -574,17 +610,17 @@ T0054    DS    0H
          PACK  WK0+14(2),D0013(2)  zoned -> packed
          ZAP   WK1+15(1),K0005+15(1)  literal
          CP    WK0+14(2),WK1+15(1)  numeric compare
-         BNL   L0022
+         BNL   L0021
 T0055    DS    0H
 * WRITE F2-REC
 *  FROM: fill the record area first
          MVC   D0003(20),D0016     alphanumeric move
          PUT   FD001,D0003
          DROP  8
-L0024    DS    0H
+L0023    DS    0H
 T0056    DS    0H
-         B     L0025
-L0022    DS    0H
+         B     L0024
+L0021    DS    0H
 T0057    DS    0H
 * WRITE F3-REC
 *  FROM: fill the record area first
@@ -593,9 +629,9 @@ T0057    DS    0H
          MVC   D0005(20),D0016     alphanumeric move
          PUT   FD002,D0005
          DROP  8
-L0027    DS    0H
-L0025    DS    0H
-L0021    DS    0H
+L0026    DS    0H
+L0024    DS    0H
+L0020    DS    0H
 * end of a PERFORM range: return through its cell
          L     15,X0002
          BR    15
@@ -603,57 +639,56 @@ F0002    DS    0H                  fall-through when not performed
 * SHOW-IT.
 P0003    DS    0H
          BALR  12,0                this paragraph's code base
-B0006    EQU   *
-         USING B0006,12
+B0012    EQU   *
+         USING B0012,12
 * S1.
 P0004    DS    0H
          BALR  12,0                this paragraph's code base
-B0007    EQU   *
-         USING B0007,12
+B0013    EQU   *
+         USING B0013,12
 T0058    DS    0H
 * RETURN MERGE-FILE
          L     15,MRGNXT           a MERGE running?
          LTR   15,15
-         BZ    L0063               no: the sort's record
+         BZ    L0064               no: the sort's record
          ST    12,MRGRSV
-         L     12,MRGR12           the MERGE's code block
          BALR  14,15               its next record
          L     12,MRGRSV
          L     1,SRTREC
          LTR   1,1                 zero: no more
-         BZ    L0028
-         B     L0064               it is in the SD's record
-L0063    DS    0H
+         BZ    L0027
+         B     L0065               it is in the SD's record
+L0064    DS    0H
          CLI   SRTHAVE,1           a record the sort handed over?
-         BE    L0062
-         LA    14,L0061
+         BE    L0063
+         LA    14,L0062
          ST    14,SRTRES
          ST    12,SRTR12
          LA    15,4                E35: taken; the next one, please
          B     SRTYLD
-L0061    DS    0H
 L0062    DS    0H
+L0063    DS    0H
          MVI   SRTHAVE,0
          L     1,SRTREC
          LTR   1,1                 zero: the sort has no more
-         BZ    L0028
+         BZ    L0027
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0007+0(20),0(1)    into the SD's record
-L0064    DS    0H
+L0065    DS    0H
          DROP  8
 *  INTO: only reached when a record was returned
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0016(20),D0007     alphanumeric move
-         B     L0029
-L0028    DS    0H                  AT END
+         B     L0028
+L0027    DS    0H                  AT END
          DROP  8
 T0059    DS    0H
 * GO TO S-EXIT
          L     15,PA0005
          BR    15
-L0029    DS    0H
+L0028    DS    0H
 T0060    DS    0H
 * ADD 1 -> CNT
          L     8,BL0000            base locator
@@ -717,13 +752,13 @@ T0064    DS    0H
          BALR  14,15
 T0065    DS    0H
 * GO TO S1
-         B     B0007
+         B     B0013
          DROP  8
 * S-EXIT.
 P0005    DS    0H
          BALR  12,0                this paragraph's code base
-B0008    EQU   *
-         USING B0008,12
+B0014    EQU   *
+         USING B0014,12
 T0066    DS    0H
 * EXIT
 * end of a PERFORM range: return through its cell
@@ -784,15 +819,20 @@ SRTRES   DS    F                   where the procedure resumes
 SRTREC   DS    F                   E35: the record, or 0 at the end
 SRTHAVE  DS    X                   E35 handed a record not yet returned
 MRGNXT   DS    F                   the running MERGE's step, 0 when non
-MRGR12   DS    F                   its code block
 MRGRSV   DS    F                   RETURN's own code block, while it ca
 MRGRT    DS    F                   where the step returns to
 MRGRET   DS    F                   where a file's READ returns to
 MRGBST   DS    F                   the file whose record was taken
 MRGSV2   DS    F                   MRGNXT across a SORT
+MRGE000  DC    A(L0041)            the MERGE
+SX0042   DC    A(L0042)            past the parts of a SORT or MERGE
+MRGB000  DS    F                   where the MERGE goes back to
 MRGF000  DS    XL16                MERGE: which USING files are at end
 MRGA000  DS    16F                 each file's record area
-MRGT000  DC    A(L0003,L0004,L0005)  each file's READ
+MRGT000  DC    A(L0002)            each file's READ
+         DC    A(L0003)
+         DC    A(L0004)
+MRGS000  DC    A(L0001)            the step
 PWK1     DS    PL16
 PWK2     DS    PL16
 EDSRC    DS    PL16                ED source, sized to the selectors
@@ -907,6 +947,12 @@ CB0005   DC    A(B0005)            a code block's base
 CB0006   DC    A(B0006)            a code block's base
 CB0007   DC    A(B0007)            a code block's base
 CB0008   DC    A(B0008)            a code block's base
+CB0009   DC    A(B0009)            a code block's base
+CB0010   DC    A(B0010)            a code block's base
+CB0011   DC    A(B0011)            a code block's base
+CB0012   DC    A(B0012)            a code block's base
+CB0013   DC    A(B0013)            a code block's base
+CB0014   DC    A(B0014)            a code block's base
 PA0001   DC    A(P0001)            MERGE-IT
 PA0002   DC    A(P0002)            LOAD-ONE
 PA0003   DC    A(P0003)            SHOW-IT
@@ -932,7 +978,7 @@ SPIELTB  DS    0F
          DC    A(T0011-COBBEG),AL2(78,0)
          DC    A(T0012-COBBEG),AL2(79,0)
          DC    A(T0013-COBBEG),AL2(80,0)
-         DC    A(T0014-COBBEG),AL2(82,0)
+         DC    A(T0014-COBBEG),AL2(80,0)
          DC    A(T0015-COBBEG),AL2(82,0)
          DC    A(T0016-COBBEG),AL2(82,0)
          DC    A(T0017-COBBEG),AL2(82,0)

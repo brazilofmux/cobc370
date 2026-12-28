@@ -63,7 +63,7 @@ the next line.
 |---|---|
 | Data description entries, 88s, indexes and the compiler's own included | 16384 |
 | Levels of groups within a record | 32 |
-| Files | 16 |
+| Files | 64, or fewer when their work areas fill the 8K for constants |
 | Items in the LINKAGE SECTION; names in `PROCEDURE DIVISION USING` | 64 |
 | Tables with `INDEXED BY`; tables with `OCCURS DEPENDING ON` | 16 of each |
 | `ASCENDING` and `DESCENDING KEY` items on one table | 8 |

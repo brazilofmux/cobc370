@@ -38,23 +38,22 @@ B0001    EQU   *
 T0000    DS    0H
 * SORT SORT-FILE
          STM   2,12,SRTBAS         the registers the exits resume with
-         ST    12,SRTR12           and the code block, with each resume
-         LA    15,L0001
+         L     15,SRT0001I
          ST    15,SRTRES           E15 starts the input part
          MVI   SRTHAVE,0
          L     8,BL0000            base locator
          USING WSC0000,8
          L     15,D0006            SORT-FILE-SIZE
          LTR   15,15
-         BNP   L0006
+         BNP   L0005
          CVD   15,DWK
          UNPK  SRT0001Z(7),DWK+4(4)
          OI    SRT0001Z+6,X'F0'
          LA    15,SRT0001G
-         B     L0007
-L0006    DS    0H
+         B     L0006
+L0005    DS    0H
          LA    15,SRT0001F
-L0007    DS    0H
+L0006    DS    0H
          ST    15,SRT0001E+4       the SORT statement's last byte
          DROP  8
          LA    1,SRTSAVE           a save area of its own, so the
@@ -66,9 +65,13 @@ L0007    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   15,D0005            SORT-RETURN
-         B     L0003               past the input and output parts
          DROP  8
+         L     15,SX0007           past the parts of the SORT or MERGE
+         BR    15
 L0001    DS    0H
+         BALR  12,0                reached by its address
+B0002    EQU   *
+         USING B0002,12
 T0001    DS    0H
 * PERFORM IN-STOP
          L     14,X0002            what the exit cell holds
@@ -78,7 +81,7 @@ T0001    DS    0H
          L     15,PA0001
          BR    15
 R0001    DS    0H
-         L     12,CB0001           this block's base again
+         L     12,CB0002           this block's base again
          L     15,SV0001           what the cell held before
          ST    15,X0002
 T0002    DS    0H
@@ -98,14 +101,27 @@ T0003    DS    0H
          L     15,PA0003
          BR    15
 R0002    DS    0H
-         L     12,CB0001           this block's base again
+         L     12,CB0002           this block's base again
          L     15,SV0002           what the cell held before
          ST    15,X0005
 T0004    DS    0H
-* end of the SORT's output: E35 says no more
+* end of the SORT's output: any records left are dropped
+L0012    DS    0H
+         L     1,SRTREC
+         LTR   1,1
+         BZ    L0013               the sort has no more
+         LA    15,L0012
+         ST    15,SRTRES
+         ST    12,SRTR12
+         LA    15,4                E35: taken; the next one
+         B     SRTYLD
+L0013    DS    0H                  E35 says no more
          LA    15,8
          B     SRTYLD
-L0003    DS    0H
+L0007    DS    0H
+         BALR  12,0                the program goes on after a SORT or
+B0003    EQU   *
+         USING B0003,12
 T0005    DS    0H
 * MOVE SORT-RETURN -> SR
          L     8,BL0000            base locator
@@ -131,13 +147,13 @@ T0007    DS    0H
 * IN-STOP.
 P0001    DS    0H
          BALR  12,0                this paragraph's code base
-B0002    EQU   *
-         USING B0002,12
+B0004    EQU   *
+         USING B0004,12
 * I1.
 P0002    DS    0H
          BALR  12,0                this paragraph's code base
-B0003    EQU   *
-         USING B0003,12
+B0005    EQU   *
+         USING B0005,12
 T0008    DS    0H
 * MOVE 3 -> S-K
          L     8,BL0000            base locator
@@ -148,13 +164,13 @@ T0009    DS    0H
          MVC   D0003(38),S0003     literal move, space padded
 T0010    DS    0H
 * RELEASE: the record to the sort, and back here for the next
-         LA    14,L0012
+         LA    14,L0014
          ST    14,SRTRES
          ST    12,SRTR12
          LA    1,D0001             the record
          LA    15,12               E15: insert it
          B     SRTYLD
-L0012    DS    0H
+L0014    DS    0H
          DROP  8
 T0011    DS    0H
 * MOVE 16 -> SORT-RETURN
@@ -175,13 +191,13 @@ T0014    DS    0H
          MVC   D0003(38),S0006     literal move, space padded
 T0015    DS    0H
 * RELEASE: the record to the sort, and back here for the next
-         LA    14,L0013
+         LA    14,L0015
          ST    14,SRTRES
          ST    12,SRTR12
          LA    1,D0001             the record
          LA    15,12               E15: insert it
          B     SRTYLD
-L0013    DS    0H
+L0015    DS    0H
          DROP  8
 T0016    DS    0H
 * DISPLAY
@@ -199,13 +215,13 @@ T0018    DS    0H
          MVC   D0003(38),S0009     literal move, space padded
 T0019    DS    0H
 * RELEASE: the record to the sort, and back here for the next
-         LA    14,L0014
+         LA    14,L0016
          ST    14,SRTRES
          ST    12,SRTR12
          LA    1,D0001             the record
          LA    15,12               E15: insert it
          B     SRTYLD
-L0014    DS    0H
+L0016    DS    0H
          DROP  8
 T0020    DS    0H
 * DISPLAY
@@ -220,33 +236,33 @@ F0002    DS    0H                  fall-through when not performed
 * OUT-STOP.
 P0003    DS    0H
          BALR  12,0                this paragraph's code base
-B0004    EQU   *
-         USING B0004,12
+B0006    EQU   *
+         USING B0006,12
 * O1.
 P0004    DS    0H
          BALR  12,0                this paragraph's code base
-B0005    EQU   *
-         USING B0005,12
+B0007    EQU   *
+         USING B0007,12
 T0021    DS    0H
 * RETURN SORT-FILE
          CLI   SRTHAVE,1           a record the sort handed over?
-         BE    L0016
-         LA    14,L0015
+         BE    L0018
+         LA    14,L0017
          ST    14,SRTRES
          ST    12,SRTR12
          LA    15,4                E35: taken; the next one, please
          B     SRTYLD
-L0015    DS    0H
-L0016    DS    0H
+L0017    DS    0H
+L0018    DS    0H
          MVI   SRTHAVE,0
          L     1,SRTREC
          LTR   1,1                 zero: the sort has no more
-         BZ    L0004
+         BZ    L0003
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0001+0(40),0(1)    into the SD's record
-         B     L0005
-L0004    DS    0H                  AT END
+         B     L0004
+L0003    DS    0H                  AT END
          DROP  8
 T0022    DS    0H
 * DISPLAY
@@ -258,7 +274,7 @@ T0023    DS    0H
 * GO TO O-EXIT
          L     15,PA0005
          BR    15
-L0005    DS    0H
+L0004    DS    0H
 T0024    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(8),S0012
@@ -275,13 +291,13 @@ T0025    DS    0H
          MVC   D0005(2),FC001+2    a binary constant
 T0026    DS    0H
 * GO TO O1
-         B     B0005
+         B     B0007
          DROP  8
 * O-EXIT.
 P0005    DS    0H
          BALR  12,0                this paragraph's code base
-B0006    EQU   *
-         USING B0006,12
+B0008    EQU   *
+         USING B0008,12
 T0027    DS    0H
 * EXIT
 * end of a PERFORM range: return through its cell
@@ -362,6 +378,8 @@ SRT0001L DC    AL2(24)             sort parameter list: its length
 SRT0001E DC    A(SRT0001S,SRT0001F,SRT0001R,SRT0001Q)  SORT and RECORD,
          DC    A(SRTE15,SRTE35)    the exits
 SRT0001P DC    X'80',AL3(SRT0001L)  R1 -> this
+SRT0001I DC    A(L0001)            the input part
+SX0007   DC    A(L0007)            past the parts of a SORT or MERGE
 PWK1     DS    PL16
 PWK2     DS    PL16
 EDSRC    DS    PL16                ED source, sized to the selectors
@@ -462,6 +480,8 @@ CB0003   DC    A(B0003)            a code block's base
 CB0004   DC    A(B0004)            a code block's base
 CB0005   DC    A(B0005)            a code block's base
 CB0006   DC    A(B0006)            a code block's base
+CB0007   DC    A(B0007)            a code block's base
+CB0008   DC    A(B0008)            a code block's base
 PA0001   DC    A(P0001)            IN-STOP
 PA0003   DC    A(P0003)            OUT-STOP
 PA0005   DC    A(P0005)            O-EXIT

@@ -57,6 +57,14 @@ to the host compiler, which is what the port sweep checks.
   REPORT HEADING or FOOTING that has a page to itself starts no page.
 - After an error in the REPORT SECTION the entries that follow are read as
   report entries, so one mistake no longer brings a page of messages.
+- **SORT and MERGE take as many USING files as they should.** Their code had
+  to fit one 4K block, so a SORT of four files was refused, or of three with
+  GIVING and records of 400 bytes; and a MERGE of four files was always
+  refused, though the manual says sixteen. A program may have 64 files (was
+  16), as long as their work areas fit.
+- **An output procedure may end before the last record**, and the SORT ends
+  with it, as the standard says; the sort abended U0047, as it does under
+  IKFCBL00. The records left are dropped.
 
 ## 2026-12-24 -- silent storage faults, and fixes from the FSD port
 

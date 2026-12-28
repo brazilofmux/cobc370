@@ -159,6 +159,10 @@ in order the current one, in the sort file's record area, and also in
 identifier with INTO.  After the last record, RETURN runs its AT END
 statements.
 
+An output procedure need not take every record.  When it ends, the sort
+ends with it, and the records left are dropped.  A program compiled by
+IKFCBL00 abends there with the sort's U0047.
+
 The rules for the procedures are the standard's:
 
 - RELEASE is used only in an input procedure, and RETURN only in an

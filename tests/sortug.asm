@@ -38,23 +38,22 @@ B0001    EQU   *
 T0000    DS    0H
 * SORT SORT-FILE
          STM   2,12,SRTBAS         the registers the exits resume with
-         ST    12,SRTR12           and the code block, with each resume
-         LA    15,L0001
+         L     15,SRT0001I
          ST    15,SRTRES           E15 starts the input part
          MVI   SRTHAVE,0
          L     8,BL0000            base locator
          USING WSC0000,8
          L     15,D0012            SORT-FILE-SIZE
          LTR   15,15
-         BNP   L0016
+         BNP   L0015
          CVD   15,DWK
          UNPK  SRT0001Z(7),DWK+4(4)
          OI    SRT0001Z+6,X'F0'
          LA    15,SRT0001G
-         B     L0017
-L0016    DS    0H
+         B     L0016
+L0015    DS    0H
          LA    15,SRT0001F
-L0017    DS    0H
+L0016    DS    0H
          ST    15,SRT0001E+4       the SORT statement's last byte
          DROP  8
          LA    1,SRTSAVE           a save area of its own, so the
@@ -66,9 +65,13 @@ L0017    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   15,D0011            SORT-RETURN
-         B     L0003               past the input and output parts
          DROP  8
+         L     15,SX0017           past the parts of the SORT or MERGE
+         BR    15
 L0001    DS    0H
+         BALR  12,0                reached by its address
+B0002    EQU   *
+         USING B0002,12
 T0001    DS    0H
 * OPEN INPUT IN-FILE
          OPEN  (FD000,INPUT)
@@ -79,20 +82,20 @@ T0001    DS    0H
          B     L0019
 L0018    DS    0H
 L0019    DS    0H
-L0004    DS    0H
+L0003    DS    0H
 T0002    DS    0H
 * READ IN-FILE
-         LA    1,L0006             this READ's AT END
+         LA    1,L0005             this READ's AT END
          STCM  1,7,FD000+33        into DCBEODAD
          L     8,BL0000            base locator
          USING WSC0000,8
          GET   FD000,D0001         QSAM move mode
-         B     L0007
-L0006    DS    0H                  AT END
+         B     L0006
+L0005    DS    0H                  AT END
          DROP  8
 T0003    DS    0H
-         B     L0005
-L0007    DS    0H
+         B     L0004
+L0006    DS    0H
 T0004    DS    0H
 * MOVE IN-REC -> S-REC
          L     8,BL0000            base locator
@@ -109,8 +112,8 @@ T0005    DS    0H
 L0020    DS    0H
          DROP  8
 T0006    DS    0H
-         B     L0004
-L0005    DS    0H
+         B     L0003
+L0004    DS    0H
 T0007    DS    0H
 * CLOSE IN-FILE
          CLOSE (FD000)
@@ -132,7 +135,7 @@ T0009    DS    0H
          B     L0022
 L0021    DS    0H
 L0022    DS    0H
-L0008    DS    0H
+L0007    DS    0H
 T0010    DS    0H
 * RETURN SORT-FILE
          CLI   SRTHAVE,1           a record the sort handed over?
@@ -147,16 +150,16 @@ L0024    DS    0H
          MVI   SRTHAVE,0
          L     1,SRTREC
          LTR   1,1                 zero: the sort has no more
-         BZ    L0010
+         BZ    L0009
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0005+0(80),0(1)    into the SD's record
-         B     L0011
-L0010    DS    0H                  AT END
+         B     L0010
+L0009    DS    0H                  AT END
          DROP  8
 T0011    DS    0H
-         B     L0009
-L0011    DS    0H
+         B     L0008
+L0010    DS    0H
 T0012    DS    0H
 * MOVE S-REC -> OUT-REC
          L     8,BL0000            base locator
@@ -166,20 +169,30 @@ T0013    DS    0H
 * WRITE OUT-REC
          PUT   FD001,D0003
 T0014    DS    0H
-         B     L0008
+         B     L0007
          DROP  8
-L0009    DS    0H
+L0008    DS    0H
 T0015    DS    0H
 * CLOSE OUT-FILE
          CLOSE (FD001)
 T0016    DS    0H
-* end of the SORT's output: E35 says no more
+* end of the SORT's output: any records left are dropped
+L0025    DS    0H
+         L     1,SRTREC
+         LTR   1,1
+         BZ    L0026               the sort has no more
+         LA    15,L0025
+         ST    15,SRTRES
+         ST    12,SRTR12
+         LA    15,4                E35: taken; the next one
+         B     SRTYLD
+L0026    DS    0H                  E35 says no more
          LA    15,8
          B     SRTYLD
-L0003    DS    0H
-         BALR  12,0                a new code block: the paragraph is l
-B0002    EQU   *
-         USING B0002,12
+L0017    DS    0H
+         BALR  12,0                the program goes on after a SORT or
+B0003    EQU   *
+         USING B0003,12
 T0017    DS    0H
 * MOVE SORT-RETURN -> SR
          L     8,BL0000            base locator
@@ -199,22 +212,22 @@ T0019    DS    0H
 * OPEN INPUT OUT-FILE
          OPEN  (FD001,INPUT)
          TM    FD001+48,X'10'      DCBOFLGS: did it open?
-         BO    L0025
+         BO    L0027
          WTO   'COBC370: OPEN FAILED, DD OUTFILE',ROUTCDE=11
          ABEND 35
-         B     L0026
-L0025    DS    0H
+         B     L0028
+L0027    DS    0H
          DROP  8
-L0026    DS    0H
+L0028    DS    0H
 T0020    DS    0H
 * READ OUT-FILE
-         LA    1,L0012             this READ's AT END
+         LA    1,L0011             this READ's AT END
          STCM  1,7,FD001+33        into DCBEODAD
          L     8,BL0000            base locator
          USING WSC0000,8
          GET   FD001,D0003         QSAM move mode
-         B     L0013
-L0012    DS    0H                  AT END
+         B     L0012
+L0011    DS    0H                  AT END
          DROP  8
 T0021    DS    0H
 * MOVE Y -> EOF
@@ -222,14 +235,14 @@ T0021    DS    0H
          USING WSC0000,8
          MVC   D0009(1),S0002      literal move, space padded
          DROP  8
-L0013    DS    0H
+L0012    DS    0H
 T0022    DS    0H
 * PERFORM SHOW-ONE
-L0027    DS    0H
+L0029    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0009(1),S0002      alphanumeric compare
-         BE    L0028
+         BE    L0030
          L     14,X0001            what the exit cell holds
          ST    14,SV0001           kept for the return
          LA    15,R0001            return here
@@ -237,12 +250,12 @@ L0027    DS    0H
          L     15,PA0001
          BR    15
 R0001    DS    0H
-         L     12,CB0002           this block's base again
+         L     12,CB0003           this block's base again
          DROP  8
          L     15,SV0001           what the cell held before
          ST    15,X0001
-         B     L0027
-L0028    DS    0H
+         B     L0029
+L0030    DS    0H
 T0023    DS    0H
 * CLOSE OUT-FILE
          CLOSE (FD001)
@@ -261,8 +274,8 @@ T0025    DS    0H
 * SHOW-ONE.
 P0001    DS    0H
          BALR  12,0                this paragraph's code base
-B0003    EQU   *
-         USING B0003,12
+B0004    EQU   *
+         USING B0004,12
 T0026    DS    0H
 * DISPLAY
          L     8,BL0000            base locator
@@ -273,11 +286,11 @@ T0026    DS    0H
          BALR  14,15
 T0027    DS    0H
 * READ OUT-FILE
-         LA    1,L0014             this READ's AT END
+         LA    1,L0013             this READ's AT END
          STCM  1,7,FD001+33        into DCBEODAD
          GET   FD001,D0003         QSAM move mode
-         B     L0015
-L0014    DS    0H                  AT END
+         B     L0014
+L0013    DS    0H                  AT END
          DROP  8
 T0028    DS    0H
 * MOVE Y -> EOF
@@ -285,7 +298,7 @@ T0028    DS    0H
          USING WSC0000,8
          MVC   D0009(1),S0002      literal move, space padded
          DROP  8
-L0015    DS    0H
+L0014    DS    0H
 * end of a PERFORM range: return through its cell
          L     15,X0001
          BR    15
@@ -355,6 +368,8 @@ SRT0001L DC    AL2(24)             sort parameter list: its length
 SRT0001E DC    A(SRT0001S,SRT0001F,SRT0001R,SRT0001Q)  SORT and RECORD,
          DC    A(SRTE15,SRTE35)    the exits
 SRT0001P DC    X'80',AL3(SRT0001L)  R1 -> this
+SRT0001I DC    A(L0001)            the input part
+SX0017   DC    A(L0017)            past the parts of a SORT or MERGE
 PWK1     DS    PL16
 PWK2     DS    PL16
 EDSRC    DS    PL16                ED source, sized to the selectors
@@ -444,6 +459,7 @@ CB0000   DC    A(B0000)            a code block's base
 CB0001   DC    A(B0001)            a code block's base
 CB0002   DC    A(B0002)            a code block's base
 CB0003   DC    A(B0003)            a code block's base
+CB0004   DC    A(B0004)            a code block's base
 PA0001   DC    A(P0001)            SHOW-ONE
 SV0001   DS    F                   a PERFORM site's saved exit cell
          LTORG

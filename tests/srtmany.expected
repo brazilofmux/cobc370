@@ -1,0 +1,175 @@
+PASS 0
+IER000I 360S-SM-023 OS/360 Sort/Merge for MVS 3.8 Version 1.06 - 13:50:51 on 28 Dec 2026
+IER070I Control Stmts from Program Parameter List
+IER070I Control Stmts  SORT FIELDS=(0001,003,ZD,A,0004,002,ZD,A)
+IER070I Control Stmts  RECORD TYPE=F,LENGTH=(00300)
+IER036I Blocking =    93
+IER037I Records in RSA =  1537
+IER038I Estimated maximum records =        5394
+IER045I End of Sort Phase
+IER049I Skip Merge Phase
+IER055I Records Inserted          32,Records Deleted          32
+IER054I Records In           0,Records Out           0
+IER052I End of Sort
+Z 001 01
+Z 002 08
+Z 003 15
+Z 004 06
+Z 005 13
+Z 006 04
+Z 007 11
+Z 008 02
+Z 009 09
+Z 010 16
+Z 011 07
+Z 012 14
+Z 013 05
+Z 014 12
+Z 015 03
+Z 016 10
+Z 500 01
+Z 500 02
+Z 500 03
+Z 500 04
+Z 500 05
+Z 500 06
+Z 500 07
+Z 500 08
+Z 500 09
+Z 500 10
+Z 500 11
+Z 500 12
+Z 500 13
+Z 500 14
+Z 500 15
+Z 500 16
+R 001 01
+R 002 08
+R 003 15
+R 004 06
+R 005 13
+R 006 04
+R 007 11
+R 008 02
+R 009 09
+R 010 16
+R 011 07
+R 012 14
+R 013 05
+R 014 12
+R 015 03
+R 016 10
+R 500 01
+R 500 02
+R 500 03
+R 500 04
+R 500 05
+R 500 06
+R 500 07
+R 500 08
+R 500 09
+R 500 10
+R 500 11
+R 500 12
+R 500 13
+R 500 14
+R 500 15
+R 500 16
+PASS 1
+IER000I 360S-SM-023 OS/360 Sort/Merge for MVS 3.8 Version 1.06 - 13:50:51 on 28 Dec 2026
+IER070I Control Stmts from Program Parameter List
+IER070I Control Stmts  SORT FIELDS=(0001,003,ZD,D,0004,002,ZD,D)
+IER070I Control Stmts  RECORD TYPE=F,LENGTH=(00300)
+IER036I Blocking =    93
+IER037I Records in RSA =  1537
+IER038I Estimated maximum records =        5394
+IER045I End of Sort Phase
+IER049I Skip Merge Phase
+R 500 16
+R 500 15
+R 500 14
+R 500 13
+R 500 12
+R 500 11
+R 500 10
+R 500 09
+R 500 08
+R 500 07
+R 500 06
+R 500 05
+R 500 04
+R 500 03
+R 500 02
+R 500 01
+R 016 10
+R 015 03
+R 014 12
+R 013 05
+R 012 14
+R 011 07
+R 010 16
+R 009 09
+R 008 02
+R 007 11
+R 006 04
+R 005 13
+R 004 06
+R 003 15
+R 002 08
+R 001 01
+IER055I Records Inserted          32,Records Deleted          32
+IER054I Records In           0,Records Out           0
+IER052I End of Sort
+Z 001 01
+Z 002 08
+Z 003 15
+Z 004 06
+Z 005 13
+Z 006 04
+Z 007 11
+Z 008 02
+Z 009 09
+Z 010 16
+Z 011 07
+Z 012 14
+Z 013 05
+Z 014 12
+Z 015 03
+Z 016 10
+Z 500 01
+Z 500 02
+Z 500 03
+Z 500 04
+Z 500 05
+Z 500 06
+Z 500 07
+Z 500 08
+Z 500 09
+Z 500 10
+Z 500 11
+Z 500 12
+Z 500 13
+Z 500 14
+Z 500 15
+Z 500 16
+ONLY THREE
+IER000I 360S-SM-023 OS/360 Sort/Merge for MVS 3.8 Version 1.06 - 13:50:51 on 28 Dec 2026
+IER070I Control Stmts from Program Parameter List
+IER070I Control Stmts  SORT FIELDS=(0001,003,ZD,D,0004,002,ZD,A)
+IER070I Control Stmts  RECORD TYPE=F,LENGTH=(00300)
+IER036I Blocking =    93
+IER037I Records in RSA =  1537
+IER038I Estimated maximum records =        5394
+IER045I End of Sort Phase
+IER049I Skip Merge Phase
+R 500 01
+R 500 02
+R 500 03
+IER055I Records Inserted          10,Records Deleted          10
+IER054I Records In           0,Records Out           0
+IER052I End of Sort
+SORT-RETURN    0
+R 001 01
+R 006 04
+R 008 02
+DONE

@@ -99,23 +99,23 @@ T0009    DS    0H
 * OPEN OUTPUT SUPPLEMENTAL-PART1-OUT
          OPEN  (FD002,OUTPUT)
          TM    FD002+48,X'10'      DCBOFLGS: did it open?
-         BO    L0237
+         BO    L0236
          WTO   'COBC370: OPEN FAILED, DD SYSPART1',ROUTCDE=11
          ABEND 35
-         B     L0238
+         B     L0237
+L0236    DS    0H
 L0237    DS    0H
-L0238    DS    0H
 T0010    DS    0H
 * OPEN OUTPUT SOURCE-LISTING
          OPEN  (FD003,OUTPUT)
          TM    FD003+48,X'10'      DCBOFLGS: did it open?
-         BO    L0239
+         BO    L0238
          WTO   'COBC370: OPEN FAILED, DD PRINT',ROUTCDE=11
          ABEND 35
-         B     L0240
-L0239    DS    0H
+         B     L0239
+L0238    DS    0H
          XC    FP003O(2),FP003O    no lines owed from before
-L0240    DS    0H
+L0239    DS    0H
 * READLOOP1.
 P0001    DS    0H
          BALR  12,0                this paragraph's code base
@@ -226,32 +226,32 @@ T0024    DS    0H
          MVI   INSFLG+0,X'01'      live
          XC    INSTLY+0(4),INSTLY+0  its tally
          LR    3,7                 the position
-L0247    CR    3,5                 at the end?
-         BNL   L0248
+L0246    CR    3,5                 at the end?
+         BNL   L0247
 * operand 1
          CLI   INSFLG+0,X'00'      still live?
-         BE    L0249
+         BE    L0248
          C     3,INSRLO+0          in its range yet?
-         BL    L0249
+         BL    L0248
          C     3,INSNXT+0          LEADING: still contiguous?
-         BNE   L0250
+         BNE   L0249
          LA    4,1(,3)
          C     4,INSRHI+0          room within its range?
-         BH    L0250
+         BH    L0249
          L     4,INSOPA+0
          CLC   0(1,3),0(4)         the string?
-         BNE   L0250
+         BNE   L0249
          L     4,INSTLY+0          one more
          LA    4,1(4)
          ST    4,INSTLY+0
          LA    3,1(,3)             past it
          ST    3,INSNXT+0          contiguous so far
-         B     L0247
-L0250    MVI   INSFLG+0,X'00'      LEADING: a break ends it
-L0249    DS    0H
-         LA    3,1(3)              nothing matched here: the next chara
-         B     L0247
+         B     L0246
+L0249    MVI   INSFLG+0,X'00'      LEADING: a break ends it
 L0248    DS    0H
+         LA    3,1(3)              nothing matched here: the next chara
+         B     L0246
+L0247    DS    0H
          DROP  8
          L     4,INSTLY+0
          CVD   4,DWK
@@ -500,10 +500,10 @@ T0051    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0107(1),S0008      alphanumeric compare
-         BE    L0263
+         BE    L0262
          CLC   D0107(1),S0009      alphanumeric compare
          BNE   L0009
-L0263    DS    0H
+L0262    DS    0H
          DROP  8
 T0052    DS    0H
 * GO TO READLOOP2
@@ -566,10 +566,10 @@ T0058    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0107(1),S0008      alphanumeric compare
-         BE    L0270
+         BE    L0269
          CLC   D0107(1),S0009      alphanumeric compare
          BNE   L0011
-L0270    DS    0H
+L0269    DS    0H
          DROP  8
 T0059    DS    0H
 * GO TO READLOOP3
@@ -805,18 +805,18 @@ T0100    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0080(1),D0059      alphanumeric compare
-         BNE   L0276
+         BNE   L0275
          CLC   D0081(1),S0001      alphanumeric compare
-         BE    L0275
-L0276    DS    0H
+         BE    L0274
+L0275    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0081(1),S0028      alphanumeric compare
-         BE    L0275
+         BE    L0274
          CLC   D0081(1),S0029      alphanumeric compare
          BNE   L0022
-L0275    DS    0H
+L0274    DS    0H
          DROP  8
 T0101    DS    0H
 * MOVE SPACES -> THEDIGIT
@@ -837,10 +837,10 @@ T0103    DS    0H
 T0104    DS    0H
 * IF
          CLC   D0081(1),S0028      alphanumeric compare
-         BE    L0277
+         BE    L0276
          CLC   D0081(1),S0029      alphanumeric compare
          BNE   L0023
-L0277    DS    0H
+L0276    DS    0H
          DROP  8
 T0105    DS    0H
 * MOVE SPACES -> THEDIGIT
@@ -855,10 +855,10 @@ T0106    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0081(1),S0001      alphanumeric compare
-         BE    L0278
+         BE    L0277
          CLC   D0081(1),S0002      alphanumeric compare
          BNE   L0024
-L0278    DS    0H
+L0277    DS    0H
          DROP  8
 T0107    DS    0H
 * MOVE YES -> IGNORELEADSPACES
@@ -994,14 +994,14 @@ T0123    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0154(3),S0030      alphanumeric compare
-         BE    L0285
+         BE    L0284
          CLC   D0154(3),S0031      alphanumeric compare
-         BE    L0285
+         BE    L0284
          CLC   D0154(3),S0032      alphanumeric compare
-         BE    L0285
+         BE    L0284
          CLC   D0154(3),S0033      alphanumeric compare
          BNE   L0029
-L0285    DS    0H
+L0284    DS    0H
          DROP  8
 T0124    DS    0H
 * GO TO RL3ISLEVEL
@@ -1025,12 +1025,12 @@ T0127    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0154(3),S0035      alphanumeric compare
-         BE    L0286
+         BE    L0285
          CLC   D0154(3),S0036      alphanumeric compare
-         BE    L0286
+         BE    L0285
          CLC   D0154(3),S0037      alphanumeric compare
          BNE   L0031
-L0286    DS    0H
+L0285    DS    0H
          DROP  8
 T0128    DS    0H
 * GO TO RL3ISLEVEL
@@ -1105,10 +1105,10 @@ T0139    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0150(7),S0039      alphanumeric compare
-         BE    L0289
+         BE    L0288
          CLC   D0150(7),S0040      alphanumeric compare
          BNE   L0033
-L0289    DS    0H
+L0288    DS    0H
          DROP  8
 T0140    DS    0H
 * GO TO RL3CLEARTOPERIOD
@@ -1172,47 +1172,47 @@ T0150    DS    0H
          L     5,FC002             its length
          AR    5,7                 its end
          LR    3,7
-L0290    LR    4,5
+L0289    LR    4,5
          SR    4,3                 what is left
          CH    4,H0001             room for the bounding string?
-         BL    L0292
+         BL    L0291
          CLC   0(1,3),S0002        INITIAL
-         BE    L0291
+         BE    L0290
          LA    3,1(3)
-         B     L0290
-L0292    DS    0H                  not found
+         B     L0289
+L0291    DS    0H                  not found
          LR    3,7                 BEFORE: the whole field
          LR    4,5
-         B     L0293
-L0291    DS    0H                  found
+         B     L0292
+L0290    DS    0H                  found
          LR    4,3                 BEFORE: up to it
          LR    3,7
-L0293    DS    0H
+L0292    DS    0H
          ST    3,INSRLO+0          the range
          ST    4,INSRHI+0
          ST    3,INSNXT+0
          MVI   INSFLG+0,X'01'      live
          XC    INSTLY+0(4),INSTLY+0  its tally
          LR    3,7                 the position
-L0294    CR    3,5                 at the end?
-         BNL   L0295
+L0293    CR    3,5                 at the end?
+         BNL   L0294
 * operand 1
          CLI   INSFLG+0,X'00'      still live?
-         BE    L0296
+         BE    L0295
          C     3,INSRLO+0          in its range yet?
-         BL    L0296
+         BL    L0295
          LA    4,1(,3)
          C     4,INSRHI+0          room within its range?
-         BH    L0296
+         BH    L0295
          L     4,INSTLY+0          one more
          LA    4,1(4)
          ST    4,INSTLY+0
          LA    3,1(,3)             past it
-         B     L0294
-L0296    DS    0H
-         LA    3,1(3)              nothing matched here: the next chara
-         B     L0294
+         B     L0293
 L0295    DS    0H
+         LA    3,1(3)              nothing matched here: the next chara
+         B     L0293
+L0294    DS    0H
          DROP  8
          L     4,INSTLY+0
          CVD   4,DWK
@@ -1502,10 +1502,10 @@ T0192    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0107(1),S0008      alphanumeric compare
-         BE    L0308
+         BE    L0307
          CLC   D0107(1),S0009      alphanumeric compare
          BNE   L0042
-L0308    DS    0H
+L0307    DS    0H
          DROP  8
 T0193    DS    0H
 * GO TO READALINE
@@ -1633,10 +1633,10 @@ T0215    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0081(1),S0028      alphanumeric compare
-         BE    L0311
+         BE    L0310
          CLC   D0081(1),S0029      alphanumeric compare
          BNE   L0049
-L0311    DS    0H
+L0310    DS    0H
          DROP  8
 T0216    DS    0H
 * MOVE SPACES -> THEDIGIT
@@ -1709,10 +1709,10 @@ T0224    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0081(1),S0002      alphanumeric compare
-         BE    L0316
+         BE    L0315
          CLC   D0071(1),S0002      alphanumeric compare
          BNE   L0052
-L0316    DS    0H
+L0315    DS    0H
          DROP  8
 T0225    DS    0H
 * MOVE YES -> FOUNDPERIOD
@@ -2029,10 +2029,10 @@ T0264    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0077(1),D0060      alphanumeric compare
-         BE    L0337
+         BE    L0336
          CLC   D0077(1),D0061      alphanumeric compare
          BNE   L0063
-L0337    DS    0H
+L0336    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -2060,10 +2060,10 @@ T0268    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0077(1),D0061      alphanumeric compare
-         BE    L0338
+         BE    L0337
          CLC   D0077(1),D0060      alphanumeric compare
          BNE   L0065
-L0338    DS    0H
+L0337    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -2313,10 +2313,10 @@ T0307    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0081(1),S0045      alphanumeric compare
-         BE    L0339
+         BE    L0338
          CLC   D0081(1),S0043      alphanumeric compare
          BNE   L0078
-L0339    DS    0H
+L0338    DS    0H
          DROP  8
 T0308    DS    0H
 * GO TO GETINPUTDIGIT
@@ -2559,7 +2559,7 @@ T0344    DS    0H
          LA    6,D0156             the item
          TRT   0(1,6),CLSNUM       every byte a digit?
          BZ    L0087
-L0348    DS    0H
+L0347    DS    0H
          DROP  8
 T0345    DS    0H
 * MOVE NOS -> NUMERIC-PARAGRAPH-SWITCH
@@ -2704,20 +2704,20 @@ T0370    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0150(7),S0046      alphanumeric compare
-         BE    L0349
+         BE    L0348
          CLC   D0150(7),S0047      alphanumeric compare
-         BE    L0349
+         BE    L0348
          CLC   D0150(7),S0048      alphanumeric compare
-         BE    L0349
+         BE    L0348
          CLC   D0150(7),S0049      alphanumeric compare
-         BE    L0349
+         BE    L0348
          CLC   D0150(7),S0050      alphanumeric compare
-         BE    L0349
+         BE    L0348
          CLC   D0150(7),S0051      alphanumeric compare
-         BE    L0349
+         BE    L0348
          CLC   D0150(7),S0052      alphanumeric compare
          BNE   L0095
-L0349    DS    0H
+L0348    DS    0H
          DROP  8
 T0371    DS    0H
 * GO TO STOREWORD
@@ -2789,12 +2789,12 @@ T0379    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0108(4),S0041      alphanumeric compare
-         BE    L0356
+         BE    L0355
          CLC   D0107(1),S0008      alphanumeric compare
-         BE    L0356
+         BE    L0355
          CLC   D0107(1),S0009      alphanumeric compare
          BNE   L0097
-L0356    DS    0H
+L0355    DS    0H
          DROP  8
 T0380    DS    0H
 * GO TO DELETENOTE
@@ -2889,10 +2889,10 @@ T0398    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0144(13),S0054     alphanumeric compare
-         BE    L0357
+         BE    L0356
          CLC   D0144(13),S0055     alphanumeric compare
          BNE   L0101
-L0357    DS    0H
+L0356    DS    0H
          DROP  8
 T0399    DS    0H
 * MOVE NOS -> ISPARSEC
@@ -2910,10 +2910,10 @@ T0401    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0153(4),S0056      alphanumeric compare
-         BE    L0358
+         BE    L0357
          CLC   D0152(5),S0057      alphanumeric compare
          BNE   L0102
-L0358    DS    0H
+L0357    DS    0H
          DROP  8
 T0402    DS    0H
 * GO TO KILLWORD
@@ -3353,10 +3353,10 @@ T0473    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0154(3),S0058      alphanumeric compare
-         BE    L0365
+         BE    L0364
          CLC   D0154(3),S0059      alphanumeric compare
          BNE   L0123
-L0365    DS    0H
+L0364    DS    0H
          DROP  8
 T0474    DS    0H
 * GO TO STOREWORD
@@ -3368,32 +3368,32 @@ T0475    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0154(3),S0060      alphanumeric compare
-         BE    L0366
+         BE    L0365
          CLC   D0154(3),S0061      alphanumeric compare
-         BE    L0366
+         BE    L0365
          CLC   D0154(3),S0062      alphanumeric compare
-         BE    L0366
+         BE    L0365
          CLC   D0154(3),S0063      alphanumeric compare
-         BE    L0366
+         BE    L0365
          CLC   D0154(3),S0064      alphanumeric compare
-         BE    L0366
+         BE    L0365
          CLC   D0154(3),S0065      alphanumeric compare
-         BE    L0366
+         BE    L0365
          CLC   D0154(3),S0066      alphanumeric compare
-         BE    L0366
+         BE    L0365
          CLC   D0154(3),S0067      alphanumeric compare
-         BE    L0366
+         BE    L0365
          CLC   D0154(3),S0068      alphanumeric compare
-         BE    L0366
+         BE    L0365
          CLC   D0154(3),S0069      alphanumeric compare
-         BE    L0366
+         BE    L0365
          CLC   D0154(3),S0070      alphanumeric compare
-         BE    L0366
+         BE    L0365
          CLC   D0154(3),S0071      alphanumeric compare
-         BE    L0366
+         BE    L0365
          CLC   D0154(3),S0072      alphanumeric compare
          BNE   L0124
-L0366    DS    0H
+L0365    DS    0H
          DROP  8
 T0476    DS    0H
 * GO TO STOREWORD
@@ -3416,10 +3416,10 @@ T0479    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0154(3),S0074      alphanumeric compare
-         BE    L0367
+         BE    L0366
          CLC   D0154(3),S0073      alphanumeric compare
          BNE   L0126
-L0367    DS    0H
+L0366    DS    0H
          DROP  8
 T0480    DS    0H
 * GO TO YESVERB
@@ -3431,12 +3431,12 @@ T0481    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0154(3),S0075      alphanumeric compare
-         BE    L0368
+         BE    L0367
          CLC   D0154(3),S0076      alphanumeric compare
-         BE    L0368
+         BE    L0367
          CLC   D0154(3),S0077      alphanumeric compare
          BNE   L0127
-L0368    DS    0H
+L0367    DS    0H
          DROP  8
 T0482    DS    0H
 * GO TO KILLWORD
@@ -3450,15 +3450,15 @@ T0483    DS    0H
          LA    6,D0154             the left item
          LA    7,D0060             the right item
          CLC   0(1,6),0(7)         the common length
-         BNE   L0370
+         BNE   L0369
          CLC   1(2,6),SPCS         the longer one's tail against spaces
-L0370    DS    0H
-         BE    L0369
+L0369    DS    0H
+         BE    L0368
          CLC   D0154(3),S0078      alphanumeric compare
-         BE    L0369
+         BE    L0368
          CLC   D0154(3),S0079      alphanumeric compare
          BNE   L0128
-L0369    DS    0H
+L0368    DS    0H
          DROP  8
 T0484    DS    0H
 * GO TO STOREWORD
@@ -3535,12 +3535,12 @@ T0494    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0153(4),S0084      alphanumeric compare
-         BE    L0371
+         BE    L0370
          CLC   D0153(4),S0085      alphanumeric compare
-         BE    L0371
+         BE    L0370
          CLC   D0153(4),S0086      alphanumeric compare
          BNE   L0133
-L0371    DS    0H
+L0370    DS    0H
          DROP  8
 T0495    DS    0H
 * GO TO YESVERB
@@ -3552,20 +3552,20 @@ T0496    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0153(4),S0087      alphanumeric compare
-         BE    L0372
+         BE    L0371
          CLC   D0153(4),S0088      alphanumeric compare
-         BE    L0372
+         BE    L0371
          CLC   D0153(4),S0089      alphanumeric compare
-         BE    L0372
+         BE    L0371
          CLC   D0153(4),S0090      alphanumeric compare
-         BE    L0372
+         BE    L0371
          CLC   D0153(4),S0091      alphanumeric compare
-         BE    L0372
+         BE    L0371
          CLC   D0153(4),S0092      alphanumeric compare
-         BE    L0372
+         BE    L0371
          CLC   D0153(4),S0093      alphanumeric compare
          BNE   L0134
-L0372    DS    0H
+L0371    DS    0H
          DROP  8
 T0497    DS    0H
 * GO TO STOREWORD
@@ -3577,10 +3577,10 @@ T0498    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0153(4),S0056      alphanumeric compare
-         BE    L0373
+         BE    L0372
          CLC   D0153(4),S0094      alphanumeric compare
          BNE   L0135
-L0373    DS    0H
+L0372    DS    0H
          DROP  8
 T0499    DS    0H
 * GO TO BREAKWORD
@@ -3606,26 +3606,26 @@ T0501    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0152(5),S0095      alphanumeric compare
-         BE    L0374
+         BE    L0373
          CLC   D0152(5),S0096      alphanumeric compare
-         BE    L0374
+         BE    L0373
          CLC   D0152(5),S0097      alphanumeric compare
-         BE    L0374
+         BE    L0373
          CLC   D0152(5),S0098      alphanumeric compare
-         BE    L0374
+         BE    L0373
          CLC   D0152(5),S0099      alphanumeric compare
-         BE    L0374
+         BE    L0373
          CLC   D0152(5),S0100      alphanumeric compare
-         BE    L0374
+         BE    L0373
          CLC   D0152(5),S0101      alphanumeric compare
-         BE    L0374
+         BE    L0373
          CLC   D0152(5),S0102      alphanumeric compare
-         BE    L0374
+         BE    L0373
          CLC   D0152(5),S0103      alphanumeric compare
-         BE    L0374
+         BE    L0373
          CLC   D0152(5),S0104      alphanumeric compare
          BNE   L0136
-L0374    DS    0H
+L0373    DS    0H
          DROP  8
 T0502    DS    0H
 * GO TO YESVERB
@@ -3637,30 +3637,30 @@ T0503    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0152(5),S0105      alphanumeric compare
-         BE    L0375
+         BE    L0374
          CLC   D0152(5),S0106      alphanumeric compare
-         BE    L0375
+         BE    L0374
          CLC   D0152(5),S0107      alphanumeric compare
-         BE    L0375
+         BE    L0374
          CLC   D0152(5),S0108      alphanumeric compare
-         BE    L0375
+         BE    L0374
          CLC   D0152(5),S0109      alphanumeric compare
-         BE    L0375
+         BE    L0374
          CLC   D0152(5),S0110      alphanumeric compare
-         BE    L0375
+         BE    L0374
          CLC   D0152(5),S0111      alphanumeric compare
-         BE    L0375
+         BE    L0374
          CLC   D0152(5),S0112      alphanumeric compare
-         BE    L0375
+         BE    L0374
          CLC   D0152(5),S0113      alphanumeric compare
-         BE    L0375
+         BE    L0374
          CLC   D0152(5),S0114      alphanumeric compare
-         BE    L0375
+         BE    L0374
          CLC   D0152(5),S0115      alphanumeric compare
-         BE    L0375
+         BE    L0374
          CLC   D0152(5),S0116      alphanumeric compare
          BNE   L0137
-L0375    DS    0H
+L0374    DS    0H
          DROP  8
 T0504    DS    0H
 * GO TO STOREWORD
@@ -3672,10 +3672,10 @@ T0505    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0152(5),S0117      alphanumeric compare
-         BE    L0376
+         BE    L0375
          CLC   D0152(5),S0118      alphanumeric compare
          BNE   L0138
-L0376    DS    0H
+L0375    DS    0H
          DROP  8
 T0506    DS    0H
 * GO TO BREAKWORD
@@ -3687,14 +3687,14 @@ T0507    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0152(5),S0119      alphanumeric compare
-         BE    L0377
+         BE    L0376
          CLC   D0152(5),S0120      alphanumeric compare
-         BE    L0377
+         BE    L0376
          CLC   D0152(5),S0121      alphanumeric compare
-         BE    L0377
+         BE    L0376
          CLC   D0152(5),S0122      alphanumeric compare
          BNE   L0139
-L0377    DS    0H
+L0376    DS    0H
          DROP  8
 T0508    DS    0H
 * GO TO KILLWORD
@@ -3731,24 +3731,24 @@ T0512    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0151(6),S0123      alphanumeric compare
-         BE    L0378
+         BE    L0377
          CLC   D0151(6),S0124      alphanumeric compare
-         BE    L0378
+         BE    L0377
          CLC   D0151(6),S0125      alphanumeric compare
-         BE    L0378
+         BE    L0377
          CLC   D0151(6),S0126      alphanumeric compare
-         BE    L0378
+         BE    L0377
          CLC   D0151(6),S0127      alphanumeric compare
-         BE    L0378
+         BE    L0377
          CLC   D0151(6),S0128      alphanumeric compare
-         BE    L0378
+         BE    L0377
          CLC   D0151(6),S0129      alphanumeric compare
-         BE    L0378
+         BE    L0377
          CLC   D0151(6),S0130      alphanumeric compare
-         BE    L0378
+         BE    L0377
          CLC   D0151(6),S0131      alphanumeric compare
          BNE   L0141
-L0378    DS    0H
+L0377    DS    0H
          DROP  8
 T0513    DS    0H
 * GO TO YESVERB
@@ -3760,18 +3760,18 @@ T0514    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0151(6),S0132      alphanumeric compare
-         BE    L0379
+         BE    L0378
          CLC   D0151(6),S0133      alphanumeric compare
-         BE    L0379
+         BE    L0378
          CLC   D0151(6),S0134      alphanumeric compare
-         BE    L0379
+         BE    L0378
          CLC   D0151(6),S0135      alphanumeric compare
-         BE    L0379
+         BE    L0378
          CLC   D0151(6),S0136      alphanumeric compare
-         BE    L0379
+         BE    L0378
          CLC   D0151(6),S0137      alphanumeric compare
          BNE   L0142
-L0379    DS    0H
+L0378    DS    0H
          DROP  8
 T0515    DS    0H
 * GO TO STOREWORD
@@ -3783,18 +3783,18 @@ T0516    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0151(6),S0138      alphanumeric compare
-         BE    L0380
+         BE    L0379
          CLC   D0151(6),S0139      alphanumeric compare
-         BE    L0380
+         BE    L0379
          CLC   D0151(6),S0140      alphanumeric compare
-         BE    L0380
+         BE    L0379
          CLC   D0151(6),S0141      alphanumeric compare
-         BE    L0380
+         BE    L0379
          CLC   D0151(6),S0142      alphanumeric compare
-         BE    L0380
+         BE    L0379
          CLC   D0151(6),S0143      alphanumeric compare
          BNE   L0143
-L0380    DS    0H
+L0379    DS    0H
          DROP  8
 T0517    DS    0H
 * GO TO STOREWORD
@@ -3806,22 +3806,22 @@ T0518    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0151(6),S0144      alphanumeric compare
-         BE    L0381
+         BE    L0380
          CLC   D0151(6),S0145      alphanumeric compare
-         BE    L0381
+         BE    L0380
          CLC   D0151(6),S0146      alphanumeric compare
-         BE    L0381
+         BE    L0380
          CLC   D0151(6),S0147      alphanumeric compare
-         BE    L0381
+         BE    L0380
          CLC   D0151(6),S0148      alphanumeric compare
-         BE    L0381
+         BE    L0380
          CLC   D0151(6),S0149      alphanumeric compare
-         BE    L0381
+         BE    L0380
          CLC   D0151(6),S0150      alphanumeric compare
-         BE    L0381
+         BE    L0380
          CLC   D0151(6),S0130      alphanumeric compare
          BNE   L0144
-L0381    DS    0H
+L0380    DS    0H
          DROP  8
 T0519    DS    0H
 * GO TO STOREWORD
@@ -3847,14 +3847,14 @@ T0521    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0150(7),S0151      alphanumeric compare
-         BE    L0382
+         BE    L0381
          CLC   D0150(7),S0152      alphanumeric compare
-         BE    L0382
+         BE    L0381
          CLC   D0150(7),S0153      alphanumeric compare
-         BE    L0382
+         BE    L0381
          CLC   D0150(7),S0154      alphanumeric compare
          BNE   L0145
-L0382    DS    0H
+L0381    DS    0H
          DROP  8
 T0522    DS    0H
 * GO TO YESVERB
@@ -3866,24 +3866,24 @@ T0523    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0150(7),S0155      alphanumeric compare
-         BE    L0383
+         BE    L0382
          CLC   D0150(7),S0156      alphanumeric compare
-         BE    L0383
+         BE    L0382
          CLC   D0150(7),S0157      alphanumeric compare
-         BE    L0383
+         BE    L0382
          CLC   D0150(7),S0158      alphanumeric compare
-         BE    L0383
+         BE    L0382
          CLC   D0150(7),S0159      alphanumeric compare
-         BE    L0383
+         BE    L0382
          CLC   D0150(7),S0160      alphanumeric compare
-         BE    L0383
+         BE    L0382
          CLC   D0150(7),S0052      alphanumeric compare
-         BE    L0383
+         BE    L0382
          CLC   D0150(7),S0161      alphanumeric compare
-         BE    L0383
+         BE    L0382
          CLC   D0150(7),S0162      alphanumeric compare
          BNE   L0146
-L0383    DS    0H
+L0382    DS    0H
          DROP  8
 T0524    DS    0H
 * GO TO STOREWORD
@@ -3932,18 +3932,18 @@ T0530    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0149(8),S0165      alphanumeric compare
-         BE    L0384
+         BE    L0383
          CLC   D0149(8),S0164      alphanumeric compare
-         BE    L0384
+         BE    L0383
          CLC   D0149(8),S0166      alphanumeric compare
-         BE    L0384
+         BE    L0383
          CLC   D0149(8),S0167      alphanumeric compare
-         BE    L0384
+         BE    L0383
          CLC   D0149(8),S0168      alphanumeric compare
-         BE    L0384
+         BE    L0383
          CLC   D0149(8),S0169      alphanumeric compare
          BNE   L0149
-L0384    DS    0H
+L0383    DS    0H
          DROP  8
 T0531    DS    0H
 * GO TO YESVERB
@@ -3955,28 +3955,28 @@ T0532    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0149(8),S0170      alphanumeric compare
-         BE    L0385
+         BE    L0384
          CLC   D0149(8),S0171      alphanumeric compare
-         BE    L0385
+         BE    L0384
          CLC   D0149(8),S0172      alphanumeric compare
-         BE    L0385
+         BE    L0384
          CLC   D0149(8),S0173      alphanumeric compare
-         BE    L0385
+         BE    L0384
          CLC   D0149(8),S0174      alphanumeric compare
-         BE    L0385
+         BE    L0384
          CLC   D0149(8),S0175      alphanumeric compare
-         BE    L0385
+         BE    L0384
          CLC   D0149(8),S0176      alphanumeric compare
-         BE    L0385
+         BE    L0384
          CLC   D0149(8),S0177      alphanumeric compare
-         BE    L0385
+         BE    L0384
          CLC   D0149(8),S0178      alphanumeric compare
-         BE    L0385
+         BE    L0384
          CLC   D0149(8),S0179      alphanumeric compare
-         BE    L0385
+         BE    L0384
          CLC   D0149(8),S0180      alphanumeric compare
          BNE   L0150
-L0385    DS    0H
+L0384    DS    0H
          DROP  8
 T0533    DS    0H
 * GO TO STOREWORD
@@ -4014,14 +4014,14 @@ T0537    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0148(9),S0182      alphanumeric compare
-         BE    L0386
+         BE    L0385
          CLC   D0148(9),S0183      alphanumeric compare
-         BE    L0386
+         BE    L0385
          CLC   D0148(9),S0184      alphanumeric compare
-         BE    L0386
+         BE    L0385
          CLC   D0148(9),S0185      alphanumeric compare
          BNE   L0152
-L0386    DS    0H
+L0385    DS    0H
          DROP  8
 T0538    DS    0H
 * GO TO YESVERB
@@ -4045,18 +4045,18 @@ T0541    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0148(9),S0187      alphanumeric compare
-         BE    L0387
+         BE    L0386
          CLC   D0148(9),S0188      alphanumeric compare
-         BE    L0387
+         BE    L0386
          CLC   D0148(9),S0189      alphanumeric compare
-         BE    L0387
+         BE    L0386
          CLC   D0148(9),S0190      alphanumeric compare
-         BE    L0387
+         BE    L0386
          CLC   D0148(9),S0191      alphanumeric compare
-         BE    L0387
+         BE    L0386
          CLC   D0148(9),S0192      alphanumeric compare
          BNE   L0154
-L0387    DS    0H
+L0386    DS    0H
          DROP  8
 T0542    DS    0H
 * GO TO STOREWORD
@@ -4082,10 +4082,10 @@ T0544    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0147(10),S0193     alphanumeric compare
-         BE    L0388
+         BE    L0387
          CLC   D0147(10),S0194     alphanumeric compare
          BNE   L0155
-L0388    DS    0H
+L0387    DS    0H
          DROP  8
 T0545    DS    0H
 * GO TO YESVERB
@@ -4097,24 +4097,24 @@ T0546    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0147(10),S0195     alphanumeric compare
-         BE    L0389
+         BE    L0388
          CLC   D0147(10),S0196     alphanumeric compare
-         BE    L0389
+         BE    L0388
          CLC   D0147(10),S0197     alphanumeric compare
-         BE    L0389
+         BE    L0388
          CLC   D0147(10),S0198     alphanumeric compare
-         BE    L0389
+         BE    L0388
          CLC   D0147(10),S0199     alphanumeric compare
-         BE    L0389
+         BE    L0388
          CLC   D0147(10),S0200     alphanumeric compare
-         BE    L0389
+         BE    L0388
          CLC   D0147(10),S0201     alphanumeric compare
-         BE    L0389
+         BE    L0388
          CLC   D0147(10),S0202     alphanumeric compare
-         BE    L0389
+         BE    L0388
          CLC   D0147(10),S0203     alphanumeric compare
          BNE   L0156
-L0389    DS    0H
+L0388    DS    0H
          DROP  8
 T0547    DS    0H
 * GO TO STOREWORD
@@ -4155,16 +4155,16 @@ T0552    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0146(11),S0205     alphanumeric compare
-         BE    L0390
+         BE    L0389
          CLC   D0146(11),S0206     alphanumeric compare
-         BE    L0390
+         BE    L0389
          CLC   D0146(11),S0207     alphanumeric compare
-         BE    L0390
+         BE    L0389
          CLC   D0146(11),S0208     alphanumeric compare
-         BE    L0390
+         BE    L0389
          CLC   D0146(11),S0209     alphanumeric compare
          BNE   L0158
-L0390    DS    0H
+L0389    DS    0H
          DROP  8
 T0553    DS    0H
 * GO TO STOREWORD
@@ -4190,12 +4190,12 @@ T0555    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0145(12),S0210     alphanumeric compare
-         BE    L0391
+         BE    L0390
          CLC   D0145(12),S0211     alphanumeric compare
-         BE    L0391
+         BE    L0390
          CLC   D0145(12),S0212     alphanumeric compare
          BNE   L0159
-L0391    DS    0H
+L0390    DS    0H
          DROP  8
 T0556    DS    0H
 * GO TO STOREWORD
@@ -4382,10 +4382,10 @@ T0580    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0081(1),S0215      alphanumeric compare
-         BE    L0392
+         BE    L0391
          CLC   D0081(1),S0042      alphanumeric compare
          BNE   L0165
-L0392    DS    0H
+L0391    DS    0H
          DROP  8
 T0581    DS    0H
 * GO TO SFD0
@@ -4439,18 +4439,18 @@ T0588    DS    0H
          USING WSC0000,8
          LA    6,D0081             the item
          TRT   0(1,6),CLSNUM       every byte a digit?
-         BZ    L0393
-L0394    DS    0H
+         BZ    L0392
+L0393    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0081(1),S0002      alphanumeric compare
-         BE    L0393
+         BE    L0392
          CLC   D0081(1),S0215      alphanumeric compare
-         BE    L0393
+         BE    L0392
          CLC   D0081(1),S0042      alphanumeric compare
          BNE   L0169
-L0393    DS    0H
+L0392    DS    0H
          DROP  8
 T0589    DS    0H
 * MOVE YES -> ISNUMERICLITERAL
@@ -4881,16 +4881,16 @@ T0647    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0010+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BNH   L0398
+         BNH   L0397
          CLC   D0255(1),S0217      alphanumeric compare
-         BE    L0397
-L0398    DS    0H
+         BE    L0396
+L0397    DS    0H
          DROP  8
          L     8,PBL0000           parameter address
          USING LS0000,8
          CLC   D0255(1),S0218      alphanumeric compare
          BNE   L0182
-L0397    DS    0H
+L0396    DS    0H
          DROP  8
 T0648    DS    0H
 * DISPLAY
@@ -4964,12 +4964,12 @@ T0659    DS    0H
 * OPEN INPUT SOURCEINPUT
          OPEN  (FD004,INPUT)
          TM    FD004+48,X'10'      DCBOFLGS: did it open?
-         BO    L0399
+         BO    L0398
          WTO   'COBC370: OPEN FAILED, DD SOURCE',ROUTCDE=11
          ABEND 35
-         B     L0400
+         B     L0399
+L0398    DS    0H
 L0399    DS    0H
-L0400    DS    0H
 T0660    DS    0H
 * IF
          L     8,BL0000            base locator
@@ -4980,13 +4980,13 @@ T0661    DS    0H
 * OPEN OUTPUT REBUILD-SOURCE
          OPEN  (FD005,OUTPUT)
          TM    FD005+48,X'10'      DCBOFLGS: did it open?
-         BO    L0401
+         BO    L0400
          WTO   'COBC370: OPEN FAILED, DD NEWSRC',ROUTCDE=11
          ABEND 35
-         B     L0402
-L0401    DS    0H
+         B     L0401
+L0400    DS    0H
          DROP  8
-L0402    DS    0H
+L0401    DS    0H
 L0187    DS    0H
 T0662    DS    0H
 * GO TO READ-EXIT
@@ -5039,21 +5039,20 @@ T0666    DS    0H
 T0667    DS    0H
 * SORT SORTFILE
          STM   2,12,SRTBAS         the registers the exits resume with
-         ST    12,SRTR12           and the code block, with each resume
-         LA    15,L0190
+         L     15,SRT0951I
          ST    15,SRTRES           E15 starts the input part
          MVI   SRTHAVE,0
          L     15,D0262            SORT-FILE-SIZE
          LTR   15,15
-         BNP   L0403
+         BNP   L0402
          CVD   15,DWK
          UNPK  SRT0951Z(7),DWK+4(4)
          OI    SRT0951Z+6,X'F0'
          LA    15,SRT0951G
-         B     L0404
-L0403    DS    0H
+         B     L0403
+L0402    DS    0H
          LA    15,SRT0951F
-L0404    DS    0H
+L0403    DS    0H
          ST    15,SRT0951E+4       the SORT statement's last byte
          DROP  8
          LA    1,SRTSAVE           a save area of its own, so the
@@ -5065,9 +5064,13 @@ L0404    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   15,D0261            SORT-RETURN
-         B     L0192               past the input and output parts
          DROP  8
+         L     15,SX0404           past the parts of the SORT or MERGE
+         BR    15
 L0190    DS    0H
+         BALR  12,0                reached by its address
+B0103    EQU   *
+         USING B0103,12
 T0668    DS    0H
 * OPEN INPUT SUPPLEMENTAL-PART1-OUT
          OPEN  (FD002,INPUT)
@@ -5078,20 +5081,20 @@ T0668    DS    0H
          B     L0406
 L0405    DS    0H
 L0406    DS    0H
-L0193    DS    0H
+L0192    DS    0H
 T0669    DS    0H
 * READ SUPPLEMENTAL-PART1-OUT
-         LA    1,L0195             this READ's AT END
+         LA    1,L0194             this READ's AT END
          STCM  1,7,FD002+33        into DCBEODAD
          L     8,BL0000            base locator
          USING WSC0000,8
          GET   FD002,D0032         QSAM move mode
-         B     L0196
-L0195    DS    0H                  AT END
+         B     L0195
+L0194    DS    0H                  AT END
          DROP  8
 T0670    DS    0H
-         B     L0194
-L0196    DS    0H
+         B     L0193
+L0195    DS    0H
 T0671    DS    0H
 * MOVE SORTRECORD -> SDRECORD
          L     8,BL0000            base locator
@@ -5108,8 +5111,8 @@ T0672    DS    0H
 L0407    DS    0H
          DROP  8
 T0673    DS    0H
-         B     L0193
-L0194    DS    0H
+         B     L0192
+L0193    DS    0H
 T0674    DS    0H
 * CLOSE SUPPLEMENTAL-PART1-OUT
          CLOSE (FD002)
@@ -5131,7 +5134,7 @@ T0676    DS    0H
          B     L0409
 L0408    DS    0H
 L0409    DS    0H
-L0197    DS    0H
+L0196    DS    0H
 T0677    DS    0H
 * RETURN SORTFILE
          CLI   SRTHAVE,1           a record the sort handed over?
@@ -5146,16 +5149,16 @@ L0411    DS    0H
          MVI   SRTHAVE,0
          L     1,SRTREC
          LTR   1,1                 zero: the sort has no more
-         BZ    L0199
+         BZ    L0198
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0040+0(40),0(1)    into the SD's record
-         B     L0200
-L0199    DS    0H                  AT END
+         B     L0199
+L0198    DS    0H                  AT END
          DROP  8
 T0678    DS    0H
-         B     L0198
-L0200    DS    0H
+         B     L0197
+L0199    DS    0H
 T0679    DS    0H
 * MOVE SDRECORD -> SUPPPT2INREC
          L     8,BL0000            base locator
@@ -5165,20 +5168,30 @@ T0680    DS    0H
 * WRITE SUPPPT2INREC
          PUT   FD001,D0038
 T0681    DS    0H
-         B     L0197
+         B     L0196
          DROP  8
-L0198    DS    0H
+L0197    DS    0H
 T0682    DS    0H
 * CLOSE SUPPLEMENTAL-PART2-IN
          CLOSE (FD001)
 T0683    DS    0H
-* end of the SORT's output: E35 says no more
+* end of the SORT's output: any records left are dropped
+L0412    DS    0H
+         L     1,SRTREC
+         LTR   1,1
+         BZ    L0413               the sort has no more
+         LA    15,L0412
+         ST    15,SRTRES
+         ST    12,SRTR12
+         LA    15,4                E35: taken; the next one
+         B     SRTYLD
+L0413    DS    0H                  E35 says no more
          LA    15,8
          B     SRTYLD
-L0192    DS    0H
-         BALR  12,0                a new code block: the paragraph is l
-B0103    EQU   *
-         USING B0103,12
+L0404    DS    0H
+         BALR  12,0                the program goes on after a SORT or
+B0104    EQU   *
+         USING B0104,12
 T0684    DS    0H
 * IF
          L     8,BL0000            base locator
@@ -5188,7 +5201,7 @@ T0684    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0010+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BE    L0201
+         BE    L0200
 T0685    DS    0H
 * MOVE SORT-RETURN -> RETURN-CODE
          LH    2,D0261
@@ -5198,7 +5211,7 @@ T0686    DS    0H
          L     15,PA0111
          BR    15
          DROP  8
-L0201    DS    0H
+L0200    DS    0H
 T0687    DS    0H
 * MOVE N -> SW-3
          L     8,BL0000            base locator
@@ -5216,22 +5229,22 @@ T0690    DS    0H
 * OPEN INPUT SUPPLEMENTAL-PART2-IN
          OPEN  (FD001,INPUT)
          TM    FD001+48,X'10'      DCBOFLGS: did it open?
-         BO    L0412
+         BO    L0414
          WTO   'COBC370: OPEN FAILED, DD SYSPART2',ROUTCDE=11
          ABEND 35
-         B     L0413
-L0412    DS    0H
+         B     L0415
+L0414    DS    0H
          DROP  8
-L0413    DS    0H
+L0415    DS    0H
 T0691    DS    0H
 * READ SUPPLEMENTAL-PART2-IN
-         LA    1,L0202             this READ's AT END
+         LA    1,L0201             this READ's AT END
          STCM  1,7,FD001+33        into DCBEODAD
          L     8,BL0000            base locator
          USING WSC0000,8
          GET   FD001,D0038         QSAM move mode
-         B     L0203
-L0202    DS    0H                  AT END
+         B     L0202
+L0201    DS    0H                  AT END
          DROP  8
 T0692    DS    0H
 * DISPLAY
@@ -5246,7 +5259,7 @@ T0693    DS    0H
          L     15,PA0111
          BR    15
          DROP  8
-L0203    DS    0H
+L0202    DS    0H
 T0694    DS    0H
 * PERFORM WRITEHDB THRU HDB-EXIT
          L     14,X0105            what the exit cell holds
@@ -5256,7 +5269,7 @@ T0694    DS    0H
          L     15,PA0104
          BR    15
 R0049    DS    0H
-         L     12,CB0103           this block's base again
+         L     12,CB0104           this block's base again
          L     15,SV0049           what the cell held before
          ST    15,X0105
 T0695    DS    0H
@@ -5272,40 +5285,40 @@ T0696    DS    0H
 * READ-SORTER.
 P0102    DS    0H
          BALR  12,0                this paragraph's code base
-B0104    EQU   *
-         USING B0104,12
+B0105    EQU   *
+         USING B0105,12
 T0697    DS    0H
 * READ SUPPLEMENTAL-PART2-IN
-         LA    1,L0204             this READ's AT END
+         LA    1,L0203             this READ's AT END
          STCM  1,7,FD001+33        into DCBEODAD
          L     8,BL0000            base locator
          USING WSC0000,8
          GET   FD001,D0038         QSAM move mode
-         B     L0205
-L0204    DS    0H                  AT END
+         B     L0204
+L0203    DS    0H                  AT END
          DROP  8
 T0698    DS    0H
 * GO TO WRAPUP
          L     15,PA0111
          BR    15
-L0205    DS    0H
+L0204    DS    0H
 * ISX.
 P0103    DS    0H
          BALR  12,0                this paragraph's code base
-B0105    EQU   *
-         USING B0105,12
+B0106    EQU   *
+         USING B0106,12
 T0699    DS    0H
 * IF
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0033(32),S0223     alphanumeric compare
-         BNE   L0206
+         BNE   L0205
 T0700    DS    0H
 * GO TO READ-SORTER
          L     15,PA0102
          BR    15
          DROP  8
-L0206    DS    0H
+L0205    DS    0H
 T0701    DS    0H
 * PERFORM PRINTXREF THRU PRINTXREFEXIT
          L     14,X0110            what the exit cell holds
@@ -5315,7 +5328,7 @@ T0701    DS    0H
          L     15,PA0106
          BR    15
 R0050    DS    0H
-         L     12,CB0105           this block's base again
+         L     12,CB0106           this block's base again
          L     15,SV0050           what the cell held before
          ST    15,X0110
 T0702    DS    0H
@@ -5325,8 +5338,8 @@ T0702    DS    0H
 * WRITEHDB.
 P0104    DS    0H
          BALR  12,0                this paragraph's code base
-B0106    EQU   *
-         USING B0106,12
+B0107    EQU   *
+         USING B0107,12
 T0703    DS    0H
 * IF
          L     8,BL0000            base locator
@@ -5336,13 +5349,13 @@ T0703    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+14(2),K0008+14(2)  literal
          CP    WK0+13(3),WK1+14(2)  numeric compare
-         BNL   L0207
+         BNL   L0206
 T0704    DS    0H
 * GO TO HDB-EXIT
          L     15,PA0105
          BR    15
          DROP  8
-L0207    DS    0H
+L0206    DS    0H
 T0705    DS    0H
 * ADD 1 -> PGNOB
          L     8,BL0000            base locator
@@ -5363,10 +5376,10 @@ T0706    DS    0H
 T0707    DS    0H
 * IF
          CLC   D0212(6),S0224      the item's width
-         BNE   L0418
+         BNE   L0420
          CLC   SPCS(2),S0224+6     spaces against the literal's tail
-L0418    DS    0H
-         BE    L0208
+L0420    DS    0H
+         BE    L0207
 T0708    DS    0H
 * MOVE HD-HH -> HD2-HH
          MVC   D0217(2),D0213      zoned to zoned, same picture
@@ -5380,7 +5393,7 @@ T0711    DS    0H
 * MOVE HDTIMEB -> H1TIME
          MVC   D0205(8),D0216      alphanumeric move
          DROP  8
-L0208    DS    0H
+L0207    DS    0H
 T0712    DS    0H
 * MOVE SPACES -> PRINTLINE
          L     8,BL0000            base locator
@@ -5400,7 +5413,7 @@ T0713    DS    0H
          L     15,VADV
          BALR  14,15               carriage control and PUT
          DROP  8
-L0210    DS    0H
+L0209    DS    0H
 T0714    DS    0H
 * MOVE 1 -> LCONB
          L     8,BL0000            base locator
@@ -5409,7 +5422,7 @@ T0714    DS    0H
 T0715    DS    0H
 * IF
          CLC   D0066(1),S0007      alphanumeric compare
-         BE    L0211
+         BE    L0210
 T0716    DS    0H
 * WRITE PRINTLINE
 *  FROM: fill the record area first
@@ -5424,7 +5437,7 @@ T0716    DS    0H
          L     15,VADV
          BALR  14,15               carriage control and PUT
          DROP  8
-L0213    DS    0H
+L0212    DS    0H
 T0717    DS    0H
 * ADD 2 -> LCONB
          L     8,BL0000            base locator
@@ -5434,7 +5447,7 @@ T0717    DS    0H
          LPR   2,2                 unsigned: the magnitude
          STH   2,D0057
          DROP  8
-L0211    DS    0H
+L0210    DS    0H
 T0718    DS    0H
 * MOVE SPACES -> PRINTLINE
          L     8,BL0000            base locator
@@ -5452,7 +5465,7 @@ T0719    DS    0H
          L     15,VADV
          BALR  14,15               carriage control and PUT
          DROP  8
-L0215    DS    0H
+L0214    DS    0H
 T0720    DS    0H
 * ADD 1 -> LCONB
          L     8,BL0000            base locator
@@ -5465,8 +5478,8 @@ T0720    DS    0H
 * HDB-EXIT.
 P0105    DS    0H
          BALR  12,0                this paragraph's code base
-B0107    EQU   *
-         USING B0107,12
+B0108    EQU   *
+         USING B0108,12
 T0721    DS    0H
 * EXIT
 * end of a PERFORM range: return through its cell
@@ -5476,20 +5489,20 @@ F0105    DS    0H                  fall-through when not performed
 * PRINTXREF.
 P0106    DS    0H
          BALR  12,0                this paragraph's code base
-B0108    EQU   *
-         USING B0108,12
+B0109    EQU   *
+         USING B0109,12
 T0722    DS    0H
 * IF
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0033(32),D0089     alphanumeric compare
-         BNE   L0216
+         BNE   L0215
 T0723    DS    0H
 * GO TO CONNECTD
          L     15,PA0109
          BR    15
          DROP  8
-L0216    DS    0H
+L0215    DS    0H
 T0724    DS    0H
 * MOVE SKADATANAME -> SAVESKADATANAME
          L     8,BL0000            base locator
@@ -5499,25 +5512,25 @@ T0724    DS    0H
 * CHECK-Q.
 P0107    DS    0H
          BALR  12,0                this paragraph's code base
-B0109    EQU   *
-         USING B0109,12
+B0110    EQU   *
+         USING B0110,12
 T0725    DS    0H
 * IF
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0015(33),S0225     alphanumeric compare
-         BE    L0217
+         BE    L0216
          L     2,D0052
          CVD   2,DWK               binary -> packed
          ZAP   WK0+10(6),DWK(8)
          ZAP   WK1+15(1),K0010+15(1)  literal
          CP    WK0+10(6),WK1+15(1)  numeric compare
-         BNE   L0217
+         BNE   L0216
 T0726    DS    0H
 * MOVE 1 -> Q
          MVC   D0052(4),FC005      a binary constant
          DROP  8
-L0217    DS    0H
+L0216    DS    0H
 T0727    DS    0H
 * IF
          L     8,BL0000            base locator
@@ -5527,7 +5540,7 @@ T0727    DS    0H
          ZAP   WK0+10(6),DWK(8)
          ZAP   WK1+15(1),K0010+15(1)  literal
          CP    WK0+10(6),WK1+15(1)  numeric compare
-         BNH   L0218
+         BNH   L0217
 T0728    DS    0H
 * WRITE PRINTLINE
          MVC   D0000(2),H0005      RDW: the length of this record
@@ -5538,7 +5551,7 @@ T0728    DS    0H
          L     15,VADV
          BALR  14,15               carriage control and PUT
          DROP  8
-L0220    DS    0H
+L0219    DS    0H
 T0729    DS    0H
 * ADD 1 -> LCONB
          L     8,BL0000            base locator
@@ -5559,7 +5572,7 @@ T0731    DS    0H
          L     15,PA0104
          BR    15
 R0051    DS    0H
-         L     12,CB0109           this block's base again
+         L     12,CB0110           this block's base again
          DROP  8
          L     15,SV0051           what the cell held before
          ST    15,X0105
@@ -5571,7 +5584,7 @@ T0732    DS    0H
          MVI   0(1),C' '
          MVC   1(120,1),0(1)       propagate across the item
          DROP  8
-L0218    DS    0H
+L0217    DS    0H
 * end of a PERFORM range: return through its cell
          L     15,X0107
          BR    15
@@ -5579,8 +5592,8 @@ F0107    DS    0H                  fall-through when not performed
 * CONNECTC.
 P0108    DS    0H
          BALR  12,0                this paragraph's code base
-B0110    EQU   *
-         USING B0110,12
+B0111    EQU   *
+         USING B0111,12
 T0733    DS    0H
 * MOVE SPACES -> PRINTLINE
          L     8,BL0000            base locator
@@ -5610,8 +5623,8 @@ T0737    DS    0H
 * CONNECTD.
 P0109    DS    0H
          BALR  12,0                this paragraph's code base
-B0111    EQU   *
-         USING B0111,12
+B0112    EQU   *
+         USING B0112,12
 T0738    DS    0H
 * IF
          L     8,BL0000            base locator
@@ -5621,7 +5634,7 @@ T0738    DS    0H
          ZAP   WK0+10(6),DWK(8)
          ZAP   WK1+15(1),K0012+15(1)  literal
          CP    WK0+10(6),WK1+15(1)  numeric compare
-         BNH   L0221
+         BNH   L0220
 T0739    DS    0H
 * PERFORM CHECK-Q
          L     14,X0107            what the exit cell holds
@@ -5631,11 +5644,11 @@ T0739    DS    0H
          L     15,PA0107
          BR    15
 R0052    DS    0H
-         L     12,CB0111           this block's base again
+         L     12,CB0112           this block's base again
          DROP  8
          L     15,SV0052           what the cell held before
          ST    15,X0107
-L0221    DS    0H
+L0220    DS    0H
 T0740    DS    0H
 * ADD 1 -> Q
          L     8,BL0000            base locator
@@ -5654,8 +5667,8 @@ T0741    DS    0H
 * PRINTXREFEXIT.
 P0110    DS    0H
          BALR  12,0                this paragraph's code base
-B0112    EQU   *
-         USING B0112,12
+B0113    EQU   *
+         USING B0113,12
 T0742    DS    0H
 * EXIT
 * end of a PERFORM range: return through its cell
@@ -5665,8 +5678,8 @@ F0110    DS    0H                  fall-through when not performed
 * WRAPUP.
 P0111    DS    0H
          BALR  12,0                this paragraph's code base
-B0113    EQU   *
-         USING B0113,12
+B0114    EQU   *
+         USING B0114,12
 T0743    DS    0H
 * PERFORM CHECK-Q
          L     14,X0107            what the exit cell holds
@@ -5676,7 +5689,7 @@ T0743    DS    0H
          L     15,PA0107
          BR    15
 R0053    DS    0H
-         L     12,CB0113           this block's base again
+         L     12,CB0114           this block's base again
          L     15,SV0053           what the cell held before
          ST    15,X0107
 T0744    DS    0H
@@ -5690,7 +5703,7 @@ T0746    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          CLC   D0064(1),S0007      alphanumeric compare
-         BNE   L0222
+         BNE   L0221
 T0747    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(25),S0226
@@ -5698,7 +5711,7 @@ T0747    DS    0H
          L     15,VDISP
          BALR  14,15
          DROP  8
-L0222    DS    0H
+L0221    DS    0H
 T0748    DS    0H
 * STOP RUN
          L     15,VTERM            close anything the runtime opened
@@ -5711,13 +5724,13 @@ T0748    DS    0H
 * PROCESS-COPY.
 P0112    DS    0H
          BALR  12,0                this paragraph's code base
-B0114    EQU   *
-         USING B0114,12
+B0115    EQU   *
+         USING B0115,12
 * ZZ000-INITIATE.
 P0113    DS    0H
          BALR  12,0                this paragraph's code base
-B0115    EQU   *
-         USING B0115,12
+B0116    EQU   *
+         USING B0116,12
 T0749    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(23),S0227
@@ -5733,7 +5746,7 @@ T0750    DS    0H
          L     15,PA0114
          BR    15
 R0054    DS    0H
-         L     12,CB0115           this block's base again
+         L     12,CB0116           this block's base again
          L     15,SV0054           what the cell held before
          ST    15,X0114
 T0751    DS    0H
@@ -5745,7 +5758,7 @@ T0751    DS    0H
          L     15,PA0115
          BR    15
 R0055    DS    0H
-         L     12,CB0115           this block's base again
+         L     12,CB0116           this block's base again
          L     15,SV0055           what the cell held before
          ST    15,X0115
 T0752    DS    0H
@@ -5757,7 +5770,7 @@ T0752    DS    0H
          L     15,PA0116
          BR    15
 R0056    DS    0H
-         L     12,CB0115           this block's base again
+         L     12,CB0116           this block's base again
          L     15,SV0056           what the cell held before
          ST    15,X0116
 T0753    DS    0H
@@ -5769,7 +5782,7 @@ T0753    DS    0H
          L     15,PA0118
          BR    15
 R0057    DS    0H
-         L     12,CB0115           this block's base again
+         L     12,CB0116           this block's base again
          L     15,SV0057           what the cell held before
          ST    15,X0118
 T0754    DS    0H
@@ -5781,8 +5794,8 @@ T0754    DS    0H
 * ZZ100-OPEN-PDS.
 P0114    DS    0H
          BALR  12,0                this paragraph's code base
-B0116    EQU   *
-         USING B0116,12
+B0117    EQU   *
+         USING B0117,12
 T0755    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(30),S0229
@@ -5807,7 +5820,7 @@ T0758    DS    0H
          L     15,PA0119
          BR    15
 R0058    DS    0H
-         L     12,CB0116           this block's base again
+         L     12,CB0117           this block's base again
          DROP  8
          L     15,SV0058           what the cell held before
          ST    15,X0119
@@ -5820,7 +5833,7 @@ T0759    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0010+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BNE   L0223
+         BNE   L0222
 T0760    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(21),S0231
@@ -5828,7 +5841,7 @@ T0760    DS    0H
          L     15,VDISP
          BALR  14,15
          DROP  8
-L0223    DS    0H
+L0222    DS    0H
 T0761    DS    0H
 * IF
          L     8,BL0000            base locator
@@ -5838,7 +5851,7 @@ T0761    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BNE   L0224
+         BNE   L0223
 T0762    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(18),S0232
@@ -5846,7 +5859,7 @@ T0762    DS    0H
          L     15,VDISP
          BALR  14,15
          DROP  8
-L0224    DS    0H
+L0223    DS    0H
 T0763    DS    0H
 * IF
          L     8,BL0000            base locator
@@ -5856,7 +5869,7 @@ T0763    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0005+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BNE   L0225
+         BNE   L0224
 T0764    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(40),S0233
@@ -5870,7 +5883,7 @@ T0765    DS    0H
          LH    15,D0260            RETURN-CODE -> the step's condition
          SVC   3                   EXIT: the run unit ends
          DROP  8
-L0225    DS    0H
+L0224    DS    0H
 * end of a PERFORM range: return through its cell
          L     15,X0114
          BR    15
@@ -5878,8 +5891,8 @@ F0114    DS    0H                  fall-through when not performed
 * ZZ200-LOCATE-MEMBER-1.
 P0115    DS    0H
          BALR  12,0                this paragraph's code base
-B0117    EQU   *
-         USING B0117,12
+B0118    EQU   *
+         USING B0118,12
 T0766    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(33),S0234
@@ -5904,7 +5917,7 @@ T0769    DS    0H
          L     15,PA0119
          BR    15
 R0059    DS    0H
-         L     12,CB0117           this block's base again
+         L     12,CB0118           this block's base again
          DROP  8
          L     15,SV0059           what the cell held before
          ST    15,X0119
@@ -5917,7 +5930,7 @@ T0770    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0010+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BNE   L0226
+         BNE   L0225
 T0771    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(19),S0236
@@ -5925,7 +5938,7 @@ T0771    DS    0H
          L     15,VDISP
          BALR  14,15
          DROP  8
-L0226    DS    0H
+L0225    DS    0H
 T0772    DS    0H
 * IF
          L     8,BL0000            base locator
@@ -5935,7 +5948,7 @@ T0772    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BNE   L0227
+         BNE   L0226
 T0773    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(23),S0237
@@ -5943,7 +5956,7 @@ T0773    DS    0H
          L     15,VDISP
          BALR  14,15
          DROP  8
-L0227    DS    0H
+L0226    DS    0H
 T0774    DS    0H
 * IF
          L     8,BL0000            base locator
@@ -5953,7 +5966,7 @@ T0774    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0005+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BNE   L0228
+         BNE   L0227
 T0775    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(42),S0238
@@ -5967,7 +5980,7 @@ T0776    DS    0H
          LH    15,D0260            RETURN-CODE -> the step's condition
          SVC   3                   EXIT: the run unit ends
          DROP  8
-L0228    DS    0H
+L0227    DS    0H
 * end of a PERFORM range: return through its cell
          L     15,X0115
          BR    15
@@ -5975,8 +5988,8 @@ F0115    DS    0H                  fall-through when not performed
 * ZZ400-READ-MEMBER.
 P0116    DS    0H
          BALR  12,0                this paragraph's code base
-B0118    EQU   *
-         USING B0118,12
+B0119    EQU   *
+         USING B0119,12
 T0777    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(31),S0239
@@ -5991,7 +6004,7 @@ T0778    DS    0H
          ST    2,D0242
 T0779    DS    0H
 * PERFORM ZZ410-READ-MEMBER
-L0437    DS    0H
+L0439    DS    0H
          DROP  8
          L     8,BL0000            base locator
          USING WSC0000,8
@@ -6000,7 +6013,7 @@ L0437    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0010+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BNE   L0438
+         BNE   L0440
          L     14,X0117            what the exit cell holds
          ST    14,SV0060           kept for the return
          LA    15,R0060            return here
@@ -6008,12 +6021,12 @@ L0437    DS    0H
          L     15,PA0117
          BR    15
 R0060    DS    0H
-         L     12,CB0118           this block's base again
+         L     12,CB0119           this block's base again
          DROP  8
          L     15,SV0060           what the cell held before
          ST    15,X0117
-         B     L0437
-L0438    DS    0H
+         B     L0439
+L0440    DS    0H
 T0780    DS    0H
 * IF
          L     8,BL0000            base locator
@@ -6023,7 +6036,7 @@ T0780    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BNE   L0229
+         BNE   L0228
 T0781    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(28),S0240
@@ -6031,7 +6044,7 @@ T0781    DS    0H
          L     15,VDISP
          BALR  14,15
          DROP  8
-L0229    DS    0H
+L0228    DS    0H
 T0782    DS    0H
 * IF
          L     8,BL0000            base locator
@@ -6041,7 +6054,7 @@ T0782    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0005+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BNE   L0230
+         BNE   L0229
 T0783    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(40),S0241
@@ -6055,7 +6068,7 @@ T0784    DS    0H
          LH    15,D0260            RETURN-CODE -> the step's condition
          SVC   3                   EXIT: the run unit ends
          DROP  8
-L0230    DS    0H
+L0229    DS    0H
 T0785    DS    0H
 * IF
          L     8,BL0000            base locator
@@ -6065,7 +6078,7 @@ T0785    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0005+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BNH   L0231
+         BNH   L0230
 T0786    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(18),S0242
@@ -6080,7 +6093,7 @@ T0787    DS    0H
          LM    0,12,20(13)         caller's R0-R12; R15 keeps the code
          BR    14                  return to caller
          DROP  8
-L0231    DS    0H
+L0230    DS    0H
 * end of a PERFORM range: return through its cell
          L     15,X0116
          BR    15
@@ -6088,8 +6101,8 @@ F0116    DS    0H                  fall-through when not performed
 * ZZ410-READ-MEMBER.
 P0117    DS    0H
          BALR  12,0                this paragraph's code base
-B0119    EQU   *
-         USING B0119,12
+B0120    EQU   *
+         USING B0120,12
 T0788    DS    0H
 * PERFORM ZZ900-CALL-NCZ93205
          L     14,X0119            what the exit cell holds
@@ -6099,7 +6112,7 @@ T0788    DS    0H
          L     15,PA0119
          BR    15
 R0061    DS    0H
-         L     12,CB0119           this block's base again
+         L     12,CB0120           this block's base again
          L     15,SV0061           what the cell held before
          ST    15,X0119
 T0789    DS    0H
@@ -6111,7 +6124,7 @@ T0789    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0010+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BNE   L0232
+         BNE   L0231
 T0790    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(8),S0243
@@ -6120,7 +6133,7 @@ T0790    DS    0H
          L     15,VDISP
          BALR  14,15
          DROP  8
-L0232    DS    0H
+L0231    DS    0H
 * end of a PERFORM range: return through its cell
          L     15,X0117
          BR    15
@@ -6128,8 +6141,8 @@ F0117    DS    0H                  fall-through when not performed
 * ZZ500-CLOSE-PDS.
 P0118    DS    0H
          BALR  12,0                this paragraph's code base
-B0120    EQU   *
-         USING B0120,12
+B0121    EQU   *
+         USING B0121,12
 T0791    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(16),S0244
@@ -6151,7 +6164,7 @@ T0793    DS    0H
          L     15,PA0119
          BR    15
 R0062    DS    0H
-         L     12,CB0120           this block's base again
+         L     12,CB0121           this block's base again
          DROP  8
          L     15,SV0062           what the cell held before
          ST    15,X0119
@@ -6164,7 +6177,7 @@ T0794    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0006+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BNE   L0233
+         BNE   L0232
 T0795    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(19),S0245
@@ -6172,7 +6185,7 @@ T0795    DS    0H
          L     15,VDISP
          BALR  14,15
          DROP  8
-L0233    DS    0H
+L0232    DS    0H
 T0796    DS    0H
 * IF
          L     8,BL0000            base locator
@@ -6182,7 +6195,7 @@ T0796    DS    0H
          ZAP   WK0+13(3),DWK(8)
          ZAP   WK1+15(1),K0005+15(1)  literal
          CP    WK0+13(3),WK1+15(1)  numeric compare
-         BNE   L0234
+         BNE   L0233
 T0797    DS    0H
 * DISPLAY
          MVC   DSPBUF+0(41),S0246
@@ -6196,7 +6209,7 @@ T0798    DS    0H
          LH    15,D0260            RETURN-CODE -> the step's condition
          SVC   3                   EXIT: the run unit ends
          DROP  8
-L0234    DS    0H
+L0233    DS    0H
 * end of a PERFORM range: return through its cell
          L     15,X0118
          BR    15
@@ -6204,23 +6217,23 @@ F0118    DS    0H                  fall-through when not performed
 * ZZ900-CALL-NCZ93205.
 P0119    DS    0H
          BALR  12,0                this paragraph's code base
-B0121    EQU   *
-         USING B0121,12
+B0122    EQU   *
+         USING B0122,12
 T0799    DS    0H
 * CALL 'NCZ93205'
          L     8,BL0000            base locator
          USING WSC0000,8
          LA    0,D0242             WS-PDS-REQUEST
-         ST    0,PL1138+0
+         ST    0,PL1137+0
          LA    0,D0247             WS-PDS-MEMBER
-         ST    0,PL1138+4
+         ST    0,PL1137+4
          LA    0,D0248             WS-PDS-RECORD
-         ST    0,PL1138+8
+         ST    0,PL1137+8
          LA    0,D0252             WS-PDS-DDNAME
-         ST    0,PL1138+12
-         OI    PL1138+12,X'80'     high bit marks the last argument
-         LA    1,PL1138            R1 -> parameter list
-         L     15,VC1138
+         ST    0,PL1137+12
+         OI    PL1137+12,X'80'     high bit marks the last argument
+         LA    1,PL1137            R1 -> parameter list
+         L     15,VC1137
          BALR  14,15               static call, resolved by the linkage
          STH   15,D0260            the callee's return code -> RETURN-C
 * end of a PERFORM range: return through its cell
@@ -6393,6 +6406,8 @@ SRT0951L DC    AL2(24)             sort parameter list: its length
 SRT0951E DC    A(SRT0951S,SRT0951F,SRT0951R,SRT0951Q)  SORT and RECORD,
          DC    A(SRTE15,SRTE35)    the exits
 SRT0951P DC    X'80',AL3(SRT0951L)  R1 -> this
+SRT0951I DC    A(L0190)            the input part
+SX0404   DC    A(L0404)            past the parts of a SORT or MERGE
 PWK1     DS    PL16
 PWK2     DS    PL16
 EDSRC    DS    PL16                ED source, sized to the selectors
@@ -6718,8 +6733,8 @@ S0246    DC    CL41'CLOSE FAILED (RC=8); EXECUTION TERMINATED'
 * base locator cells, one per 4096 bytes of COBWS
 BL0000   DC    A(WSC0000)
 * CALL parameter lists and entry points
-PL1138   DS    4F
-VC1138   DC    V(NCZ93205)
+PL1137   DS    4F
+VC1137   DC    V(NCZ93205)
 * one cell per LINKAGE 01, filled in from the parameter list
 PBL0000  DC    A(0)                EXEC-PARAMETER
 DSPBUF   DS    CL121               DISPLAY line
@@ -6907,6 +6922,7 @@ CB0118   DC    A(B0118)            a code block's base
 CB0119   DC    A(B0119)            a code block's base
 CB0120   DC    A(B0120)            a code block's base
 CB0121   DC    A(B0121)            a code block's base
+CB0122   DC    A(B0122)            a code block's base
 PA0004   DC    A(P0004)            EXAMINELOOP3
 PA0005   DC    A(P0005)            INC-COBOLREFNO
 PA0006   DC    A(P0006)            READLOOP2

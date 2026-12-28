@@ -1247,6 +1247,7 @@ typedef struct {
     int  had_invalid;       /* the statement carried INVALID KEY itself */
     int  ins_first, ins_n;  /* ST_INSPECT: its slice of the operation table */
     int  line;              /* the source line, for the program-check table */
+    int  blk;               /* 1: a code block may begin before it; 2: one begins after this label */
     int  lab3;              /* ST_SEARCH: the end label */
     struct Cond *cond2;     /* ST_SEARCH: the same operands compared with < */
     Node *dsub, *ssub;      /* subscripts on dst and src */
@@ -1324,7 +1325,7 @@ typedef struct {
     int  sort;         /* an SD: records go to and from the sort, never a DCB */
 } File;
 
-#define MAXFILE 16
+#define MAXFILE 64
 static File files[MAXFILE];
 static int nfile;
 /* RECORD KEY and NOMINAL KEY name items declared later, so hold the names and
@@ -1738,7 +1739,7 @@ static int use_sort;
 #define MAXMERGE 16
 #define MAXMRGIN 16
 typedef struct {
-    int sd, n, f[MAXMRGIN], lab_rd[MAXMRGIN], lab_step, sti;
+    int sd, n, f[MAXMRGIN], lab_rd[MAXMRGIN], lab_step, lab_go, sti;
     const char *osect, *othru;      /* OUTPUT PROCEDURE, for the RELEASE check */
 } Merge;
 static Merge merges[MAXMERGE];
@@ -5347,9 +5348,10 @@ static void eat_period(void);
  * RETURN and WRITE, and CLOSE -- so every file organisation and record format
  * the compiler reads or writes works for them too.
  *
- * The statement becomes: ST_SORT (the LINK, then a branch past the rest);
- * the input part at lab1 ending in ST_SRTEND 15; the output part at lab2
- * ending in ST_SRTEND 35; and lab3, where the program continues. */
+ * The statement becomes: ST_SORT (the LINK); the input part at lab1 ending in
+ * ST_SRTEND 15; the output part at lab2 ending in ST_SRTEND 35. The parts are
+ * reached only through the exits, by address, so statement_order puts them
+ * after the sentence, where they can take as many code blocks as they need. */
 static void sort_perform(void)
 {
     /* INPUT/OUTPUT PROCEDURE IS section [THRU section]: a PERFORM of it. */
@@ -5368,7 +5370,7 @@ static void sort_using(int sd, int f)
     if (uf->sort) die("SORT ... USING names a sort file");
     if (uf->rec_sym < 0) die("SORT ... USING: the file has no record description");
     uf->opened_input = 1;
-    Stmt *o = new_stmt(ST_OPEN); o->dst = f; o->src = 1;
+    Stmt *o = new_stmt(ST_OPEN); o->dst = f; o->src = 1; o->blk = 1;
     int ltop = ++nlabel, ldone = ++nlabel;
     new_stmt(ST_LABEL)->dst = ltop;
     Stmt *r = new_stmt(ST_READ);
@@ -5388,7 +5390,7 @@ static void sort_giving(int sd, int f)
     if (gf->sort) die("SORT ... GIVING names a sort file");
     if (gf->rec_sym < 0) die("SORT ... GIVING: the file has no record description");
     gf->opened_output = 1; gf->has_write = 1;
-    Stmt *o = new_stmt(ST_OPEN); o->dst = f; o->src = 2;
+    Stmt *o = new_stmt(ST_OPEN); o->dst = f; o->src = 2; o->blk = 1;
     int ltop = ++nlabel, ldone = ++nlabel;
     new_stmt(ST_LABEL)->dst = ltop;
     Stmt *r = new_stmt(ST_RETURN);
@@ -5463,9 +5465,9 @@ static void parse_sort(void)
     parse_sort_keys(sd, sti, "SORT");
     if (is("WITH") || is("DUPLICATES")) die("WITH DUPLICATES IN ORDER is COBOL-85, not COBOL-74");
     if (is("COLLATING")) die("SORT ... COLLATING SEQUENCE is not implemented yet");
-    int lin = ++nlabel, lout = ++nlabel, lend = ++nlabel;
-    stmts[sti]->lab1 = lin; stmts[sti]->lab2 = lout; stmts[sti]->lab3 = lend;
-    new_stmt(ST_LABEL)->dst = lin;
+    int lin = ++nlabel, lout = ++nlabel;
+    stmts[sti]->lab1 = lin; stmts[sti]->lab2 = lout;
+    { Stmt *l = new_stmt(ST_LABEL); l->dst = lin; l->blk = 2; }
     if (is("INPUT")) { next(); expect("PROCEDURE"); sort_perform(); }
     else if (is("USING")) {
         next();
@@ -5492,15 +5494,16 @@ static void parse_sort(void)
             die("SORT ... GIVING takes one file in COBOL-74");
     } else die("SORT wants OUTPUT PROCEDURE or GIVING");
     new_stmt(ST_SRTEND)->src = 35;
-    new_stmt(ST_LABEL)->dst = lend;
+    stmts[sti]->lab3 = nstmt;       /* the parts end here */
     eat_period();
 }
 
 /* MERGE sd ON ASCENDING/DESCENDING KEY ... USING f1 f2 ... {OUTPUT PROCEDURE
- * | GIVING f}. The statement becomes: ST_MERGE 0 (the setup); an OPEN of each
+ * | GIVING f}. The statement becomes: ST_MERGE 6, a call of all the rest, which
+ * statement_order puts after the sentence: ST_MERGE 0 (the setup); an OPEN of each
  * USING file and a first READ of each through ST_MERGE 1; the output part,
- * a PERFORM or the GIVING loop; a CLOSE of each file and ST_MERGE 5; then,
- * branched around: each file's READ block, entered with a return address in
+ * a PERFORM or the GIVING loop; a CLOSE of each file and ST_MERGE 5, back to
+ * the program; then each file's READ block, entered with a return address in
  * MRGRET (its AT END marks the file done, ST_MERGE 3; both ends return
  * through ST_MERGE 2), and the step routine, ST_MERGE 4, which RETURN calls
  * through MRGNXT while the merge runs. */
@@ -5516,6 +5519,8 @@ static void parse_merge(void)
     Merge *mg = &merges[nmerge];
     memset(mg, 0, sizeof *mg);
     mg->sd = sd;
+    Stmt *call = new_stmt(ST_MERGE); call->dst = nmerge; call->imm = 6;
+    int calli = call->ix;
     Stmt *st = new_stmt(ST_MERGE);
     st->dst = nmerge; st->imm = 0; st->src = sd;
     int sti = st->ix;
@@ -5548,15 +5553,14 @@ static void parse_merge(void)
         next();
     }
     if (mg->n < 2) die("MERGE ... USING needs at least two files");
-    int lend = ++nlabel;
     mg->lab_step = ++nlabel;
     for (int i = 0; i < mg->n; i++) mg->lab_rd[i] = ++nlabel;
     for (int i = 0; i < mg->n; i++) {
         files[mg->f[i]].opened_input = 1;
-        Stmt *o = new_stmt(ST_OPEN); o->dst = mg->f[i]; o->src = 1;
+        Stmt *o = new_stmt(ST_OPEN); o->dst = mg->f[i]; o->src = 1; o->blk = 1;
     }
     for (int i = 0; i < mg->n; i++) {
-        Stmt *c = new_stmt(ST_MERGE); c->dst = nmerge; c->imm = 1; c->src = i; c->lab1 = ++nlabel;
+        Stmt *c = new_stmt(ST_MERGE); c->dst = nmerge; c->imm = 1; c->src = i; c->lab1 = ++nlabel; c->blk = 1;
     }
     if (is("OUTPUT")) {
         next(); expect("PROCEDURE");
@@ -5572,11 +5576,10 @@ static void parse_merge(void)
         if (!is(".") && !starts_statement() && file_index(tok.text) >= 0)
             die("MERGE ... GIVING takes one file in COBOL-74");
     } else die("MERGE wants OUTPUT PROCEDURE or GIVING");
-    for (int i = 0; i < mg->n; i++) new_stmt(ST_CLOSE)->dst = mg->f[i];
+    for (int i = 0; i < mg->n; i++) { Stmt *c = new_stmt(ST_CLOSE); c->dst = mg->f[i]; c->blk = 1; }
     { Stmt *e = new_stmt(ST_MERGE); e->dst = nmerge; e->imm = 5; }
-    new_stmt(ST_BRANCH)->dst = lend;
     for (int i = 0; i < mg->n; i++) {
-        new_stmt(ST_LABEL)->dst = mg->lab_rd[i];
+        { Stmt *l = new_stmt(ST_LABEL); l->dst = mg->lab_rd[i]; l->blk = 2; }
         Stmt *r = new_stmt(ST_READ);
         r->dst = mg->f[i]; r->lab1 = ++nlabel; r->lab2 = ++nlabel; r->had_atend = 1;
         Stmt *d = new_stmt(ST_MERGE); d->dst = nmerge; d->imm = 3; d->src = i;
@@ -5585,7 +5588,7 @@ static void parse_merge(void)
         Stmt *b2 = new_stmt(ST_MERGE); b2->dst = nmerge; b2->imm = 2;
     }
     { Stmt *s4 = new_stmt(ST_MERGE); s4->dst = nmerge; s4->imm = 4; }
-    new_stmt(ST_LABEL)->dst = lend;
+    stmts[calli]->lab3 = nstmt;     /* the rest ends here */
     nmerge++;
     eat_period();
 }
@@ -13270,6 +13273,35 @@ static void gen_stop_run(int has_display, int goback)
  * keeps its cells in the constants region: beside the code they could take
  * it past the 4K it otherwise fits. */
 #define LOCAL_ROOM 512
+/* The order the statements are written in: as parsed, but for the parts of a
+ * SORT or MERGE. They go after the sentence the statement is in, branched
+ * around (ORD_AROUND ... ORD_PAST), so that neither the statement nor an IF it
+ * is nested in has to reach across them. */
+#define ORD_AROUND (-1)
+#define ORD_PAST   (-2)
+static int *statement_order(int *count)
+{
+    int *o = malloc(((size_t)nstmt * 3 + 1) * sizeof *o), n = 0;
+    int *late = malloc(((size_t)nstmt + 1) * sizeof *late), nlate = 0;
+    if (!o || !late) limit("not enough storage for the statements");
+    for (int i = 0; i <= nstmt; i++) {
+        if (nlate && (i == nstmt || stmts[i]->new_sentence || stmts[i]->op == ST_PARA)) {
+            o[n++] = ORD_AROUND;
+            for (int k = 0; k < nlate; k++) o[n++] = late[k];
+            o[n++] = ORD_PAST;
+            nlate = 0;
+        }
+        if (i == nstmt) break;
+        o[n++] = i;
+        const Stmt *st = stmts[i];
+        if (st->op == ST_SORT || (st->op == ST_MERGE && st->imm == 6))
+            while (i + 1 < st->lab3) late[nlate++] = ++i;
+    }
+    free(late);
+    *count = n;
+    return o;
+}
+
 static long sentence_cells(int i, int calls)
 {
     long n = 0;
@@ -13462,9 +13494,36 @@ static void generate(void)
         asm_comment(" branch around the declaratives");
         branch_para(decl_end_para, "");
     }
-    for (int i = 0; i < nstmt; i++) {
+    int norder, around = 0;
+    int *order = statement_order(&norder);
+    for (int oi = 0; oi < norder; oi++) {
+        int i = order[oi];
+        if (i == ORD_AROUND) {
+            char cell[16], lab[16];
+            around = ++genlabel;
+            snprintf(cell, sizeof cell, "SX%04d", around);
+            snprintf(lab, sizeof lab, "A(L%04d)", around);
+            pend(cell, "DC", lab, "past the parts of a SORT or MERGE");
+            snprintf(b, sizeof b, "15,%s", cell);
+            asm_line("", "L", b, "past the parts of the SORT or MERGE");
+            asm_line("", "BR", "15", "");
+            reset_bases();
+            continue;
+        }
+        if (i == ORD_PAST) {
+            char lab[16];
+            snprintf(lab, sizeof lab, "L%04d", around);
+            asm_line(lab, "DS", "0H", "");
+            start_block("the program goes on after a SORT or MERGE");
+            reset_bases();
+            continue;
+        }
         Stmt *st = stmts[i];
         if (st->line > 0) gen_line = st->line;
+        if (st->blk == 1 && est_pc - blk_start > 1200) {
+            start_block("a new code block: a SORT or MERGE");
+            reset_bases();
+        }
         /* A block that has grown long ends at the next sentence: nothing
          * branches within a paragraph across a period, so the new block is
          * only ever fallen into. */
@@ -13476,18 +13535,6 @@ static void generate(void)
         if (st->new_sentence && st->op != ST_PARA
             && est_pc - blk_start > (local_now || call_now ? 2048 - LOCAL_ROOM : 2048))
             start_block("a new code block: the paragraph is long");
-        else if (st->new_sentence && st->op != ST_PARA && est_pc - blk_start > 256) {
-            /* SORT and MERGE expand to a great deal of code -- a MERGE's
-             * USING files are opened, read and compared inline -- so a
-             * sentence holding one starts a block of its own rather than
-             * meet the 4K limit after a few ordinary sentences. */
-            int big = 0;
-            for (int k = i; k < nstmt && !big; k++) {
-                if (k > i && (stmts[k]->new_sentence || stmts[k]->op == ST_PARA)) break;
-                if (stmts[k]->op == ST_SORT || stmts[k]->op == ST_MERGE) big = 1;
-            }
-            if (big) start_block("a new code block: a SORT or MERGE");
-        }
         /* A sentence is never split, so one longer than the room a block
          * has left would run past what its base reaches -- an IF with a
          * hundred statements in its arms after a long stretch of code. The
@@ -13605,6 +13652,7 @@ static void generate(void)
             reset_bases();
             char l[16]; snprintf(l, sizeof l, "L%04d", st->dst);
             asm_line(l, "DS", "0H", "");
+            if (st->blk == 2) start_block("reached by its address");
             break;
         }
         case ST_BRANCH: {
@@ -14520,15 +14568,17 @@ static void generate(void)
             snprintf(b, sizeof b, "X'80',AL3(%sL)", sl);
             snprintf(lb, sizeof lb, "%sP", sl);
             pend(lb, "DC", b, "R1 -> this");
+            snprintf(b, sizeof b, "A(L%04d)", st->lab1);
+            snprintf(lb, sizeof lb, "%sI", sl);
+            pend(lb, "DC", b, "the input part");
 
             if (use_merge) {
                 asm_line("", "MVC", "MRGSV2(4),MRGNXT", "no MERGE while the sort runs");
                 asm_line("", "XC", "MRGNXT(4),MRGNXT", "");
             }
             asm_line("", "STM", "2,12,SRTBAS", "the registers the exits resume with");
-            asm_line("", "ST", "12,SRTR12", "and the code block, with each resume point");
-            snprintf(b, sizeof b, "15,L%04d", st->lab1);
-            asm_line("", "LA", b, "");
+            snprintf(b, sizeof b, "15,%sI", sl);
+            asm_line("", "L", b, "");
             asm_line("", "ST", "15,SRTRES", "E15 starts the input part");
             asm_line("", "MVI", "SRTHAVE,0", "");
             if (sortsize_sym >= 0) {
@@ -14570,8 +14620,6 @@ static void generate(void)
                 field_ref_m(rs, NULL, FR_RX, 2, 6, fr, sizeof fr);
                 snprintf(b, sizeof b, "15,%s", fr); asm_line("", "STH", b, "SORT-RETURN");
             }
-            snprintf(b, sizeof b, "L%04d", st->lab3);
-            asm_line("", "B", b, "past the input and output parts");
             reset_bases();
             break;
         }
@@ -14611,7 +14659,6 @@ static void generate(void)
                 asm_line("", "LTR", "15,15", "");
                 asm_line("", "BZ", lsort, "no: the sort's record");
                 asm_line("", "ST", "12,MRGRSV", "");
-                asm_line("", "L", "12,MRGR12", "the MERGE's code block");
                 asm_line("", "BALR", "14,15", "its next record");
                 asm_line("", "L", "12,MRGRSV", "");
                 asm_line("", "L", "1,SRTREC", "");
@@ -14657,7 +14704,26 @@ static void generate(void)
                 snprintf(b, sizeof b, "15,L%04d", st->dst); asm_line("", "LA", b, "");
                 asm_line("", "ST", "15,SRTRES", "E35 starts the output part");
                 asm_line("", "ST", "12,SRTR12", "");
-            } else asm_comment(" end of the SORT's output: E35 says no more");
+            } else {
+                /* The output procedure may end before the sort does, and that
+                 * is the end of the sort (VII-17, rule 8). OS Sort/Merge asked
+                 * to stop there counts its records and abends U0047, so the
+                 * rest are taken, and dropped. */
+                char ltop[16], lend[16];
+                snprintf(ltop, sizeof ltop, "L%04d", ++genlabel);
+                snprintf(lend, sizeof lend, "L%04d", ++genlabel);
+                asm_comment(" end of the SORT's output: any records left are dropped");
+                asm_line(ltop, "DS", "0H", "");
+                asm_line("", "L", "1,SRTREC", "");
+                asm_line("", "LTR", "1,1", "");
+                asm_line("", "BZ", lend, "the sort has no more");
+                snprintf(b, sizeof b, "15,%s", ltop); asm_line("", "LA", b, "");
+                asm_line("", "ST", "15,SRTRES", "");
+                asm_line("", "ST", "12,SRTR12", "");
+                asm_line("", "LA", "15,4", "E35: taken; the next one");
+                asm_line("", "B", "SRTYLD", "");
+                asm_line(lend, "DS", "0H", "E35 says no more");
+            }
             asm_line("", "LA", "15,8", "");
             asm_line("", "B", "SRTYLD", "");
             reset_bases();
@@ -14671,19 +14737,36 @@ static void generate(void)
             snprintf(ma, sizeof ma, "MRGA%03d", st->dst);
             snprintf(mt, sizeof mt, "MRGT%03d", st->dst);
             switch (st->imm) {
+            case 6:
+                /* All of it is after the sentence: there and back. */
+                snprintf(b, sizeof b, " MERGE %s", sf->name);
+                asm_comment(b);
+                snprintf(l, sizeof l, "MRGE%03d", st->dst);
+                snprintf(b, sizeof b, "A(L%04d)", mg->lab_go = ++genlabel);
+                pend(l, "DC", b, "the MERGE");
+                snprintf(b, sizeof b, "15,%s", l); asm_line("", "L", b, "");
+                asm_line("", "BALR", "14,15", "");
+                reload_block();
+                reset_bases();
+                break;
             case 0: {
                 /* The setup: the cells of this MERGE, no file at end yet, the
                  * address of each file's record area, and the step routine
                  * as what RETURN calls. */
-                snprintf(b, sizeof b, " MERGE %s", sf->name);
+                snprintf(b, sizeof b, " the parts of MERGE %s", sf->name);
                 asm_comment(b);
+                snprintf(l, sizeof l, "L%04d", mg->lab_go); asm_line(l, "DS", "0H", "");
+                start_block("reached by its address");
+                reset_bases();
+                snprintf(l, sizeof l, "MRGB%03d", st->dst);
+                pend(l, "DS", "F", "where the MERGE goes back to");
+                snprintf(b, sizeof b, "14,%s", l); asm_line("", "ST", b, "");
                 pend(mf, "DS", "XL16", "MERGE: which USING files are at end");
                 pend(ma, "DS", "16F", "each file's record area");
-                { char t[256]; int n = snprintf(t, sizeof t, "A(");
-                  for (int i = 0; i < mg->n; i++)
-                      n += snprintf(t + n, sizeof t - n, "%sL%04d", i ? "," : "", mg->lab_rd[i]);
-                  snprintf(t + n, sizeof t - n, ")");
-                  pend(mt, "DC", t, "each file's READ"); }
+                for (int i = 0; i < mg->n; i++) {
+                    snprintf(b, sizeof b, "A(L%04d)", mg->lab_rd[i]);
+                    pend(i ? "" : mt, "DC", b, i ? "" : "each file's READ");
+                }
                 snprintf(b, sizeof b, "%s(16),%s", mf, mf);
                 asm_line("", "XC", b, "no file at end");
                 for (int i = 0; i < mg->n; i++) {
@@ -14693,8 +14776,10 @@ static void generate(void)
                     snprintf(b, sizeof b, "1,%s+%d", ma, 4 * i); asm_line("", "ST", b, "");
                 }
                 reset_bases();
-                asm_line("", "ST", "12,MRGR12", "the step's code block");
-                snprintf(b, sizeof b, "15,L%04d", mg->lab_step); asm_line("", "LA", b, "");
+                snprintf(l, sizeof l, "MRGS%03d", st->dst);
+                snprintf(b, sizeof b, "A(L%04d)", mg->lab_step);
+                pend(l, "DC", b, "the step");
+                snprintf(b, sizeof b, "15,%s", l); asm_line("", "L", b, "");
                 asm_line("", "ST", "15,MRGNXT", "RETURN calls the step while this runs");
                 break;
             }
@@ -14702,8 +14787,10 @@ static void generate(void)
                 /* The first READ of a file: through its READ block and back. */
                 snprintf(b, sizeof b, "14,L%04d", st->lab1); asm_line("", "LA", b, "");
                 asm_line("", "ST", "14,MRGRET", "");
-                snprintf(b, sizeof b, "L%04d", mg->lab_rd[st->src]); asm_line("", "B", b, "the file's first record");
+                snprintf(b, sizeof b, "15,%s+%d", mt, 4 * st->src); asm_line("", "L", b, "");
+                asm_line("", "BR", "15", "the file's first record");
                 snprintf(l, sizeof l, "L%04d", st->lab1); asm_line(l, "DS", "0H", "");
+                reload_block();
                 reset_bases();
                 break;
             case 2:
@@ -14732,6 +14819,7 @@ static void generate(void)
                 asm_comment(b);
                 snprintf(l, sizeof l, "L%04d", mg->lab_step);
                 asm_line(l, "DS", "0H", "");
+                start_block("reached by its address");
                 reset_bases();
                 asm_line("", "ST", "14,MRGRT", "");
                 asm_line("", "SR", "4,4", "no record yet");
@@ -14770,6 +14858,7 @@ static void generate(void)
                 asm_line("", "ST", "14,MRGRET", "");
                 asm_line("", "BR", "15", "read it again");
                 asm_line(lback, "DS", "0H", "");
+                reload_block();
                 reset_bases();
                 field_ref_m(rec, NULL, FR_SS_NOLEN, rec->bytes, 6, fr, sizeof fr);
                 snprintf(b, sizeof b, "1,%s", fr); asm_line("", "LA", b, "");
@@ -14837,6 +14926,8 @@ static void generate(void)
                 const Sym *rs = syms[sortret_sym];
                 field_ref_m(rs, NULL, FR_RX, 2, 6, fr, sizeof fr);
                 snprintf(b, sizeof b, "1,%s", fr); asm_line("", "STH", b, "SORT-RETURN");
+                snprintf(b, sizeof b, "14,MRGB%03d", st->dst); asm_line("", "L", b, "");
+                asm_line("", "BR", "14", "back to the program");
                 reset_bases();
                 break;
             }
@@ -16627,6 +16718,8 @@ static void generate(void)
         }
     }
 
+    free(order);
+
     if (cur_para >= 0 && paras[cur_para].is_range_end) {
         char x[16], f[16];
         snprintf(x, sizeof x, "X%04d", cur_para); snprintf(f, sizeof f, "F%04d", cur_para);
@@ -16922,7 +17015,6 @@ static void generate(void)
         }
         if (use_merge) {
             asm_line("MRGNXT", "DS", "F", "the running MERGE's step, 0 when none");
-            asm_line("MRGR12", "DS", "F", "its code block");
             asm_line("MRGRSV", "DS", "F", "RETURN's own code block, while it calls");
             asm_line("MRGRT", "DS", "F", "where the step returns to");
             asm_line("MRGRET", "DS", "F", "where a file's READ returns to");
