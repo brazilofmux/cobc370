@@ -113,6 +113,20 @@ to the host compiler, which is what the port sweep checks.
   added the new D to R; `COMPUTE A B = A + 1`, `DIVIDE A BY B GIVING A
   REMAINDER R` and `MOVE T (I) TO I X` went wrong the same way, wherever an
   earlier receiver was also an operand or a subscript of one (II-51, II-74).
+- **A program called by name from two load modules** was loaded once for
+  each, so it had two WORKING-STORAGEs, and a CANCEL reached one of them.
+  It is now one program with one state for the whole run unit, as the
+  standard has it.
+- **COPY REPLACING works by text-words** (X-3). It took a line at a time and
+  compared pseudo-text as characters: `==A==` changed the A in BANANA, text
+  running over a line end or with a comma in it was never found, and
+  `REPLACING 1 BY 2` made 2.5 of 1.5. An operand now matches whole words,
+  over any spacing and line ends. A qualified or subscripted identifier can
+  be an operand, a literal may hold a quotation mark, and what is put in may
+  be longer than the line. A debugging line in the member takes part in the
+  matching (X-4). The CCVS library-module programs that are 1974 COBOL now
+  all compile, and all pass their own tests on MVS.
+- A name may have ten qualifiers. It was four, and the standard requires five.
 - **`SUBTRACT 1 FROM 100 GIVING X`** was refused: the item subtracted from may
   be a literal when there is a GIVING.
 - **The P positions of a PICTURE are not stored digits.** A `COMP` item was a

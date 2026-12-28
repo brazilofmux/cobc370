@@ -52,7 +52,7 @@ aggregate on the measurement in `docs/MEASUREMENTS.md`, a third on the later
 full build -- and, after the optimization pass, the CPU time of the COBOL steps
 is at IBM's (0.6s either way, at the noise floor of the step accounting).
 
-212 regression tests, all green, every one diffed against an oracle -- and
+214 regression tests, all green, every one diffed against an oracle -- and
 for the Report Writer the oracle is the 1974 text itself, hand-derived from
 its presentation-rule tables, with IBM's own compiler run on the same
 source wherever its 1968-vintage Report Writer reaches.

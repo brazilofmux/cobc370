@@ -1919,9 +1919,9 @@ ADTB     DS    CL8
 RTSAVE12 DS    18F
 *
 * COBDCAL -- CALL identifier. R1 -> A(8-byte name), A(parameter list).
-* A table of programs loaded so far: a name found there is called
-* at the entry point remembered; one not found is LOADed and
-* remembered, so each program is loaded once until CANCELled.
+* The task's own load list says what is loaded, so every program of
+* the run unit, whatever load module it is in, calls the one copy
+* of a program, until it is CANCELled. One not there is LOADed.
 * The callee's return code comes back in R15. When the caller has
 * ON OVERFLOW (byte 8 of the list is 1), the LOAD has an ERRET: a
 * program that cannot be loaded sets byte 9 and nothing is called.
@@ -1936,52 +1936,47 @@ COBDCAL  STM   14,12,12(13)
          MVI   9(7),X'00'          loaded, until shown otherwise
          L     2,0(0,1)            the name
          L     3,4(0,1)            the parameter list
-         LA    4,DCTAB
-         LA    5,16                entries
-         SR    6,6                 no hole yet
-DCA010   CLC   0(8,4),0(2)         this one?
-         BE    DCA030              already loaded
-         CLI   0(4),X'00'          an empty entry?
-         BNE   DCA020
-         LTR   6,6
-         BNZ   DCA020              keep the first hole
-         LR    6,4
-DCA020   LA    4,12(4)
-         BCT   5,DCA010
-         LTR   6,6                 a hole to remember this load?
-         BZ    DCAFULL             table full
-         LR    4,6
-         B     DCA050
-DCAFULL  CLI   8(7),X'01'          table full: load without remembering
-         BE    DCAF2
-         LOAD  EPLOC=(2)
-         B     DCAF3
-DCAF2    LOAD  EPLOC=(2),ERRET=DCAERR
-DCAF3    LR    15,0
-         B     DCA040
-DCA050   MVC   0(8,4),0(2)         remember the name
+         BAL   9,DCFIND            is it loaded?
+         B     DCA030              yes, at R15
          CLI   8(7),X'01'          ON OVERFLOW?
          BE    DCA052
          LOAD  EPLOC=(2)
          B     DCA054
-DCA052   LOAD  EPLOC=(2),ERRET=DCAER2
-DCA054   ST    0,8(0,4)            and the entry point
-DCA030   L     15,8(0,4)
-DCA040   LR    1,3                 R1 -> the callee's parameters
+DCA052   LOAD  EPLOC=(2),ERRET=DCAERR
+DCA054   LR    15,0                the entry point
+DCA030   LR    1,3                 R1 -> the callee's parameters
          BALR  14,15
          L     13,4(13)
          ST    15,16(13)           the callee's return code survives th
          LM    14,12,12(13)
          BR    14
-DCAER2   XC    0(12,4),0(4)        not loaded: forget the name
-DCAERR   MVI   9(7),X'01'          and tell the caller
+DCAERR   MVI   9(7),X'01'          not loaded: tell the caller
          L     13,4(13)
          LM    14,12,12(13)
          BR    14
+* Look for the name at R2 in the load list. Found: R15 is its entry
+* point, back to R9. Not found: back to R9+4. Uses R4 and R5.
+DCFIND   BALR  10,0                COBCANC comes here too: its own base
+         USING *,10
+         L     4,16                the CVT
+         L     4,0(0,4)
+         L     4,4(0,4)            this task's TCB
+         L     4,36(0,4)           TCBLLS: the load list
+DCF010   LA    4,0(0,4)
+         LTR   4,4
+         BZ    4(0,9)              the end: not loaded
+         L     5,4(0,4)            LLECDPT: its directory entry
+         CLC   8(8,5),0(2)         CDNAME
+         BE    DCF020
+         L     4,0(0,4)            LLECHN
+         B     DCF010
+DCF020   L     15,16(0,5)          CDENTPT
+         BR    9
+         DROP  10
 RTSAVE14 DS    18F
 *
-* COBCANC -- CANCEL. R1 -> A(8-byte name). A program in the table is
-* DELETEd and forgotten; one that is not is left alone.
+* COBCANC -- CANCEL. R1 -> A(8-byte name). A program the task has
+* loaded is DELETEd; one it has not is left alone.
 COBCANC  STM   14,12,12(13)
          BALR  12,0
          USING *,12
@@ -1990,22 +1985,16 @@ COBCANC  STM   14,12,12(13)
          ST    11,8(13)
          LR    13,11
          L     2,0(0,1)            the name
-         LA    4,DCTAB
-         LA    5,16
-CAN010   CLI   0(4),X'00'
-         BE    CANNEXT             empty: keep looking
-         CLC   0(8,4),0(2)
-         BE    CAN020
-CANNEXT  LA    4,12(4)
-         BCT   5,CAN010
-         B     CANX
+         L     10,CANFIND
+         BALR  9,10                is it loaded?
+         B     CAN020
+         B     CANX                no
 CAN020   DELETE EPLOC=(2)          release it
-         XC    0(12,4),0(4)        and forget it
 CANX     L     13,4(13)
          LM    14,12,12(13)
          SR    15,15
          BR    14
-DCTAB    DC    16XL12'00'          loaded programs: CL8 name, A(entry)
+CANFIND  DC    A(DCFIND)
 RTSAVE15 DS    18F
 *
 * COBMVL -- an alphanumeric move of any length. R1 -> A(receiver),

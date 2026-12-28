@@ -123,6 +123,26 @@ then the same in lower case, so a copybook stored as `custrec.cpy` is
 found by `COPY CUSTREC`.  `OF library` names a subdirectory of each of
 those directories.
 
+`REPLACING` changes the text as it is copied:
+
+```
+COPY member REPLACING {operand-1 BY operand-2} ... .
+```
+
+An operand is a word, a literal, an identifier with its qualifiers and
+subscripts, or pseudo-text, which is any text between `==` and `==`.
+Operand-1 matches whole words of the member, whatever the spacing and
+the line ends between them; a comma or a semicolon there counts as a
+space.  A PICTURE string is one word: `REPLACING X BY Y` leaves
+`PIC X(5)` alone but changes `PIC X`, where IKFCBL00 changes neither.
+At each word the pairs are tried in the order written, and what
+is put in is not looked at again.  Pseudo-text after `BY` may be empty,
+which takes the matched words out.
+
+Parentheses and colons are words of their own, so part of a name can be
+replaced if the member marks it: `==:TAG:== BY ==CUST==` makes
+`CUST-NAME` of `:TAG:-NAME`.
+
 ## Messages and return codes
 
 Each message names the source and the line, then says what it found.

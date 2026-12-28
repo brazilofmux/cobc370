@@ -67,12 +67,14 @@ typedef struct {
     int   line;
     int   cont;         /* this line carries a hyphen in the indicator area */
     const char *name;
-    /* COPY ... REPLACING: applied to every line of this copybook as it is
-     * read. A pseudo-text operand replaces wherever its characters occur; a
-     * word or literal operand replaces whole words only. */
-    int   nrep;
-    struct { char from[120], to[120]; int pseudo, qfrom, qto; } rep[16];
+    /* COPY ... REPLACING: the copybook with the replacing done, read from
+     * here instead of from fp. */
+    struct CopyLine *mem;
+    int   nmem, imem, last_line;
 } Src;
+
+/* A line of library text, columns 8 to 72. */
+typedef struct CopyLine { char *text; int line, cont, debug; } CopyLine;
 
 /* COPY nests: the source being read, and the sources it was copied into. The
  * copybook is found on the -I directories, then beside the program. */
@@ -86,6 +88,7 @@ static char src_dir[512];               /* a path notion; MVS has DDs instead */
 #endif
 
 static void die(const char *msg);
+static void limit(const char *msg);
 
 /* Statement text -- MOVE and DISPLAY literals, GO TO DEPENDING names, the
  * pending DC lines -- lives in one append-only pool rather than in per-slot
@@ -106,98 +109,260 @@ static const char *pool_str(const char *s, int len)
     return p;
 }
 
-/* One copybook line through its REPLACING pairs. Pseudo-text is matched as
- * characters, blanks collapsed on both sides; a word operand only between
- * separators. The line may grow past column 72 -- the scanner reads to its
- * end, and a card image is what it was before the copy, not after. */
-/* The characters of a line a word operand may not match: inside a
- * nonnumeric literal, and inside a PICTURE string, each of which is one
- * text-word of its own (#33: REPLACING X BY NEWX once rewrote PIC X(5)). */
-static void copy_protect(const char *line, unsigned char *prot)
+/* ---- COPY REPLACING (X-3) ----------------------------------------------
+ * The library text and each operand before a BY are taken as text-words, and
+ * an operand matches a run of whole text-words, whatever the spacing and the
+ * line ends between them. A separator comma or semicolon counts as a space,
+ * except to an operand that is nothing else. What a match puts in is not
+ * looked at again. */
+#define MAXREP 16
+enum { TW_WORD, TW_SEP, TW_LIT, TW_PIC };
+typedef struct {
+    char *text;             /* a literal without its quotation marks */
+    int   kind, glued;      /* glued: no space before it */
+    int   l1, c1, l2, c2;   /* from, and to just past */
+} TextWord;
+typedef struct { TextWord *w; int n, cap; } TextWords;
+typedef struct { TextWords from; const char *to; } CopyPair;
+
+static void *copy_alloc(void *p, size_t n)
 {
-    size_t n = strlen(line);
-    memset(prot, 0, n + 1);
-    char q = 0; int pic = 0;   /* pic: 1 after PIC/PICTURE, 2 inside the string */
-    for (size_t i = 0; i < n; i++) {
-        char c = line[i];
-        if (q) { prot[i] = 1; if (c == q) q = 0; continue; }
-        if (c == '\'' || c == '"') { q = c; prot[i] = 1; continue; }
-        if (pic == 2) { if (c == ' ') pic = 0; else { prot[i] = 1; continue; } }
-        if (c == ' ' || c == '.' || c == ',') continue;   /* not a word: stepping back from here looped */
-        size_t j = i; while (j < n && line[j] != ' ' && line[j] != '.' && line[j] != ',') j++;
-        size_t wl = j - i;
-        if (pic == 1) {
-            if (wl == 2 && !strncasecmp(line + i, "IS", 2)) { i = j - 1; continue; }
-            pic = 2; for (size_t k = i; k < j; k++) prot[k] = 1; i = j - 1; continue;
+    p = realloc(p, n ? n : 1);
+    if (!p) limit("not enough storage for COPY REPLACING");
+    return p;
+}
+
+static int copy_break(char c) { return !c || strchr(" ()'\":<>=", c) != NULL; }
+
+/* The text-words of n lines. */
+static void text_words(const CopyLine *ln, int n, TextWords *out)
+{
+    int l = 0, c = 0, pic = 0, glued = 0;
+    out->w = NULL; out->n = out->cap = 0;
+    while (l < n) {
+        const char *t = ln[l].text;
+        if (!t[c]) { l++; c = 0; glued = 0; continue; }
+        if (t[c] == ' ') { c++; glued = 0; continue; }
+        TextWord w; memset(&w, 0, sizeof w);
+        w.l1 = l; w.c1 = c; w.glued = glued; w.kind = TW_WORD;
+        size_t cap = 64, k = 0;
+        char *b = copy_alloc(NULL, cap);
+        char q = t[c];
+#define PUTW(ch) do { if (k + 2 > cap) b = copy_alloc(b, cap *= 2); b[k++] = (ch); } while (0)
+        if (q == '\'' || q == '"') {
+            w.kind = TW_LIT; c++;
+            for (;;) {
+                t = ln[l].text;
+                if (!t[c]) {                    /* continued, or never closed */
+                    if (l + 1 >= n || !ln[l + 1].cont) break;
+                    l++; t = ln[l].text; c = 0;
+                    while (t[c] == ' ') c++;
+                    if (t[c] == '\'' || t[c] == '"') c++;
+                    continue;
+                }
+                if (t[c] == q && t[c + 1] == q) { PUTW(q); c += 2; continue; }
+                if (t[c] == q) { c++; break; }
+                PUTW(t[c]); c++;
+            }
+        } else if ((q == ',' || q == ';') && (t[c + 1] == ' ' || !t[c + 1])) {
+            w.kind = TW_SEP; PUTW(q); c++;
+        } else if (pic == 1 && strncasecmp(t + c, "IS ", 3)) {
+            /* A PICTURE character-string is one, parentheses and all. */
+            w.kind = TW_PIC;
+            while (t[c] && t[c] != ' ' && !(strchr(".,;", t[c]) && (t[c + 1] == ' ' || !t[c + 1]))) { PUTW(t[c]); c++; }
+            if (!k) { PUTW(t[c]); c++; w.kind = TW_WORD; }
+            pic = 0;
+        } else if (strchr("():<>=.,;", q)) {
+            PUTW(q); c++;
+            if (q == '.' && isdigit((unsigned char)t[c]))
+                while (isalnum((unsigned char)t[c]) || t[c] == '-') { PUTW(t[c]); c++; }
+        } else {
+            for (;;) {
+                t = ln[l].text;
+                if (!t[c] && l + 1 < n && ln[l + 1].cont) {     /* the word goes on */
+                    l++; c = 0;
+                    while (ln[l].text[c] == ' ') c++;
+                    continue;
+                }
+                if (copy_break(t[c])) break;
+                if (strchr(".,;", t[c]) && !(k && isdigit((unsigned char)b[k - 1]) && isdigit((unsigned char)t[c + 1]))) break;
+                PUTW(t[c]); c++;
+            }
         }
-        if ((wl == 3 && !strncasecmp(line + i, "PIC", 3)) || (wl == 7 && !strncasecmp(line + i, "PICTURE", 7))) pic = 1;
-        i = j - 1;
+        b[k] = 0;
+        if (w.kind == TW_WORD) {
+            if (!strcasecmp(b, "PIC") || !strcasecmp(b, "PICTURE")) pic = 1;
+            else if (strcasecmp(b, "IS")) pic = 0;
+        }
+#undef PUTW
+        w.text = b; w.l2 = l; w.c2 = c;
+        if (out->n == out->cap) {
+            out->cap = out->cap ? out->cap * 2 : 32;
+            out->w = copy_alloc(out->w, (size_t)out->cap * sizeof *out->w);
+        }
+        out->w[out->n++] = w;
+        glued = 1;
     }
 }
 
-static void copy_replace(Src *s)
+/* If the operand matches the library text from word i, the word after the
+ * match; else 0. */
+static int copy_match(const TextWords *lib, int i, const TextWords *op)
 {
-    /* Match every pair against the original line. Replacements are not
-     * re-scanned -- REPLACING A BY B B BY C leaves A as B, not C. */
-    char orig[MAXLINE * 2];
-    snprintf(orig, sizeof orig, "%s", s->buf + 7);
-    unsigned char prot[MAXLINE * 2];
-    copy_protect(orig, prot);
-    char out[MAXLINE * 2];
-    char *o = out;
-    const char *p = orig;
-    int changed = 0;
-    while (*p) {
-        int hit = 0;
-        for (int k = 0; k < s->nrep && !hit; k++) {
-            const char *from = s->rep[k].from, *to = s->rep[k].to;
-            size_t fl = strlen(from);
-            if (!fl) continue;
-            const char *nxt = p;
-            char qch = 0;
-            if (!s->rep[k].pseudo && !s->rep[k].qfrom && prot[p - orig]) continue;
-            if (s->rep[k].qfrom) {
-                char q = *p;
-                if ((q == '\'' || q == '"') && !strncasecmp(p + 1, from, fl) && p[1 + fl] == q)
-                    { hit = 1; nxt = p + 1 + fl + 1; qch = q; }
-            } else if (s->rep[k].pseudo) {
-                const char *a = p, *b = from;
-                while (*b) {
-                    if (*b == ' ') { if (*a != ' ') break; while (*a == ' ') a++; while (*b == ' ') b++; continue; }
-                    if (toupper((unsigned char)*a) != toupper((unsigned char)*b)) break;
-                    a++; b++;
-                }
-                if (!*b) { hit = 1; nxt = a; }
-            } else if (!strncasecmp(p, from, fl)
-                       && (p == orig || strchr(" .,;()'\"", p[-1]))
-                       && (!p[fl] || strchr(" .,;()'\"", p[fl]))) {
-                hit = 1; nxt = p + fl;
+    int j = i, k = 0, only_sep = 1;
+    for (int m = 0; m < op->n; m++) if (op->w[m].kind != TW_SEP) only_sep = 0;
+    if (only_sep) return lib->w[i].kind == TW_SEP && !strcmp(lib->w[i].text, op->w[0].text) ? i + 1 : 0;
+    if (lib->w[i].kind == TW_SEP) return 0;
+    for (;;) {
+        while (k < op->n && op->w[k].kind == TW_SEP) k++;
+        if (k == op->n) return j;
+        while (j < lib->n && lib->w[j].kind == TW_SEP) j++;
+        if (j == lib->n) return 0;
+        const TextWord *a = &lib->w[j], *b = &op->w[k];
+        if ((a->kind == TW_LIT) != (b->kind == TW_LIT)) return 0;
+        if (a->kind == TW_LIT) { if (strcmp(a->text, b->text)) return 0; k++; }
+        else if (!strcasecmp(a->text, b->text)) k++;
+        else if (a->kind == TW_PIC && b->kind == TW_WORD) {
+            /* ==X(5)==, with no PIC before it to say what it is. */
+            const char *t = a->text;
+            int m = k;
+            for (; m < op->n && *t && (m == k || op->w[m].glued); m++) {
+                size_t len = strlen(op->w[m].text);
+                if (strncasecmp(t, op->w[m].text, len)) return 0;
+                t += len;
             }
-            if (!hit) continue;
-            if (s->rep[k].qto) {
-                if (!qch) qch = '\'';
-                size_t tl = strlen(to);
-                if ((size_t)(o - out) + tl + 2 >= sizeof out - 1)
-                    die("COPY REPLACING made a line too long");
-                *o++ = qch; memcpy(o, to, tl); o += tl; *o++ = qch;
-            } else {
-                size_t tl = strlen(to);
-                if ((size_t)(o - out) + tl >= sizeof out - 1)
-                    die("COPY REPLACING made a line too long");
-                memcpy(o, to, tl); o += tl;
+            if (*t) return 0;
+            k = m;
+        } else return 0;
+        j++;
+    }
+}
+
+static struct { char *b; size_t n, cap; int line, cont; Src *s; int cap_mem; } cout;
+
+static void cout_add(const char *t, size_t n)
+{
+    if (cout.n + n + 1 > cout.cap) cout.b = copy_alloc(cout.b, cout.cap = (cout.n + n + 1) * 2);
+    memcpy(cout.b + cout.n, t, n);
+    cout.n += n; cout.b[cout.n] = 0;
+}
+
+/* The line built, as one line or, past what the reader holds, several, broken
+ * at spaces outside literals. */
+static void cout_flush(int line, int cont)
+{
+    enum { ROOM = MAXLINE - 16 };
+    char *t = cout.b;
+    int first = 1;
+    if (!cout.n) cout_add("", 0);
+    t = cout.b;
+    for (;;) {
+        size_t n = strlen(t), cut = n;
+        size_t room = first ? ROOM : ROOM - 4;
+        if (n > room) {
+            char q = 0;
+            cut = 0;
+            for (size_t i = 0; i < room; i++) {
+                if (q) { if (t[i] == q) q = 0; }
+                else if (t[i] == '\'' || t[i] == '"') q = t[i];
+                else if (t[i] == ' ') cut = i;
             }
-            p = nxt; changed = 1;
+            if (!cut || strspn(t, " ") >= cut) die("COPY REPLACING made a line that cannot be broken");
         }
-        if (!hit) {
-            if ((size_t)(o - out) >= sizeof out - 1) die("COPY REPLACING made a line too long");
-            *o++ = *p++;
+        Src *s = cout.s;
+        if (s->nmem == cout.cap_mem) {
+            cout.cap_mem = cout.cap_mem ? cout.cap_mem * 2 : 64;
+            s->mem = copy_alloc(s->mem, (size_t)cout.cap_mem * sizeof *s->mem);
         }
+        CopyLine *o = &s->mem[s->nmem++];
+        o->text = copy_alloc(NULL, cut + 5);
+        snprintf(o->text, cut + 5, "%s%.*s", first ? "" : "    ", (int)cut, t);
+        o->line = cout.line; o->cont = first && cout.cont;
+        if (cut == n) break;
+        t += cut; while (*t == ' ') t++;
+        first = 0;
+        if (!*t) break;
     }
-    *o = 0;
-    if (changed) {
-        if (strlen(out) >= MAXLINE - 8) die("COPY REPLACING made a line too long");
-        strcpy(s->buf + 7, out);
+    cout.n = 0; cout.b[0] = 0; cout.line = line; cout.cont = cont;
+}
+
+/* Read the copybook at s->fp and leave it in s->mem with the pairs applied.
+ * A debugging line takes part in the matching as if it had no D (X-4), and
+ * what is left of it is then the comment it is without DEBUGGING MODE. */
+static void copy_replace(Src *s, CopyPair *rep, int nrep)
+{
+    CopyLine *ln = NULL;
+    int n = 0, cap = 0, line = 0;
+    char buf[MAXLINE];
+    while (fgets(buf, sizeof buf, s->fp)) {
+        line++;
+        size_t k = strlen(buf);
+        while (k && (buf[k-1] == '\n' || buf[k-1] == '\r')) buf[--k] = 0;
+        if (k < 8 || buf[6] == '*' || buf[6] == '/') continue;
+        if (k > 72) { buf[72] = 0; k = 72; }
+        int cont = buf[6] == '-';
+        if (cont && n) {
+            /* A literal still open runs to column 72; a word ends at its last
+             * character. */
+            char q = 0, *t = ln[n - 1].text;
+            size_t e = strlen(t);
+            for (size_t i = 0; i < e; i++) {
+                if (q) { if (t[i] == q) q = 0; }
+                else if (t[i] == '\'' || t[i] == '"') q = t[i];
+            }
+            if (q) { t = ln[n - 1].text = copy_alloc(t, 66); while (e < 65) t[e++] = ' '; t[e] = 0; }
+            else while (e && t[e - 1] == ' ') t[--e] = 0;
+        }
+        if (n == cap) { cap = cap ? cap * 2 : 64; ln = copy_alloc(ln, (size_t)cap * sizeof *ln); }
+        ln[n].text = copy_alloc(NULL, k - 7 + 1);
+        strcpy(ln[n].text, buf + 7);
+        ln[n].line = line; ln[n].cont = cont;
+        ln[n].debug = buf[6] == 'D' || buf[6] == 'd';
+        n++;
     }
+    s->last_line = line;
+    s->mem = copy_alloc(NULL, 1); s->nmem = s->imem = 0;
+    if (!n) return;
+
+    TextWords lib;
+    text_words(ln, n, &lib);
+    cout.n = 0; cout.s = s; cout.cap_mem = 0;
+    cout.line = ln[0].line; cout.cont = ln[0].cont;
+    cout_add("", 0);
+    int l = 0, c = 0;                           /* copied up to here */
+    for (int i = 0; i <= lib.n; ) {
+        int e = 0, k = 0, tl, tc;
+        if (i < lib.n) {
+            for (k = 0; k < nrep && !e; k++) e = copy_match(&lib, i, &rep[k].from);
+            if (!e) { i++; continue; }
+            tl = lib.w[i].l1; tc = lib.w[i].c1;
+        } else { tl = n - 1; tc = (int)strlen(ln[n - 1].text); }
+        for (; l < tl; l++, c = 0) {
+            if (!ln[l].debug) cout_add(ln[l].text + c, strlen(ln[l].text + c));
+            cout_flush(ln[l + 1].line, ln[l + 1].cont);
+        }
+        if (tc > c && !ln[l].debug) cout_add(ln[l].text + c, (size_t)(tc - c));
+        c = tc;
+        if (i == lib.n) break;
+        if (!ln[l].debug) {
+            if (lib.w[i].kind == TW_SEP) cout_add(" ", 1);  /* it was one itself */
+            cout_add(rep[k - 1].to, strlen(rep[k - 1].to));
+        }
+        l = lib.w[e - 1].l2; c = lib.w[e - 1].c2;
+        i = e;
+    }
+    cout_flush(0, 0);
+    for (int i = 0; i < lib.n; i++) free(lib.w[i].text);
+    free(lib.w);
+    for (int i = 0; i < n; i++) free(ln[i].text);
+    free(ln);
+}
+
+static void copy_close(Src *s)
+{
+    for (int i = 0; i < s->nmem; i++) free(s->mem[i].text);
+    free(s->mem);
+    fclose(s->fp);
 }
 
 static int card_no;              /* lines read from any file: IBM's card numbers */
@@ -224,23 +389,38 @@ static int division_header(const char *p)
     return 0;
 }
 
+/* The next line into s->buf, cut at column 72 unless a COPY REPLACING made it. */
+static int src_line(Src *s)
+{
+    if (s->mem) {
+        int at = s->imem < s->nmem ? s->mem[s->imem].line : s->last_line;
+        if (at > s->line) { card_no += at - s->line; s->line = at; }
+        if (s->imem == s->nmem) return 0;
+        const CopyLine *m = &s->mem[s->imem++];
+        snprintf(s->buf, sizeof s->buf, "      %c%s", m->cont ? '-' : ' ', m->text);
+        return 1;
+    }
+    if (!fgets(s->buf, sizeof s->buf, s->fp)) return 0;
+    s->line++;
+    card_no++;
+    size_t n = strlen(s->buf);
+    while (n && (s->buf[n-1] == '\n' || s->buf[n-1] == '\r')) s->buf[--n] = 0;
+    if (n > 72) s->buf[72] = 0;
+    return 1;
+}
+
 static int src_fill(Src *s)
 {
     for (;;) {
-        if (!fgets(s->buf, sizeof s->buf, s->fp)) return 0;
-        s->line++;
-        card_no++;
+        if (!src_line(s)) return 0;
         size_t n = strlen(s->buf);
-        while (n && (s->buf[n-1] == '\n' || s->buf[n-1] == '\r')) s->buf[--n] = 0;
         if (n < 7) continue;                       /* blank or short: skip */
         /* A D in the indicator area is a debugging line. Debug is the null
          * level here, so those lines are comments -- I-106, without
          * WITH DEBUGGING MODE. */
         if (s->buf[6] == '*' || s->buf[6] == '/' || s->buf[6] == 'D' || s->buf[6] == 'd') continue;
-        if (n > 72) s->buf[72] = 0;                /* drop cols 73-80 */
         s->cont = (s->buf[6] == '-');
         s->p = s->buf + 7;                         /* code starts col 8 */
-        if (s->nrep) copy_replace(s);
         int blank = 1;
         for (char *q = s->p; *q; q++) if (!isspace((unsigned char)*q)) blank = 0;
         if (blank) continue;
@@ -344,12 +524,9 @@ static char host_from_ebcdic(unsigned char e)
  * literal resuming at the character after it. */
 static int lit_continue(Src *s)
 {
-    if (!fgets(s->buf, sizeof s->buf, s->fp)) return 0;
-    s->line++;
+    if (!src_line(s)) return 0;
     size_t n = strlen(s->buf);
-    while (n && (s->buf[n-1] == '\n' || s->buf[n-1] == '\r')) s->buf[--n] = 0;
     if (n < 12 || s->buf[6] != '-') return 0;
-    if (n > 72) { s->buf[72] = 0; n = 72; }
     for (size_t k = 7; k < 11 && k < n; k++)
         if (s->buf[k] != ' ') return 0;            /* area A must be blank */
     char *q = s->buf + 11;                         /* area B starts at col 12 */
@@ -574,7 +751,7 @@ static void scan_token(void)
             if (!src_fill(&src)) {
                 if (copy_depth > 0) {
                     /* end of a copybook: back to the source it was copied into */
-                    fclose(src.fp);
+                    copy_close(&src);
                     src = copy_stack[--copy_depth];
                     continue;
                 }
@@ -1831,7 +2008,7 @@ static int need_sym(const char *n)
  * to CALL. So duplicates are legal at declaration and ambiguity is an error
  * only where a name is actually USED. */
 
-#define MAXQUAL 4
+#define MAXQUAL 10
 
 static int has_ancestor(int i, const char *q)
 {
@@ -2024,38 +2201,76 @@ static FILE *copy_open(const char *name, const char *lib, char *path, size_t pn)
 #endif
 }
 
-/* A REPLACING operand, from the raw source. Pseudo-text is everything
- * between == and ==, on one line or several; anything else is one token. */
-static void copy_operand(char *out, size_t on, int *pseudo, int *quoted)
+/* To the next character of the statement, on this line or a later one. */
+static void copy_skip(const char *none)
 {
-    *quoted = 0;
     for (;;) {
-        while (*src.p == ' ') src.p++;
-        if (*src.p) break;
-        if (!src_fill(&src)) die("COPY REPLACING ends inside the statement");
+        while (src.p && (*src.p == ' ' || ((*src.p == ',' || *src.p == ';') && (!src.p[1] || src.p[1] == ' ')))) src.p++;
+        if (src.p && *src.p) return;
+        if (!src_fill(&src)) die(none);
     }
+}
+
+/* A REPLACING operand, from the source as written. Pseudo-text is everything
+ * between == and ==, on one line or several; else it is a literal, a word, or
+ * an identifier with its qualifiers and subscripts. */
+static const char *copy_operand(void)
+{
+    size_t cap = 128, n = 0;
+    char *out = copy_alloc(NULL, cap);
+#define PUTO(ch) do { if (n + 2 > cap) out = copy_alloc(out, cap *= 2); out[n++] = (ch); } while (0)
+    copy_skip("COPY REPLACING ends inside the statement");
     if (src.p[0] == '=' && src.p[1] == '=') {
-        *pseudo = 1;
+        char q = 0;
         src.p += 2;
-        size_t n = 0;
         for (;;) {
             if (!*src.p) {
+                int col = (int)(src.p - src.buf);
                 if (!src_fill(&src)) die("COPY REPLACING: pseudo-text is not closed");
-                if (n < on - 1) out[n++] = ' ';
+                if (src.cont) {
+                    if (q) for (; col < 72; col++) PUTO(' ');
+                    else while (n && out[n - 1] == ' ') n--;
+                    while (*src.p == ' ') src.p++;
+                    if (q && (*src.p == '\'' || *src.p == '"')) src.p++;
+                } else { q = 0; PUTO(' '); }
                 continue;
             }
-            if (src.p[0] == '=' && src.p[1] == '=') { src.p += 2; break; }
-            if (n < on - 1) out[n++] = *src.p;
-            src.p++;
+            if (q) { if (*src.p == q) q = 0; }
+            else if (*src.p == '\'' || *src.p == '"') q = *src.p;
+            else if (src.p[0] == '=' && src.p[1] == '=') { src.p += 2; break; }
+            PUTO(*src.p); src.p++;
         }
-        while (n && out[n-1] == ' ') n--;
+        while (n && out[n - 1] == ' ') n--;
         out[n] = 0;
-        return;
+        size_t lead = strspn(out, " ");
+        return out + lead;
     }
-    *pseudo = 0;
-    scan_token();
-    if (tok.literal) { *quoted = 1; snprintf(out, on, "%s", tok.text); }
-    else snprintf(out, on, "%s", tok.text);
+    for (;;) {
+        scan_token();
+        if (tok.literal) {
+            PUTO('\'');
+            for (int k = 0; k < tok.len; k++) { if (tok.text[k] == '\'') PUTO('\''); PUTO(tok.text[k]); }
+            PUTO('\'');
+            break;
+        }
+        for (const char *t = tok.text; *t; t++) PUTO(*t);
+        if (is("OF") || is("IN")) { PUTO(' '); continue; }
+        copy_skip("COPY has no period");
+        if (*src.p == '(') {                    /* its subscripts */
+            PUTO(' ');
+            for (;;) {
+                if (!*src.p) { if (!src_fill(&src)) die("COPY has no period"); PUTO(' '); continue; }
+                PUTO(*src.p);
+                if (*src.p++ == ')') break;
+            }
+            break;
+        }
+        if ((!strncasecmp(src.p, "OF", 2) || !strncasecmp(src.p, "IN", 2)) && (src.p[2] == ' ' || !src.p[2])) { PUTO(' '); continue; }
+        break;
+    }
+#undef PUTO
+    out[n] = 0;
+    return out;
 }
 
 static void copy_statement(void)
@@ -2072,22 +2287,20 @@ static void copy_statement(void)
         scan_token();
     }
     Src cb; memset(&cb, 0, sizeof cb);
+    CopyPair rep[MAXREP];
+    int nrep = 0;
     if (is("REPLACING")) {
         for (;;) {
-            if (cb.nrep >= 16) limit("too many COPY REPLACING pairs");
-            int ps, qf, qt;
-            copy_operand(cb.rep[cb.nrep].from, sizeof cb.rep[0].from, &ps, &qf);
-            cb.rep[cb.nrep].pseudo = ps;
-            cb.rep[cb.nrep].qfrom = qf;
+            if (nrep >= MAXREP) limit("too many COPY REPLACING pairs");
+            CopyLine one;
+            one.text = (char *)copy_operand(); one.line = one.cont = 0;
+            text_words(&one, 1, &rep[nrep].from);
+            if (!rep[nrep].from.n) die("COPY REPLACING: the text to replace is empty (X-2)");
             scan_token();
             if (!is("BY")) die("COPY REPLACING wants  operand BY operand");
-            copy_operand(cb.rep[cb.nrep].to, sizeof cb.rep[0].to, &ps, &qt);
-            cb.rep[cb.nrep].qto = qt;
-            cb.nrep++;
-            /* another pair, or the period */
-            while (*src.p == ' ') src.p++;
-            if (*src.p == '.' ) break;
-            if (!*src.p) { if (!src_fill(&src)) die("COPY has no period"); while (*src.p == ' ') src.p++; if (*src.p == '.') break; }
+            rep[nrep++].to = copy_operand();
+            copy_skip("COPY has no period");
+            if (*src.p == '.') break;           /* or another pair */
         }
         if (*src.p != '.') die("COPY has no period");
         src.p++;
@@ -2106,6 +2319,7 @@ static void copy_statement(void)
     copy_stack[copy_depth++] = src;
     cb.fp = fp; cb.p = NULL; cb.line = 0;
     cb.name = strdup(path);
+    if (nrep) copy_replace(&cb, rep, nrep);
     src = cb;
 }
 
@@ -11864,9 +12078,9 @@ static void emit_runtime(void)
     asm_line("RTSAVE12", "DS", "18F", "");
     asm_comment("");
     asm_comment(" COBDCAL -- CALL identifier. R1 -> A(8-byte name), A(parameter list).");
-    asm_comment(" A table of programs loaded so far: a name found there is called");
-    asm_comment(" at the entry point remembered; one not found is LOADed and");
-    asm_comment(" remembered, so each program is loaded once until CANCELled.");
+    asm_comment(" The task's own load list says what is loaded, so every program of");
+    asm_comment(" the run unit, whatever load module it is in, calls the one copy");
+    asm_comment(" of a program, until it is CANCELled. One not there is LOADed.");
     asm_comment(" The callee's return code comes back in R15. When the caller has");
     asm_comment(" ON OVERFLOW (byte 8 of the list is 1), the LOAD has an ERRET: a");
     asm_comment(" program that cannot be loaded sets byte 9 and nothing is called.");
@@ -11881,52 +12095,47 @@ static void emit_runtime(void)
     asm_line("", "MVI", "9(7),X'00'", "loaded, until shown otherwise");
     asm_line("", "L", "2,0(0,1)", "the name");
     asm_line("", "L", "3,4(0,1)", "the parameter list");
-    asm_line("", "LA", "4,DCTAB", "");
-    asm_line("", "LA", "5,16", "entries");
-    asm_line("", "SR", "6,6", "no hole yet");
-    asm_line("DCA010", "CLC", "0(8,4),0(2)", "this one?");
-    asm_line("", "BE", "DCA030", "already loaded");
-    asm_line("", "CLI", "0(4),X'00'", "an empty entry?");
-    asm_line("", "BNE", "DCA020", "");
-    asm_line("", "LTR", "6,6", "");
-    asm_line("", "BNZ", "DCA020", "keep the first hole");
-    asm_line("", "LR", "6,4", "");
-    asm_line("DCA020", "LA", "4,12(4)", "");
-    asm_line("", "BCT", "5,DCA010", "");
-    asm_line("", "LTR", "6,6", "a hole to remember this load?");
-    asm_line("", "BZ", "DCAFULL", "table full");
-    asm_line("", "LR", "4,6", "");
-    asm_line("", "B", "DCA050", "");
-    asm_line("DCAFULL", "CLI", "8(7),X'01'", "table full: load without remembering");
-    asm_line("", "BE", "DCAF2", "");
-    asm_line("", "LOAD", "EPLOC=(2)", "");
-    asm_line("", "B", "DCAF3", "");
-    asm_line("DCAF2", "LOAD", "EPLOC=(2),ERRET=DCAERR", "");
-    asm_line("DCAF3", "LR", "15,0", "");
-    asm_line("", "B", "DCA040", "");
-    asm_line("DCA050", "MVC", "0(8,4),0(2)", "remember the name");
+    asm_line("", "BAL", "9,DCFIND", "is it loaded?");
+    asm_line("", "B", "DCA030", "yes, at R15");
     asm_line("", "CLI", "8(7),X'01'", "ON OVERFLOW?");
     asm_line("", "BE", "DCA052", "");
     asm_line("", "LOAD", "EPLOC=(2)", "");
     asm_line("", "B", "DCA054", "");
-    asm_line("DCA052", "LOAD", "EPLOC=(2),ERRET=DCAER2", "");
-    asm_line("DCA054", "ST", "0,8(0,4)", "and the entry point");
-    asm_line("DCA030", "L", "15,8(0,4)", "");
-    asm_line("DCA040", "LR", "1,3", "R1 -> the callee's parameters");
+    asm_line("DCA052", "LOAD", "EPLOC=(2),ERRET=DCAERR", "");
+    asm_line("DCA054", "LR", "15,0", "the entry point");
+    asm_line("DCA030", "LR", "1,3", "R1 -> the callee's parameters");
     asm_line("", "BALR", "14,15", "");
     asm_line("", "L", "13,4(13)", "");
     asm_line("", "ST", "15,16(13)", "the callee's return code survives the LM");
     asm_line("", "LM", "14,12,12(13)", "");
     asm_line("", "BR", "14", "");
-    asm_line("DCAER2", "XC", "0(12,4),0(4)", "not loaded: forget the name");
-    asm_line("DCAERR", "MVI", "9(7),X'01'", "and tell the caller");
+    asm_line("DCAERR", "MVI", "9(7),X'01'", "not loaded: tell the caller");
     asm_line("", "L", "13,4(13)", "");
     asm_line("", "LM", "14,12,12(13)", "");
     asm_line("", "BR", "14", "");
+    asm_comment(" Look for the name at R2 in the load list. Found: R15 is its entry");
+    asm_comment(" point, back to R9. Not found: back to R9+4. Uses R4 and R5.");
+    asm_line("DCFIND", "BALR", "10,0", "COBCANC comes here too: its own base");
+    asm_line("", "USING", "*,10", "");
+    asm_line("", "L", "4,16", "the CVT");
+    asm_line("", "L", "4,0(0,4)", "");
+    asm_line("", "L", "4,4(0,4)", "this task's TCB");
+    asm_line("", "L", "4,36(0,4)", "TCBLLS: the load list");
+    asm_line("DCF010", "LA", "4,0(0,4)", "");
+    asm_line("", "LTR", "4,4", "");
+    asm_line("", "BZ", "4(0,9)", "the end: not loaded");
+    asm_line("", "L", "5,4(0,4)", "LLECDPT: its directory entry");
+    asm_line("", "CLC", "8(8,5),0(2)", "CDNAME");
+    asm_line("", "BE", "DCF020", "");
+    asm_line("", "L", "4,0(0,4)", "LLECHN");
+    asm_line("", "B", "DCF010", "");
+    asm_line("DCF020", "L", "15,16(0,5)", "CDENTPT");
+    asm_line("", "BR", "9", "");
+    asm_line("", "DROP", "10", "");
     asm_line("RTSAVE14", "DS", "18F", "");
     asm_comment("");
-    asm_comment(" COBCANC -- CANCEL. R1 -> A(8-byte name). A program in the table is");
-    asm_comment(" DELETEd and forgotten; one that is not is left alone.");
+    asm_comment(" COBCANC -- CANCEL. R1 -> A(8-byte name). A program the task has");
+    asm_comment(" loaded is DELETEd; one it has not is left alone.");
     asm_line("COBCANC", "STM", "14,12,12(13)", "");
     asm_line("", "BALR", "12,0", "");
     asm_line("", "USING", "*,12", "");
@@ -11935,22 +12144,16 @@ static void emit_runtime(void)
     asm_line("", "ST", "11,8(13)", "");
     asm_line("", "LR", "13,11", "");
     asm_line("", "L", "2,0(0,1)", "the name");
-    asm_line("", "LA", "4,DCTAB", "");
-    asm_line("", "LA", "5,16", "");
-    asm_line("CAN010", "CLI", "0(4),X'00'", "");
-    asm_line("", "BE", "CANNEXT", "empty: keep looking");
-    asm_line("", "CLC", "0(8,4),0(2)", "");
-    asm_line("", "BE", "CAN020", "");
-    asm_line("CANNEXT", "LA", "4,12(4)", "");
-    asm_line("", "BCT", "5,CAN010", "");
-    asm_line("", "B", "CANX", "");
+    asm_line("", "L", "10,CANFIND", "");
+    asm_line("", "BALR", "9,10", "is it loaded?");
+    asm_line("", "B", "CAN020", "");
+    asm_line("", "B", "CANX", "no");
     asm_line("CAN020", "DELETE", "EPLOC=(2)", "release it");
-    asm_line("", "XC", "0(12,4),0(4)", "and forget it");
     asm_line("CANX", "L", "13,4(13)", "");
     asm_line("", "LM", "14,12,12(13)", "");
     asm_line("", "SR", "15,15", "");
     asm_line("", "BR", "14", "");
-    asm_line("DCTAB", "DC", "16XL12'00'", "loaded programs: CL8 name, A(entry)");
+    asm_line("CANFIND", "DC", "A(DCFIND)", "");
     asm_line("RTSAVE15", "DS", "18F", "");
     asm_comment("");
     asm_comment(" COBMVL -- an alphanumeric move of any length. R1 -> A(receiver),");

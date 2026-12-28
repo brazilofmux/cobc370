@@ -1,0 +1,30 @@
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. COPYWORD.
+000300* COPY REPLACING by text-words (X-3): an operand matches whole
+000400* words, over line ends and any spacing; a comma is a space; a
+000500* qualified or subscripted identifier is one operand; what a
+000600* match puts in may be longer than the line.
+000700 ENVIRONMENT DIVISION.
+000800 DATA DIVISION.
+000900 WORKING-STORAGE SECTION.
+001000 01  A PIC X VALUE 'A'.
+001100 01  B PIC X VALUE 'B'.
+001200 01  BANANA PIC X VALUE 'C'.
+001300 01  CUST-NAME PIC X VALUE 'D'.
+001400 01  N PIC 9(3)V9 VALUE 0.
+001500 01  H.
+001600     05  C PIC X VALUE 'H'.
+001700 01  K.
+001800     05  C PIC X VALUE 'K'.
+001900 01  TT VALUE '123'.
+002000     05  T PIC X OCCURS 3 TIMES.
+002100 PROCEDURE DIVISION.
+002200 M1.
+002300     COPY CPYWRD REPLACING ==DISPLAY A TO B== BY
+002400             ==DISPLAY 'T1 ' B A==
+002500         ==(TAG)== BY ==CUST==, C OF H BY C OF K
+002600         T (1) BY T (3), 'IT''S' BY 'IT IS'
+002700         1 BY 2, ==ROUNDED== BY ====
+002800         LONGER BY ==' L' T (2) T (3) T (2) T (3) T (2)
+002900             T (3) T (2) T (3) T (2) T (3)==.
+003000     STOP RUN.

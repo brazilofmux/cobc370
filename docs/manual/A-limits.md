@@ -78,7 +78,7 @@ the next line.
 | Conditions; operands and operators in expressions | 32768 of each |
 | `PERFORM` statements | 16384 |
 | Declarative sections; files named in one `USE` | 16; 8 |
-| Levels of qualification, `A OF B OF C` | 4 |
+| Levels of qualification, `A OF B OF C` | 10 |
 | Nesting of parentheses in an expression | 5; 7 when the expression is floating point |
 | `WHEN` phrases on one `SEARCH`; keys in a `SEARCH ALL` condition | 8; 8 |
 | Receivers in one `SET` | 16 |

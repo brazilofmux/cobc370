@@ -9,6 +9,7 @@ CC="$(cd "$(dirname "$0")/../src" && pwd)"
 TDIR="$(cd "$(dirname "$0")/../tests" && pwd)"
 WORK=${TMPDIR:-/tmp}/cobc-dyncall; mkdir -p "$WORK"
 "$CC/cobc370" "$TDIR/subdyn.cbl"  -o "$TDIR/subdyn.asm"  || die "subdyn did not compile"
+"$CC/cobc370" "$TDIR/subdyn2.cbl" -o "$TDIR/subdyn2.asm" || die "subdyn2 did not compile"
 "$CC/cobc370" "$TDIR/maindyn.cbl" -o "$TDIR/maindyn.asm" || die "maindyn did not compile"
 {
 cat <<'EOF'
@@ -23,6 +24,15 @@ cat <<'EOF'
 /*
 //LKED.SYSLMOD DD DSN=&&DYNLIB(SUBDYN),DISP=(NEW,PASS),UNIT=SYSDA,
 //             SPACE=(CYL,(1,1,5)),DCB=(RECFM=U,BLKSIZE=19069)
+//* a second program that calls and cancels the first by name.
+//S1B     EXEC ASMFCL,PARM.ASM='OBJ,NODECK'
+//ASM.SYSIN DD  *
+EOF
+cat "$TDIR/subdyn2.asm"
+cat <<'EOF'
+/*
+//LKED.SYSLMOD DD DSN=&&DYNLIB(SUBDYN2),DISP=(OLD,PASS),
+//             VOL=REF=*.S1.LKED.SYSLMOD
 //* 2. the caller, run with that library as its STEPLIB so LOAD can find
 //*    the callee by name.
 //S2      EXEC ASMFCLG

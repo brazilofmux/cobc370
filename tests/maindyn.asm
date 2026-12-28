@@ -174,18 +174,93 @@ R0004    DS    0H
          L     15,SV0004           what the cell held before
          ST    15,X0001
 T0011    DS    0H
-* MOVE -9 -> OUT-CALLS
+* MOVE SUBDYN2 -> PGM-NAME
+         L     8,BL0000            base locator
+         USING WSC0000,8
+         MVC   D0000(8),S0005      literal move, space padded
+T0012    DS    0H
+* PERFORM CALL-IT
+         L     14,X0001            what the exit cell holds
+         ST    14,SV0005           kept for the return
+         LA    15,R0005            return here
+         ST    15,X0001            into the range's exit cell
+         L     15,PA0001
+         BR    15
+R0005    DS    0H
+         L     12,CB0001           this block's base again
+         DROP  8
+         L     15,SV0005           what the cell held before
+         ST    15,X0001
+T0013    DS    0H
+* MOVE SUBDYN -> PGM-NAME
+         L     8,BL0000            base locator
+         USING WSC0000,8
+         MVC   D0000(8),S0004      literal move, space padded
+T0014    DS    0H
+* PERFORM CALL-IT
+         L     14,X0001            what the exit cell holds
+         ST    14,SV0006           kept for the return
+         LA    15,R0006            return here
+         ST    15,X0001            into the range's exit cell
+         L     15,PA0001
+         BR    15
+R0006    DS    0H
+         L     12,CB0001           this block's base again
+         DROP  8
+         L     15,SV0006           what the cell held before
+         ST    15,X0001
+T0015    DS    0H
+* MOVE -8 -> OUT-CALLS
          L     8,BL0000            base locator
          USING WSC0000,8
          MVC   D0002(2),FC001+2    a binary constant
-T0012    DS    0H
+T0016    DS    0H
+* MOVE SUBDYN2 -> PGM-NAME
+         MVC   D0000(8),S0005      literal move, space padded
+T0017    DS    0H
+* PERFORM CALL-IT
+         L     14,X0001            what the exit cell holds
+         ST    14,SV0007           kept for the return
+         LA    15,R0007            return here
+         ST    15,X0001            into the range's exit cell
+         L     15,PA0001
+         BR    15
+R0007    DS    0H
+         L     12,CB0001           this block's base again
+         DROP  8
+         L     15,SV0007           what the cell held before
+         ST    15,X0001
+T0018    DS    0H
+* MOVE SUBDYN -> PGM-NAME
+         L     8,BL0000            base locator
+         USING WSC0000,8
+         MVC   D0000(8),S0004      literal move, space padded
+T0019    DS    0H
+* PERFORM CALL-IT
+         L     14,X0001            what the exit cell holds
+         ST    14,SV0008           kept for the return
+         LA    15,R0008            return here
+         ST    15,X0001            into the range's exit cell
+         L     15,PA0001
+         BR    15
+R0008    DS    0H
+         L     12,CB0001           this block's base again
+         DROP  8
+         L     15,SV0008           what the cell held before
+         ST    15,X0001
+T0020    DS    0H
+* MOVE -9 -> OUT-CALLS
+         L     8,BL0000            base locator
+         USING WSC0000,8
+         MVC   D0002(2),FC002+2    a binary constant
+T0021    DS    0H
 * CALL ''
          LA    0,D0001             MB-OUT
-         ST    0,PL014+0
-         OI    PL014+0,X'80'       high bit marks the last argument
+         ST    0,PL023+0
+         OI    PL023+0,X'80'       high bit marks the last argument
          MVC   DYNNAME,=CL8' '
          MVC   DYNNAME(8),D0000    the program name
-         LA    1,PL014
+         LA    1,PL023
          ST    1,DYNPARM+4         the callee's parameter list
          LA    1,DYNPARM
          MVI   8(1),X'00'          no ON OVERFLOW: a failed LOAD abends
@@ -195,19 +270,19 @@ T0012    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   15,D0004            the callee's return code -> RETURN-C
-T0013    DS    0H
+T0022    DS    0H
 * DISPLAY
-         MVC   DSPBUF+0(34),S0005
+         MVC   DSPBUF+0(34),S0006
          LA    1,PARM0002
          L     15,VDISP
          BALR  14,15
-T0014    DS    0H
+T0023    DS    0H
 * DISPLAY
-         MVC   DSPBUF+0(10),S0006
+         MVC   DSPBUF+0(10),S0007
          LA    1,PARM0003
          L     15,VDISP
          BALR  14,15
-T0015    DS    0H
+T0024    DS    0H
 * STOP RUN
          L     15,VTERM            close anything the runtime opened
          BALR  14,15
@@ -219,16 +294,16 @@ P0001    DS    0H
          BALR  12,0                this paragraph's code base
 B0002    EQU   *
          USING B0002,12
-T0016    DS    0H
+T0025    DS    0H
 * CALL ''
          L     8,BL0000            base locator
          USING WSC0000,8
          LA    0,D0001             MB-OUT
-         ST    0,PL019+0
-         OI    PL019+0,X'80'       high bit marks the last argument
+         ST    0,PL028+0
+         OI    PL028+0,X'80'       high bit marks the last argument
          MVC   DYNNAME,=CL8' '
          MVC   DYNNAME(8),D0000    the program name
-         LA    1,PL019
+         LA    1,PL028
          ST    1,DYNPARM+4         the callee's parameter list
          LA    1,DYNPARM
          MVI   8(1),X'00'          no ON OVERFLOW: a failed LOAD abends
@@ -238,16 +313,16 @@ T0016    DS    0H
          L     8,BL0000            base locator
          USING WSC0000,8
          STH   15,D0004            the callee's return code -> RETURN-C
-T0017    DS    0H
+T0026    DS    0H
 * MOVE OUT-CALLS -> SHOW
          LH    2,D0002
          CVD   2,DWK               binary -> packed
          ZAP   PWK1(16),DWK(8)
          UNPK  D0003(4),PWK1(16)   packed -> zoned
          OI    D0003+3,X'F0'       unsigned: force an F zone
-T0018    DS    0H
+T0027    DS    0H
 * DISPLAY
-         MVC   DSPBUF+0(7),S0007
+         MVC   DSPBUF+0(7),S0008
          MVC   DSPBUF+7(4),D0003+0
          LA    1,PARM0004
          L     15,VDISP
@@ -261,12 +336,12 @@ F0001    DS    0H                  fall-through when not performed
          L     14,4(13)            the caller's save area
          L     14,12(14)           where this program returns to
          CLI   0(14),X'0A'         an SVC 3: the system started it
-         BNE   L0011
+         BNE   L0019
          CLI   1(14),X'03'
-         BNE   L0011
+         BNE   L0019
          L     15,VTERM            close anything the runtime opened
          BALR  14,15
-L0011    DS    0H
+L0019    DS    0H
          LH    15,D0004            RETURN-CODE -> the step's condition
          L     13,4(13)            restore caller's save area
          L     14,12(13)           caller's return address
@@ -316,20 +391,22 @@ K0001    EQU   *-15                numeric constants, as long as used
          DC    PL1'3'
 K0002    EQU   *-15
          DC    PL1'2'
-FC001    DC    F'-9'               binary literals
+FC001    DC    F'-8'               binary literals
+FC002    DC    F'-9'
 S0001    DC    CL6'SUBDYN'         nonnumeric constants
 S0002    DC    CL8'NOTLOADD'
 S0003    DC    CL24'RESULT NOTLOADD OVERFLOW'
 S0004    DC    CL8'SUBDYN  '
-S0005    DC    CL34'RESULT AFTER STOP RUN: NOT REACHED'
-S0006    DC    CL10'RESULT END'
-S0007    DC    CL7'RESULT '
+S0005    DC    CL8'SUBDYN2 '
+S0006    DC    CL34'RESULT AFTER STOP RUN: NOT REACHED'
+S0007    DC    CL10'RESULT END'
+S0008    DC    CL7'RESULT '
 * base locator cells, one per 4096 bytes of COBWS
 BL0000   DC    A(WSC0000)
 * CALL parameter lists and entry points
 PL008    DS    1F
-PL014    DS    1F
-PL019    DS    1F
+PL023    DS    1F
+PL028    DS    1F
 DSPBUF   DS    CL121               DISPLAY line
 SAVEAREA DS    18F
 * program-check exit: report the source line, then let it abend
@@ -383,7 +460,7 @@ SPIE3000 DC    F'3000'
 SPIEADR  DC    X'00FFFFFF'
 SPIEBEG  DC    A(COBBEG)
 SPIETAB  DC    A(SPIELTB)
-SPIENUM  DC    H'19'               statements in the table
+SPIENUM  DC    H'28'               statements in the table
 SPIEREGS DS    15F
 SPIEDONE DC    X'00'               1 once this module's SPIE is armed
 SPIEDW   DS    D
@@ -401,6 +478,10 @@ SV0001   DS    F                   a PERFORM site's saved exit cell
 SV0002   DS    F                   a PERFORM site's saved exit cell
 SV0003   DS    F                   a PERFORM site's saved exit cell
 SV0004   DS    F                   a PERFORM site's saved exit cell
+SV0005   DS    F                   a PERFORM site's saved exit cell
+SV0006   DS    F                   a PERFORM site's saved exit cell
+SV0007   DS    F                   a PERFORM site's saved exit cell
+SV0008   DS    F                   a PERFORM site's saved exit cell
          LTORG
 * statement offsets, ascending, paired with source lines
 SPIELTB  DS    0F
@@ -420,9 +501,18 @@ SPIELTB  DS    0F
          DC    A(T0013-COBBEG),AL2(27,0)
          DC    A(T0014-COBBEG),AL2(28,0)
          DC    A(T0015-COBBEG),AL2(29,0)
-         DC    A(T0016-COBBEG),AL2(31,0)
-         DC    A(T0017-COBBEG),AL2(32,0)
-         DC    A(T0018-COBBEG),AL2(33,0)
+         DC    A(T0016-COBBEG),AL2(30,0)
+         DC    A(T0017-COBBEG),AL2(31,0)
+         DC    A(T0018-COBBEG),AL2(32,0)
+         DC    A(T0019-COBBEG),AL2(32,0)
+         DC    A(T0020-COBBEG),AL2(34,0)
+         DC    A(T0021-COBBEG),AL2(35,0)
+         DC    A(T0022-COBBEG),AL2(36,0)
+         DC    A(T0023-COBBEG),AL2(37,0)
+         DC    A(T0024-COBBEG),AL2(38,0)
+         DC    A(T0025-COBBEG),AL2(40,0)
+         DC    A(T0026-COBBEG),AL2(41,0)
+         DC    A(T0027-COBBEG),AL2(42,0)
          CSECT                     WORKING-STORAGE: private code, one p
 COBWS    DS    0D
 WSC0000  EQU   COBWS               chunk origins
@@ -1266,9 +1356,9 @@ ADTB     DS    CL8
 RTSAVE12 DS    18F
 *
 * COBDCAL -- CALL identifier. R1 -> A(8-byte name), A(parameter list).
-* A table of programs loaded so far: a name found there is called
-* at the entry point remembered; one not found is LOADed and
-* remembered, so each program is loaded once until CANCELled.
+* The task's own load list says what is loaded, so every program of
+* the run unit, whatever load module it is in, calls the one copy
+* of a program, until it is CANCELled. One not there is LOADed.
 * The callee's return code comes back in R15. When the caller has
 * ON OVERFLOW (byte 8 of the list is 1), the LOAD has an ERRET: a
 * program that cannot be loaded sets byte 9 and nothing is called.
@@ -1283,52 +1373,47 @@ COBDCAL  STM   14,12,12(13)
          MVI   9(7),X'00'          loaded, until shown otherwise
          L     2,0(0,1)            the name
          L     3,4(0,1)            the parameter list
-         LA    4,DCTAB
-         LA    5,16                entries
-         SR    6,6                 no hole yet
-DCA010   CLC   0(8,4),0(2)         this one?
-         BE    DCA030              already loaded
-         CLI   0(4),X'00'          an empty entry?
-         BNE   DCA020
-         LTR   6,6
-         BNZ   DCA020              keep the first hole
-         LR    6,4
-DCA020   LA    4,12(4)
-         BCT   5,DCA010
-         LTR   6,6                 a hole to remember this load?
-         BZ    DCAFULL             table full
-         LR    4,6
-         B     DCA050
-DCAFULL  CLI   8(7),X'01'          table full: load without remembering
-         BE    DCAF2
-         LOAD  EPLOC=(2)
-         B     DCAF3
-DCAF2    LOAD  EPLOC=(2),ERRET=DCAERR
-DCAF3    LR    15,0
-         B     DCA040
-DCA050   MVC   0(8,4),0(2)         remember the name
+         BAL   9,DCFIND            is it loaded?
+         B     DCA030              yes, at R15
          CLI   8(7),X'01'          ON OVERFLOW?
          BE    DCA052
          LOAD  EPLOC=(2)
          B     DCA054
-DCA052   LOAD  EPLOC=(2),ERRET=DCAER2
-DCA054   ST    0,8(0,4)            and the entry point
-DCA030   L     15,8(0,4)
-DCA040   LR    1,3                 R1 -> the callee's parameters
+DCA052   LOAD  EPLOC=(2),ERRET=DCAERR
+DCA054   LR    15,0                the entry point
+DCA030   LR    1,3                 R1 -> the callee's parameters
          BALR  14,15
          L     13,4(13)
          ST    15,16(13)           the callee's return code survives th
          LM    14,12,12(13)
          BR    14
-DCAER2   XC    0(12,4),0(4)        not loaded: forget the name
-DCAERR   MVI   9(7),X'01'          and tell the caller
+DCAERR   MVI   9(7),X'01'          not loaded: tell the caller
          L     13,4(13)
          LM    14,12,12(13)
          BR    14
+* Look for the name at R2 in the load list. Found: R15 is its entry
+* point, back to R9. Not found: back to R9+4. Uses R4 and R5.
+DCFIND   BALR  10,0                COBCANC comes here too: its own base
+         USING *,10
+         L     4,16                the CVT
+         L     4,0(0,4)
+         L     4,4(0,4)            this task's TCB
+         L     4,36(0,4)           TCBLLS: the load list
+DCF010   LA    4,0(0,4)
+         LTR   4,4
+         BZ    4(0,9)              the end: not loaded
+         L     5,4(0,4)            LLECDPT: its directory entry
+         CLC   8(8,5),0(2)         CDNAME
+         BE    DCF020
+         L     4,0(0,4)            LLECHN
+         B     DCF010
+DCF020   L     15,16(0,5)          CDENTPT
+         BR    9
+         DROP  10
 RTSAVE14 DS    18F
 *
-* COBCANC -- CANCEL. R1 -> A(8-byte name). A program in the table is
-* DELETEd and forgotten; one that is not is left alone.
+* COBCANC -- CANCEL. R1 -> A(8-byte name). A program the task has
+* loaded is DELETEd; one it has not is left alone.
 COBCANC  STM   14,12,12(13)
          BALR  12,0
          USING *,12
@@ -1337,22 +1422,16 @@ COBCANC  STM   14,12,12(13)
          ST    11,8(13)
          LR    13,11
          L     2,0(0,1)            the name
-         LA    4,DCTAB
-         LA    5,16
-CAN010   CLI   0(4),X'00'
-         BE    CANNEXT             empty: keep looking
-         CLC   0(8,4),0(2)
-         BE    CAN020
-CANNEXT  LA    4,12(4)
-         BCT   5,CAN010
-         B     CANX
+         L     10,CANFIND
+         BALR  9,10                is it loaded?
+         B     CAN020
+         B     CANX                no
 CAN020   DELETE EPLOC=(2)          release it
-         XC    0(12,4),0(4)        and forget it
 CANX     L     13,4(13)
          LM    14,12,12(13)
          SR    15,15
          BR    14
-DCTAB    DC    16XL12'00'          loaded programs: CL8 name, A(entry)
+CANFIND  DC    A(DCFIND)
 RTSAVE15 DS    18F
 *
 * COBMVL -- an alphanumeric move of any length. R1 -> A(receiver),
