@@ -95,8 +95,8 @@ the next line.
 | Reports | 4 |
 | Report groups, in all reports | 32 |
 | Report lines; report fields | 128; 512 |
-| Sum counters; operands of one `SUM` | 64; 8 |
-| `UPON` names | 4 |
+| Sum counters; `SUM` operands of one item | 64; 8 |
+| `UPON` names of one item | 16 |
 | Levels in `CONTROL` | 9 |
 
 **The source and the object program.**

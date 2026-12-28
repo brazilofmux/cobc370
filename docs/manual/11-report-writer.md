@@ -124,7 +124,7 @@ nn  [data-name-1]
     PICTURE IS character-string
     {SOURCE IS identifier-1
     | VALUE IS literal
-    | SUM identifier-2 ... [UPON data-name-2]
+    | {SUM identifier-2 ... [UPON data-name-2 ...]} ...
           [RESET ON {data-name-3 | FINAL}]}
     [GROUP INDICATE]
     [JUSTIFIED RIGHT]
@@ -148,7 +148,8 @@ gets its value as the group is printed:
   control footing, a counter is added to as each detail is generated
   and printed when the footing is, then set to zero; a SUM of another
   footing's counter carries a total up to a more major level.  `UPON
-  data-name` adds only when that detail is generated.  `RESET ON`
+  data-name` adds only when that detail is generated.  An item may have
+  several SUM clauses, each with its own UPON, for its one counter.  `RESET ON`
   zeroes it at a more major break instead.  The program can read a
   counter by its name.
 

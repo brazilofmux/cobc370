@@ -1404,6 +1404,7 @@ typedef struct {
  * they are kept as text until the section ends. */
 #define MAXSUM 64
 #define MAXSUMOP 8
+#define MAXUPON 16
 typedef struct {
     int  sym;                       /* the counter itself */
     int  group;                     /* the CONTROL FOOTING group it is defined in */
@@ -1412,13 +1413,24 @@ typedef struct {
     char op_name[MAXSUMOP][31];     /* its name until then */
     char op_qual[MAXSUMOP][31];     /* OF/IN qualifier, one level, or empty */
     Node *op_sub[MAXSUMOP];
-    int  nupon;
-    char upon_name[4][31];
-    int  upon_group[4];
+    int  op_u0[MAXSUMOP], op_nu[MAXSUMOP];  /* the UPON names of its own SUM clause */
+    int  nupon;                     /* of all the entry's SUM clauses together */
+    char upon_name[MAXUPON][31];
+    int  upon_group[MAXUPON];
     int  reset_level;               /* 0: at its own footing's level */
     int  line;
 } RSum;
 static RSum rsums[MAXSUM]; static int nrsum;
+
+/* A word that begins a clause of a report group entry, so ends the list of
+ * names before it: the clauses may be written in any order (VIII 2.5.3(2)). */
+static int is_report_clause(void)
+{
+    static const char *const w[] = { "TYPE", "LINE", "NEXT", "COLUMN", "PIC", "PICTURE", "SOURCE", "VALUE",
+        "SUM", "GROUP", "USAGE", "DISPLAY", "JUSTIFIED", "JUST", "BLANK" };
+    for (size_t i = 0; i < sizeof w / sizeof w[0]; i++) if (is(w[i])) return 1;
+    return 0;
+}
 
 static int rg_is_body(int type)
 {
@@ -2542,10 +2554,7 @@ static void parse_report_section(void)
         char src_pend[31] = "", src_pendq[31] = "";
         int has_sum = 0; RSum sm; memset(&sm, 0, sizeof sm);
         int gind = 0, just = 0, bwz = 0;
-        if (!is("TYPE") && !is("LINE") && !is("NEXT") && !is("COLUMN") && !is("PIC")
-            && !is("PICTURE") && !is("SOURCE") && !is("VALUE") && !is("SUM")
-            && !is("GROUP") && !is("USAGE") && !is("DISPLAY") && !is("JUSTIFIED")
-            && !is("JUST") && !is("BLANK") && !is(".")) {
+        if (!is_report_clause() && !is(".")) {
             snprintf(nm, sizeof nm, "%s", tok.text);
             next();
         }
@@ -2644,8 +2653,8 @@ static void parse_report_section(void)
                  * are kept and resolved when the section ends. */
                 next();
                 has_sum = 1;
-                while (!tok.eof && !is(".") && !is("UPON") && !is("RESET") && !is("COLUMN")
-                       && !is("PIC") && !is("PICTURE") && !is("LINE") && !is("USAGE") && !is("GROUP")) {
+                int op0 = sm.nops, u0 = sm.nupon;
+                while (!tok.eof && !is(".") && !is("UPON") && !is("RESET") && !is_report_clause()) {
                     if (sm.nops >= MAXSUMOP) limit("too many SUM operands");
                     if (strlen(tok.text) > 30) die("data name too long");
                     strcpy(sm.op_name[sm.nops], tok.text); next();
@@ -2662,15 +2671,25 @@ static void parse_report_section(void)
                     }
                     sm.nops++;
                 }
+                if (sm.nops == op0) die("SUM needs an identifier to add");
                 if (is("UPON")) {
                     next();
-                    while (!tok.eof && !is(".") && !is("RESET") && !is("COLUMN") && !is("PIC")
-                           && !is("PICTURE") && !is("LINE") && !is("USAGE")) {
-                        if (sm.nupon >= 4) limit("too many UPON names");
+                    while (!tok.eof && !is(".") && !is("RESET") && !is_report_clause()) {
+                        if (sm.nupon >= MAXUPON) limit("too many UPON names");
                         if (strlen(tok.text) > 30) die("data name too long");
                         strcpy(sm.upon_name[sm.nupon++], tok.text); next();
+                        if (is("OF") || is("IN")) {
+                            next();
+                            if (strcmp(tok.text, rp->name))
+                                die("an UPON name may be qualified by its report's name only -- VIII 2.20.3(2)");
+                            next();
+                        }
                     }
+                    if (sm.nupon == u0) die("UPON needs the name of a DETAIL group");
                 }
+                /* An entry may have several SUM clauses for its one counter
+                 * (VIII 2.20.4(3)); an UPON is for its own clause's operands. */
+                for (int k = op0; k < sm.nops; k++) { sm.op_u0[k] = u0; sm.op_nu[k] = sm.nupon - u0; }
                 if (is("RESET")) {
                     next(); if (is("ON")) next();
                     if (is("FINAL")) { next(); sm.reset_level = control_level(rp, -1, 1); }
@@ -2893,7 +2912,7 @@ static void parse_report_section(void)
             if (o->is_alpha || o->is_group) die("a SUM operand must be numeric -- VIII 2.20.3(1)");
             int j; for (j = 0; j < nrsum; j++) if (rsums[j].sym == sm->op_sym[k]) break;
             if (j < nrsum) {
-                if (sm->nupon) die("with UPON, a SUM operand may not be a sum counter -- VIII 2.20.3(1)");
+                if (sm->op_nu[k]) die("with UPON, a SUM operand may not be a sum counter -- VIII 2.20.3(1)");
                 if (rgroups[rsums[j].group].report != rgroups[sm->group].report
                     || rgroups[rsums[j].group].ctl_level < rgroups[sm->group].ctl_level)
                     die("a sum counter operand must be in the same or a lower-level CONTROL FOOTING -- VIII 2.20.3(1)");
@@ -12692,7 +12711,8 @@ static int sum_index_of(int sym)
 
 /* Subtotalling, VIII 2.20.4(8)c: on a GENERATE for report ri, every operand
  * that is not a sum counter is added into its counter -- for a clause with
- * UPON, only when the GENERATE names one of its DETAIL groups (gi); for a
+ * UPON, only when the GENERATE names one of its DETAIL groups (gi), and as
+ * many times as UPON names it (VIII 2.20.4(9)); for a
  * clause without, on any GENERATE data-name (gi >= 0) and, as though for the
  * one DETAIL group, on GENERATE report-name (gi < 0, VIII 2.21.4(11)). */
 static void emit_subtotal(int ri, int gi)
@@ -12701,19 +12721,22 @@ static void emit_subtotal(int ri, int gi)
     for (int i = 0; i < nrsum; i++) {
         const RSum *sm = &rsums[i];
         if (rgroups[sm->group].report != ri) continue;
-        int upon_ok = !sm->nupon;
-        for (int k = 0; k < sm->nupon; k++) if (sm->upon_group[k] == gi) upon_ok = 1;
-        if (!upon_ok && gi < 0 && sm->nupon) {
+        int named = gi;
+        if (gi < 0) {
             /* GENERATE report-name with one DETAIL: as though it were named. */
             int ndet = 0, det = -1;
             for (int k = 0; k < nrgroup; k++) if (rgroups[k].report == ri && rgroups[k].type == RG_DETAIL) { ndet++; det = k; }
-            if (ndet == 1) for (int k = 0; k < sm->nupon; k++) if (sm->upon_group[k] == det) upon_ok = 1;
+            if (ndet == 1) named = det;
         }
-        if (!upon_ok) continue;
         for (int k = 0; k < sm->nops; k++) {
             if (sum_index_of(sm->op_sym[k]) >= 0) continue;
-            if (!any) { asm_comment(" subtotalling"); any = 1; }
-            emit_sum_add(sm->sym, sm->op_sym[k], sm->op_sub[k]);
+            int times = !sm->op_nu[k];
+            for (int u = sm->op_u0[k]; u < sm->op_u0[k] + sm->op_nu[k]; u++)
+                if (named >= 0 && sm->upon_group[u] == named) times++;
+            while (times-- > 0) {
+                if (!any) { asm_comment(" subtotalling"); any = 1; }
+                emit_sum_add(sm->sym, sm->op_sym[k], sm->op_sub[k]);
+            }
         }
     }
 }

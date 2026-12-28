@@ -39,6 +39,10 @@ to the host compiler, which is what the port sweep checks.
   written at its own length; it carried the end of an earlier record.
 - INSPECT of a signed item looks at its digits and keeps its sign; the
   sign was scanned, and replaced, as a character. EXAMINE is as IBM's.
+- Report SUM: a detail that UPON names twice is added twice, as the
+  standard has it (it was added once). BLANK WHEN ZERO, JUSTIFIED and the
+  other clauses may follow SUM or UPON; an item may have several SUM
+  clauses, each with its own UPON; and UPON may name a detail OF report.
 
 ## 2026-12-24 -- silent storage faults, and fixes from the FSD port
 
