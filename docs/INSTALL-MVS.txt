@@ -7,16 +7,16 @@ Hercules (section 0).  Nothing here needs a C compiler on MVS.  The module
 was cross-compiled on a host and this file is the finished result.
 
 These instructions do not go stale, but the figures below describe one
-particular build -- the 2026-12-28 release.  Check them against
+particular build -- release v2026.12.28-comp.  Check them against
 whatever you actually downloaded rather than against this file.
 
-  COBC370.xmit  SHA256 bbd183b49acb1421243d840b41a0defcbaf6382cb1de7c6c6345d99792e38550
-                770160 bytes, FB80 when it lands on the guest
-  COBC370.aws   SHA256 0f3c47b311862faf5ccc09fd78013f0a9cf62146d6d92a652252a406dba73c58
-                769767 bytes, volume COBC70
-  built    from cobc370 35bf5e6 with mvslovers/cc370 1.6.6
+  COBC370.xmit  SHA256 0f6644cfd8177dc22769ff4c90d24a33e5f2a3bea60ffa6eadda00da6f2c78fc
+                770640 bytes, FB80 when it lands on the guest
+  COBC370.aws   SHA256 47b1944e8c278e57c80d368cb73e2aa56e4c17d70ef18f5e8df445e27f7ad2f5
+                770269 bytes, volume COBC70
+  built    from cobc370 5dcebe6 with mvslovers/cc370 1.6.6
            and mvslovers/libc370 2.30.3, by make mvs
-  tested   restored from the tape on TK5, then all 254 test programs
+  tested   restored from the tape on TK5, then all 255 test programs
            compiled on the guest by that module, emitting assembler
            byte-identical to the host compiler's
 

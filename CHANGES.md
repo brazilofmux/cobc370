@@ -7,6 +7,23 @@ names the cobc370 commit it was built from, so `git log` between two
 entries has the detail. Tests: how many compile on the guest byte-identical
 to the host compiler, which is what the port sweep checks.
 
+## 2026-12-28, second package (`v2026.12.28-comp`) -- a wrong store to a subscripted COMP item
+
+`5dcebe6`, SHA256 `0f6644cfd8177dc2…`, 770,640 bytes, 255 tests.
+COBC370.aws SHA256 `47b1944e8c278e57…`, 770,269 bytes.
+
+Take this one in place of the other 2026-12-28 package. Both corrections
+come from Brian Holman's port of the Federal Service Directory.
+
+- **ADD, SUBTRACT, MOVE and the other statements that store in a COMP
+  item could store a wrong number**, without a message, when the item is
+  in a table, is not on its halfword or fullword boundary, and has a
+  subscript that is DISPLAY, COMP-3, or a COMP item off its own boundary.
+  Earlier packages have this too. Recompile a program that does it.
+- Large programs, of 2,048 statements or more, have more room: their
+  nonnumeric literals and the cells that end a PERFORM are kept with the
+  code, and no longer fill the constants region.
+
 ## 2026-12-28 -- the 1974 standard, checked against the validation suite
 
 `35bf5e6`, SHA256 `bbd183b49acb1421…`, 770,160 bytes, 254 tests.
