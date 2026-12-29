@@ -12609,6 +12609,7 @@ static int  para_block[MAXPARA];/* the block a paragraph starts, -1 not yet */
 static char used_pa[MAXPARA];   /* A(Pnnnn) cells wanted */
 static char used_cb[MAXBLOCK];  /* A(Bnnnn) cells wanted after returning */
 static char used_exit[MAXPARA];  /* shared pointers to local range exits */
+static char shared_exit[MAXPARA];/* ranges whose exit cell stays in the constants region */
 #define MAXSV 16384
 static unsigned char used_sv[MAXSV]; /* SVnnnn: a PERFORM site's saved exit cell */
 
@@ -12629,8 +12630,12 @@ static void emit_local_fullword(const char *label, const char *op, const char *v
  * THRU C where B performs C: the inner PERFORM's return, then the outer's,
  * each restored in turn (#35). Restoring the fall-through address instead
  * lost the outer return. R14 is free between statements. */
-/* Local range exits live at their paragraph ends. A PERFORM either has
- * its own nearby pointer or uses a shared pointer for a crowded sentence. */
+/* Local range exits live at their paragraph ends, each PERFORM with its own
+ * pointer nearby. A range performed from a crowded sentence keeps its cell in
+ * the constants region: a pointer there would take the same fullword, and the
+ * two loads more at every PERFORM could take the sentence past its 4K. */
+static int exit_is_local(int range) { return local_procedure_cells && !shared_exit[range]; }
+
 static void load_range_exit(int range, int site)
 {
     char b[48];
@@ -12653,14 +12658,17 @@ static void perform_enter(int range, int r)
         snprintf(resume, sizeof resume, "QS%04d", r);
         asm_line("", "B", resume, "skip the PERFORM site's exit cell");
         emit_local_fullword(cell, "DS", "F", "the PERFORM site's saved exit");
-        char ptr[16], addr[24];
-        snprintf(ptr, sizeof ptr, "QV%04d", r);
-        snprintf(addr, sizeof addr, "A(X%04d)", range);
-        asm_line(ptr, "DC", addr, "pointer to the range's local exit");
-        est_pc += 4;                    /* another contiguous fullword */
+        if (exit_is_local(range)) {
+            char ptr[16], addr[24];
+            snprintf(ptr, sizeof ptr, "QV%04d", r);
+            snprintf(addr, sizeof addr, "A(X%04d)", range);
+            long before = est_pc;
+            asm_line(ptr, "DC", addr, "pointer to the range's local exit");
+            est_pc = before + 4;        /* contiguous with the last one */
+        }
         asm_line(resume, "DS", "0H", "");
     } else used_sv[r] = 1;
-    if (local_procedure_cells) {
+    if (exit_is_local(range)) {
         load_range_exit(range, r);
         asm_line("", "L", "15,0(,14)", "what the exit cell holds");
         snprintf(b, sizeof b, "15,SV%04d", r);
@@ -12671,7 +12679,7 @@ static void perform_enter(int range, int r)
     }
     asm_line("", "ST", b, "kept for the return");
     snprintf(b, sizeof b, "15,R%04d", r);   asm_line("", "LA", b, "return here");
-    if (local_procedure_cells) snprintf(b, sizeof b, "15,0(,14)");
+    if (exit_is_local(range)) snprintf(b, sizeof b, "15,0(,14)");
     else                       snprintf(b, sizeof b, "15,X%04d", range);
     asm_line("", "ST", b, "into the range's exit cell");
 }
@@ -12679,9 +12687,9 @@ static void perform_enter(int range, int r)
 static void perform_return(int range, int r)
 {
     char b[48];
-    if (local_procedure_cells) load_range_exit(range, r);
+    if (exit_is_local(range)) load_range_exit(range, r);
     snprintf(b, sizeof b, "15,SV%04d", r);  asm_line("", "L", b, "what the cell held before");
-    if (local_procedure_cells) snprintf(b, sizeof b, "15,0(,14)");
+    if (exit_is_local(range)) snprintf(b, sizeof b, "15,0(,14)");
     else                       snprintf(b, sizeof b, "15,X%04d", range);
     asm_line("", "ST", b, "");
     if (use_segs) {
@@ -12699,17 +12707,21 @@ static void emit_range_end(int range)
     snprintf(b, sizeof b, "15,%s", x);
     asm_line("", "L", b, "");
     asm_line("", "BR", "15", "");
-    if (local_procedure_cells) {
+    if (exit_is_local(range)) {
         snprintf(b, sizeof b, "A(%s)", f);
         emit_local_fullword(x, "DC", b, "the range's local exit");
     }
     asm_line(f, "DS", "0H", "fall-through when not performed");
 }
 
+static int nblk_lit;            /* literals waiting for the block's end */
+static long blk_lit_bytes;
+
 static void start_block(const char *why)
 {
     char lb[16], b[32];
     if (nblock >= MAXBLOCK) limit("too many code blocks");
+    if (nblk_lit) die("internal: a code block began before the last one's literals");
     snprintf(lb, sizeof lb, "B%04d", nblock);
     asm_line("", "BALR", "12,0", why);
     asm_line(lb, "EQU", "*", "");
@@ -12719,44 +12731,67 @@ static void start_block(const char *why)
     blk_start = est_pc;
 }
 
-/* Large procedures can exceed the shared constants region with text alone.
- * Place procedure literals by their use, with one copy per code block. A
- * branch skips the data without changing registers or the condition code. */
+/* Large procedures can exceed the shared constants region with text alone, so
+ * theirs is kept with the code: a block's literals, one copy of each, follow
+ * the block's last instruction. How much room there is is known only there --
+ * a sentence is never split, and one that all but fills a block must not be
+ * pushed past the 4K by its own text -- so whatever does not fit goes to the
+ * constants region after all, under the label it was given. */
+#define MAXBLKLIT 1024
+static struct { const char *text; int len; char label[16]; } blk_lit[MAXBLKLIT];
+static struct { char label[16], str[16]; } *lit_alias;  /* QTnnnn that is Snnnn */
+static int nlit_alias, cap_lit_alias;
+
 static const char *procedure_literal(const char *text, int len, int pad)
 {
-    enum { LOCAL_TEXT_CACHE = 512 };
-    static struct { char bytes[MAXSCONST], label[16]; int len; } cache[LOCAL_TEXT_CACHE];
-    static int cache_block = -1, count;
-    static char label[16];
-    int length = len > pad ? len : pad;
-    if (!local_procedure_cells || cur_block < 0 || !length || length >= MAXSCONST)
+    int n = len > pad ? len : pad;
+    if (!local_procedure_cells || cur_block < 0 || !n || n >= MAXSCONST)
         return intern_str(text, len, pad);
-    char content[MAXSCONST];
-    memcpy(content, text, len);
-    memset(content + len, ' ', length - len);
-    content[length] = 0;
-    if (cache_block != cur_block) { cache_block = cur_block; count = 0; }
-    for (int i = 0; i < count; i++)
-        if (cache[i].len == length && !memcmp(cache[i].bytes, content, length))
-            return cache[i].label;
-    int occupied = (length + 1) & ~1;
-    if (est_pc - blk_start + 4 + occupied > 4000)
-        return intern_str(text, len, pad);
-    snprintf(label, sizeof label, "QT%04d", ++genlabel);
-    char target[24];
-    snprintf(target, sizeof target, "*+%d", 4 + occupied);
-    asm_line("", "B", target, "skip the inline text bytes");
-    long before = est_pc;
-    emit_split_dc(label, content, length, "inline literal");
-    est_pc = before + occupied;
-    asm_line("", "DS", "0H", "");
-    if (count < LOCAL_TEXT_CACHE) {
-        cache[count].len = length;
-        memcpy(cache[count].bytes, content, length);
-        snprintf(cache[count].label, sizeof cache[count].label, "%s", label);
-        count++;
+    char buf[MAXSCONST];
+    memcpy(buf, text, (size_t)len);
+    memset(buf + len, ' ', (size_t)(n - len));
+    buf[n] = 0;
+    for (int i = 0; i < nblk_lit; i++)
+        if (blk_lit[i].len == n && !memcmp(blk_lit[i].text, buf, (size_t)n))
+            return blk_lit[i].label;
+    if (nblk_lit >= MAXBLKLIT) return intern_str(text, len, pad);
+    blk_lit[nblk_lit].text = pool_str(buf, n);
+    blk_lit[nblk_lit].len = n;
+    blk_lit_bytes += n;
+    snprintf(blk_lit[nblk_lit].label, sizeof blk_lit[0].label, "QT%04d", ++genlabel);
+    return blk_lit[nblk_lit++].label;
+}
+
+/* The end of a block: its literals. Called before the label the next block is
+ * reached by, since the branch around them needs this block's base. */
+static void end_block(int falls_through)
+{
+    if (!nblk_lit) return;
+    char skip[16];
+    int branched = 0;
+    snprintf(skip, sizeof skip, "QE%04d", ++genlabel);
+    for (int i = 0; i < nblk_lit; i++) {
+        if (est_pc - blk_start + blk_lit[i].len + 8 > 4000) {
+            if (nlit_alias == cap_lit_alias) {
+                cap_lit_alias = cap_lit_alias ? 2 * cap_lit_alias : 256;
+                lit_alias = realloc(lit_alias, (size_t)cap_lit_alias * sizeof *lit_alias);
+                if (!lit_alias) limit("not enough storage for the literals");
+            }
+            snprintf(lit_alias[nlit_alias].label, sizeof lit_alias[0].label, "%s",
+                     blk_lit[i].label);
+            snprintf(lit_alias[nlit_alias++].str, sizeof lit_alias[0].str, "%s",
+                     intern_str(blk_lit[i].text, blk_lit[i].len, blk_lit[i].len));
+            continue;
+        }
+        if (falls_through && !branched) asm_line("", "B", skip, "around this block's literals");
+        branched = 1;
+        long before = est_pc;
+        emit_split_dc(blk_lit[i].label, blk_lit[i].text, blk_lit[i].len, "this block's literal");
+        est_pc = before + blk_lit[i].len;
     }
-    return label;
+    if (branched) { asm_line(skip, "DS", "0H", ""); est_pc++; }
+    nblk_lit = 0;
+    blk_lit_bytes = 0;
 }
 
 /* Back into this block from somewhere else -- a PERFORM returning, a sort
@@ -14830,6 +14865,11 @@ static void generate(void)
     memset(used_pa, 0, sizeof used_pa); memset(used_sv, 0, sizeof used_sv);
     memset(used_cb, 0, sizeof used_cb);
     memset(used_exit, 0, sizeof used_exit);
+    for (int k = 0, crowded = 0; k < nstmt; k++) {
+        if (k == 0 || stmts[k]->new_sentence || stmts[k]->op == ST_PARA)
+            crowded = sentence_cells(k, inline_call_cells) > LOCAL_ROOM;
+        if (crowded && stmts[k]->op == ST_PERFORM) shared_exit[stmts[k]->src] = 1;
+    }
     /* The constants region, after all the code, on R11 and R10 for good. */
     asm_line("", "B", "PRO001", "");
     asm_line("PROCON", "DC", "A(COBCON)", "");
@@ -14956,6 +14996,7 @@ static void generate(void)
         if (i == ORD_PAST) {
             char lab[16];
             snprintf(lab, sizeof lab, "L%04d", around);
+            end_block(1);
             asm_line(lab, "DS", "0H", "");
             start_block("the program goes on after a SORT or MERGE");
             reset_bases();
@@ -14964,6 +15005,7 @@ static void generate(void)
         Stmt *st = stmts[i];
         if (st->line > 0) gen_line = st->line;
         if (st->blk == 1 && est_pc - blk_start > 1200) {
+            end_block(1);
             start_block("a new code block: a SORT or MERGE");
             reset_bases();
         }
@@ -14976,8 +15018,12 @@ static void generate(void)
             call_now  = inline_call_cells && room;
         }
         if (st->new_sentence && st->op != ST_PARA
-            && est_pc - blk_start > (local_now || call_now ? 2048 - LOCAL_ROOM : 2048))
+            && (est_pc - blk_start > (local_now || call_now ? 2048 - LOCAL_ROOM : 2048)
+                /* or its literals have: they are to fit behind it */
+                || (blk_lit_bytes && est_pc - blk_start + blk_lit_bytes > 3000))) {
+            end_block(1);
             start_block("a new code block: the paragraph is long");
+        }
         /* A sentence is never split, so one longer than the room a block
          * has left would run past what its base reaches -- an IF with a
          * hundred statements in its arms after a long stretch of code. The
@@ -15049,6 +15095,7 @@ static void generate(void)
             snprintf(p, sizeof p, "P%04d", st->dst);
             snprintf(b, sizeof b, " %s.", st->para);
             asm_comment(b);
+            end_block(1);
             asm_line(p, "DS", "0H", "");
             start_block("this paragraph's code base");
             para_block[st->dst] = cur_block;
@@ -15097,6 +15144,7 @@ static void generate(void)
         case ST_LABEL: {
             reset_bases();
             char l[16]; snprintf(l, sizeof l, "L%04d", st->dst);
+            if (st->blk == 2) end_block(1);
             asm_line(l, "DS", "0H", "");
             if (st->blk == 2) start_block("reached by its address");
             break;
@@ -16303,6 +16351,7 @@ static void generate(void)
                  * as what RETURN calls. */
                 snprintf(b, sizeof b, " the parts of MERGE %s", sf->name);
                 asm_comment(b);
+                end_block(1);
                 snprintf(l, sizeof l, "L%04d", mg->lab_go); asm_line(l, "DS", "0H", "");
                 start_block("reached by its address");
                 reset_bases();
@@ -16366,6 +16415,7 @@ static void generate(void)
                 snprintf(b, sizeof b, " MERGE %s: the next record", sf->name);
                 asm_comment(b);
                 snprintf(l, sizeof l, "L%04d", mg->lab_step);
+                end_block(1);
                 asm_line(l, "DS", "0H", "");
                 start_block("reached by its address");
                 reset_bases();
@@ -18395,6 +18445,7 @@ static void generate(void)
      * the caller, as GOBACK does, and from a main program that ends the run. */
     asm_comment(" end of the Procedure Division: an implicit GOBACK");
     gen_stop_run(has_display, 1);
+    end_block(0);
 
     /* ---- the constants region: everything from here on is based on R11
      * and R10, set once in the prologue. Code here -- the sort exits, the
@@ -18555,7 +18606,7 @@ static void generate(void)
         if (!paras[i].is_range_end) continue;
         char x[16], f[16];
         snprintf(x, sizeof x, "X%04d", i); snprintf(f, sizeof f, "F%04d", i);
-        if (local_procedure_cells) {
+        if (exit_is_local(i)) {
             if (!used_exit[i]) continue;
             snprintf(b, sizeof b, "A(%s)", x);
             snprintf(x, sizeof x, "XA%04d", i);
@@ -19147,6 +19198,8 @@ static void generate(void)
         emit_split_dc(sconsts[i].label, sconsts[i].text, sconsts[i].len,
                       i ? "" : "nonnumeric constants");
     }
+    for (int i = 0; i < nlit_alias; i++)
+        asm_line(lit_alias[i].label, "EQU", lit_alias[i].str, "its block had no room");
     /* One base locator per 4096-byte chunk of COBWS. */
     {
         int nchunk = (wslen + CHUNK - 1) / CHUNK;

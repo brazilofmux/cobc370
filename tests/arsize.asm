@@ -733,9 +733,9 @@ L0043    DS    0H
          AP    DWK(8),K0008+10(6)
 L0044    DS    0H
          CVB   2,DWK               packed -> binary
-         STH   2,DWK
          L     8,BL0000            base locator
          USING WSC0000,8
+         STH   2,DWK
          MVC   D0015(2),DWK        COMP, not on its boundary
 L0042    DS    0H
          DROP  8
@@ -787,9 +787,9 @@ L0047    DS    0H
          AP    DWK(8),K0008+10(6)
 L0048    DS    0H
          CVB   2,DWK               packed -> binary
-         STH   2,DWK
          L     8,BL0000            base locator
          USING WSC0000,8
+         STH   2,DWK
          MVC   D0015(2),DWK        COMP, not on its boundary
 L0046    DS    0H
          DROP  8

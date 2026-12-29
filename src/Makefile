@@ -244,13 +244,18 @@ test: cobc370
 	 grep -q 'skip the PERFORM site' "$$d/cellctrl.asm" && \
 	 grep -q '^QV[0-9]* *DC *A(X[0-9]*)' "$$d/cellctrl.asm" && \
 	 grep -q '^X[0-9]* *DC *A(F[0-9]*).*local exit' "$$d/cellctrl.asm" && \
-	 test "$$(grep -c "^QT[0-9]* *DC *CL2'91'.*inline literal" "$$d/cellctrl.asm")" -eq 1 && \
+	 test "$$(grep -c "^QT[0-9]* *DC *CL2'91'.*block.s literal" "$$d/cellctrl.asm")" -eq 1 && \
 	 ! grep -q '^CB[0-9]* *DC' "$$d/cellctrl.asm"
 	@echo "--- large procedures can use more than 8 KiB of padded literals ---"
 	@d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
 	 awk -f $(T)/bigtext.awk > "$$d/bigtext.cbl" && \
 	 ./cobc370 "$$d/bigtext.cbl" -o "$$d/bigtext.asm" && \
 	 grep -q "^QT[0-9]* *DC *CL40'ITEM-0239" "$$d/bigtext.asm"
+	@echo "--- a sentence that all but fills a block is not pushed past it by its literals ---"
+	@d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
+	 awk -f $(T)/dense.awk > "$$d/dense.cbl" && \
+	 ./cobc370 "$$d/dense.cbl" -o "$$d/dense.asm" && \
+	 grep -q 'its block had no room' "$$d/dense.asm"
 	@echo "--- distinct table strides use the bounded halfword constant pool ---"
 	@d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
 	 for count in 64 65 256; do \
